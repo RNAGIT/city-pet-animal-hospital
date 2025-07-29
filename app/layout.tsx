@@ -4,9 +4,22 @@ import { GeistMono } from 'geist/font/mono'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'v0 App',
-  description: 'Created with v0',
-  generator: 'v0.dev',
+  title: 'City Pet Animal Hospital',
+  description: 'Quality veterinary care at City Pet Animal Hospital',
+  keywords: ['veterinary care', 'animal hospital', 'pet health', 'City Pet Animal Hospital'],
+  authors: [{ name: 'City Pet Animal Hospital Team' }],
+  openGraph: {
+    title: 'City Pet Animal Hospital',
+    description: 'Quality veterinary care at City Pet Animal Hospital',
+    siteName: 'City Pet Animal Hospital',
+    type: 'website',
+    locale: 'en_US',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'City Pet Animal Hospital',
+    description: 'Quality veterinary care at City Pet Animal Hospital',
+  },
 }
 
 export default function RootLayout({
