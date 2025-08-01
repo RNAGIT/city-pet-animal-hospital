@@ -1,10 +1,40 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Heart, Lock, Eye, EyeOff, ArrowLeft } from "lucide-react";
 
 export default function ResetPasswordPage() {
+  return (
+    <Suspense fallback={<ResetPasswordSkeleton />}>
+      <ResetPasswordContent />
+    </Suspense>
+  );
+}
+
+function ResetPasswordSkeleton() {
+  return (
+    <div className="min-h-screen bg-[#F9F7F4] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-md w-full space-y-8">
+        <div className="text-center">
+          <div className="flex items-center justify-center space-x-2 mb-4">
+            <div className="h-8 w-8 bg-gray-200 rounded animate-pulse"></div>
+            <div className="h-6 w-24 bg-gray-200 rounded animate-pulse"></div>
+          </div>
+          <div className="h-8 w-48 bg-gray-200 rounded animate-pulse mx-auto mb-2"></div>
+          <div className="h-4 w-64 bg-gray-200 rounded animate-pulse mx-auto"></div>
+        </div>
+        <div className="space-y-6">
+          <div className="h-12 bg-gray-200 rounded animate-pulse"></div>
+          <div className="h-12 bg-gray-200 rounded animate-pulse"></div>
+          <div className="h-12 bg-gray-200 rounded animate-pulse"></div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ResetPasswordContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const email = searchParams.get('email');
