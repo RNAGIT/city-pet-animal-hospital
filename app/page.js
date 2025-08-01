@@ -3,11 +3,17 @@ import { SessionProvider } from "next-auth/react";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { Heart, PawPrint, Users, Calendar, DollarSign, ArrowRight, Star, Shield, Clock, MapPin, Phone, Mail } from "lucide-react";
-import ProfileNavIcon from "@/components/ProfileNavIcon";
+import Head from "next/head";
+
 
 export default function HomePageWrapper() {
   return (
     <SessionProvider>
+      <Head>
+        <title>City Pet Animal Hospital - Professional Pet Care & Adoption</title>
+        <meta name="description" content="City Pet Animal Hospital provides professional veterinary care, pet adoption services, and comprehensive animal welfare support. Find your perfect companion or get expert medical care for your pets." />
+        <meta name="keywords" content="pet hospital, veterinary care, pet adoption, animal shelter, pet clinic, veterinary services, pet care, animal hospital" />
+      </Head>
       <HomePage />
     </SessionProvider>
   );

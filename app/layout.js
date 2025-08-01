@@ -4,13 +4,53 @@ import { useSession, signOut } from "next-auth/react";
 import Link from "next/link";
 import { Heart, User, LogOut, Menu, X } from "lucide-react";
 import { useState } from "react";
+import { usePathname } from "next/navigation";
+import "../styles/globals.css";
+import { Poppins, Roboto } from "next/font/google";
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["300", "400", "500", "600", "700", "800"],
+  variable: "--font-poppins",
+});
+
+const roboto = Roboto({
+  subsets: ["latin"],
+  weight: ["300", "400", "500", "700"],
+  variable: "--font-roboto",
+});
 
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
-      <body className="bg-[#F9F7F4] font-['Roboto']">
+      <head>
+        <title>City Pet Animal Hospital - Professional Pet Care & Adoption</title>
+        <meta name="description" content="City Pet Animal Hospital provides professional veterinary care, pet adoption services, and comprehensive animal welfare support. Find your perfect companion or get expert medical care for your pets." />
+        <meta name="keywords" content="pet hospital, veterinary care, pet adoption, animal shelter, pet clinic, veterinary services, pet care, animal hospital" />
+        <meta name="author" content="City Pet Animal Hospital" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        
+        {/* Open Graph / Facebook */}
+        <meta property="og:type" content="website" />
+        <meta property="og:url" content="https://citypet.vercel.app/" />
+        <meta property="og:title" content="City Pet Animal Hospital - Professional Pet Care & Adoption" />
+        <meta property="og:description" content="Professional veterinary care, pet adoption services, and comprehensive animal welfare support." />
+        <meta property="og:image" content="/placeholder-logo.png" />
+
+        {/* Twitter */}
+        <meta property="twitter:card" content="summary_large_image" />
+        <meta property="twitter:url" content="https://citypet.vercel.app/" />
+        <meta property="twitter:title" content="City Pet Animal Hospital - Professional Pet Care & Adoption" />
+        <meta property="twitter:description" content="Professional veterinary care, pet adoption services, and comprehensive animal welfare support." />
+        <meta property="twitter:image" content="/placeholder-logo.png" />
+
+        {/* Favicon */}
+        <link rel="icon" href="/placeholder-logo.png" />
+        <link rel="apple-touch-icon" href="/placeholder-logo.png" />
+      </head>
+      <body className={`bg-[#F9F7F4] font-['Roboto'] ${poppins.variable} ${roboto.variable}`}>
         <SessionProvider>
-          <NavBar />
+          <ConditionalNavBar />
           <main>{children}</main>
         </SessionProvider>
       </body>
@@ -18,12 +58,30 @@ export default function RootLayout({ children }) {
   );
 }
 
+function ConditionalNavBar() {
+  const pathname = usePathname();
+  
+  // Don't show navigation bar for admin pages
+  if (pathname?.startsWith('/admin')) {
+    return null;
+  }
+  
+  return <NavBar />;
+}
+
 function NavBar() {
   const { data: session, status } = useSession();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const pathname = usePathname();
 
   const handleSignOut = () => {
     signOut({ callbackUrl: "/" });
+  };
+
+  const isActive = (path) => {
+    if (path === "/" && pathname === "/") return true;
+    if (path !== "/" && pathname.startsWith(path)) return true;
+    return false;
   };
 
   return (
@@ -37,41 +95,85 @@ function NavBar() {
 
         {/* Desktop Navigation */}
         <div className="hidden md:flex items-center space-x-6">
-          <Link href="/" className="text-[#333333] hover:text-[#6D9886] transition-colors">
+          <Link 
+            href="/" 
+            className={`transition-colors ${
+              isActive("/") 
+                ? "text-[#6D9886] font-medium border-b-2 border-[#6D9886] pb-1" 
+                : "text-[#333333] hover:text-[#6D9886]"
+            }`}
+          >
             Home
           </Link>
-          <Link href="/about" className="text-[#333333] hover:text-[#6D9886] transition-colors">
+          <Link 
+            href="/about" 
+            className={`transition-colors ${
+              isActive("/about") 
+                ? "text-[#6D9886] font-medium border-b-2 border-[#6D9886] pb-1" 
+                : "text-[#333333] hover:text-[#6D9886]"
+            }`}
+          >
             About
           </Link>
-          <Link href="/services" className="text-[#333333] hover:text-[#6D9886] transition-colors">
+          <Link 
+            href="/services" 
+            className={`transition-colors ${
+              isActive("/services") 
+                ? "text-[#6D9886] font-medium border-b-2 border-[#6D9886] pb-1" 
+                : "text-[#333333] hover:text-[#6D9886]"
+            }`}
+          >
             Services
           </Link>
-          <Link href="/pets" className="text-[#333333] hover:text-[#6D9886] transition-colors">
+          <Link 
+            href="/pets" 
+            className={`transition-colors ${
+              isActive("/pets") 
+                ? "text-[#6D9886] font-medium border-b-2 border-[#6D9886] pb-1" 
+                : "text-[#333333] hover:text-[#6D9886]"
+            }`}
+          >
             Pets
           </Link>
-          <Link href="/contact" className="text-[#333333] hover:text-[#6D9886] transition-colors">
+          <Link 
+            href="/contact" 
+            className={`transition-colors ${
+              isActive("/contact") 
+                ? "text-[#6D9886] font-medium border-b-2 border-[#6D9886] pb-1" 
+                : "text-[#333333] hover:text-[#6D9886]"
+            }`}
+          >
             Contact
           </Link>
-          <Link href="/donate" className="bg-[#FFB344] text-white px-4 py-2 rounded-lg hover:bg-[#e09d3a] transition-colors">
+          <Link
+            href="/donate"
+            className={`px-4 py-2 rounded-lg transition-colors ${
+              isActive("/donate")
+                ? "bg-[#e09d3a] text-white"
+                : "bg-[#FFB344] text-white hover:bg-[#e09d3a]"
+            }`}
+          >
             Donate
           </Link>
         </div>
 
         {/* Desktop Auth Section */}
         <div className="hidden md:flex items-center space-x-4">
-          {status === "authenticated" ? (
+          {status === "loading" ? (
+            <div className="h-6 w-6 bg-gray-200 rounded animate-pulse"></div>
+          ) : status === "authenticated" ? (
             <>
-              <Link href="/profile" className="flex items-center text-[#333333] hover:text-[#6D9886]">
+              <Link href="/profile" className="flex items-center text-[#333333] hover:text-[#6D9886] transition-colors">
                 <User className="h-6 w-6" />
               </Link>
               {session.user.role === "superAdmin" && (
-                <Link href="/admin/users" className="text-[#333333] hover:text-[#6D9886]">
+                <Link href="/admin/users" className="text-[#333333] hover:text-[#6D9886] transition-colors">
                   Admin Panel
                 </Link>
               )}
               <button
                 onClick={handleSignOut}
-                className="flex items-center space-x-2 text-[#333333] hover:text-[#6D9886]"
+                className="flex items-center space-x-2 text-[#333333] hover:text-[#6D9886] transition-colors"
               >
                 <LogOut className="h-5 w-5" />
                 <span>Sign Out</span>
@@ -79,7 +181,7 @@ function NavBar() {
             </>
           ) : (
             <>
-              <Link href="/login" className="text-[#333333] hover:text-[#6D9886]">
+              <Link href="/login" className="text-[#333333] hover:text-[#6D9886] transition-colors">
                 Login
               </Link>
               <Link href="/signup" className="bg-[#6D9886] text-white px-4 py-2 rounded-lg hover:bg-[#5a8070] transition-all">
@@ -108,42 +210,66 @@ function NavBar() {
           <div className="px-4 py-2 space-y-2">
             <Link
               href="/"
-              className="block py-2 text-[#333333] hover:text-[#6D9886] transition-colors"
+              className={`block py-2 transition-colors ${
+                isActive("/") 
+                  ? "text-[#6D9886] font-medium" 
+                  : "text-[#333333] hover:text-[#6D9886]"
+              }`}
               onClick={() => setMobileMenuOpen(false)}
             >
               Home
             </Link>
             <Link
               href="/about"
-              className="block py-2 text-[#333333] hover:text-[#6D9886] transition-colors"
+              className={`block py-2 transition-colors ${
+                isActive("/about") 
+                  ? "text-[#6D9886] font-medium" 
+                  : "text-[#333333] hover:text-[#6D9886]"
+              }`}
               onClick={() => setMobileMenuOpen(false)}
             >
               About
             </Link>
             <Link
               href="/services"
-              className="block py-2 text-[#333333] hover:text-[#6D9886] transition-colors"
+              className={`block py-2 transition-colors ${
+                isActive("/services") 
+                  ? "text-[#6D9886] font-medium" 
+                  : "text-[#333333] hover:text-[#6D9886]"
+              }`}
               onClick={() => setMobileMenuOpen(false)}
             >
               Services
             </Link>
             <Link
               href="/pets"
-              className="block py-2 text-[#333333] hover:text-[#6D9886] transition-colors"
+              className={`block py-2 transition-colors ${
+                isActive("/pets") 
+                  ? "text-[#6D9886] font-medium" 
+                  : "text-[#333333] hover:text-[#6D9886]"
+              }`}
               onClick={() => setMobileMenuOpen(false)}
             >
               Pets
             </Link>
             <Link
               href="/contact"
-              className="block py-2 text-[#333333] hover:text-[#6D9886] transition-colors"
+              className={`block py-2 transition-colors ${
+                isActive("/contact") 
+                  ? "text-[#6D9886] font-medium" 
+                  : "text-[#333333] hover:text-[#6D9886]"
+              }`}
               onClick={() => setMobileMenuOpen(false)}
             >
               Contact
             </Link>
             <Link
               href="/donate"
-              className="block py-2 text-[#333333] hover:text-[#6D9886] transition-colors"
+              className={`block py-2 transition-colors ${
+                isActive("/donate") 
+                  ? "text-[#6D9886] font-medium" 
+                  : "text-[#333333] hover:text-[#6D9886]"
+              }`}
               onClick={() => setMobileMenuOpen(false)}
             >
               Donate
@@ -151,7 +277,9 @@ function NavBar() {
             
             {/* Mobile Auth Section */}
             <div className="border-t border-gray-200 pt-2 mt-2">
-              {status === "authenticated" ? (
+              {status === "loading" ? (
+                <div className="h-6 w-6 bg-gray-200 rounded animate-pulse"></div>
+              ) : status === "authenticated" ? (
                 <>
                   <Link
                     href="/profile"

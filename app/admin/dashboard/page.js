@@ -24,10 +24,16 @@ import {
   PieChart,
   Activity,
 } from "lucide-react"
+import Head from "next/head"
 
 export default function AdminDashboard() {
   return (
     <SessionProvider>
+      <Head>
+        <title>Admin Dashboard - City Pet Animal Hospital</title>
+        <meta name="description" content="Administrative dashboard for City Pet Animal Hospital. Manage users, pets, appointments, and view analytics." />
+        <meta name="keywords" content="admin dashboard, veterinary management, pet hospital admin, user management" />
+      </Head>
       <AdminProtected>
         <AdminDashboardContent />
       </AdminProtected>
@@ -106,6 +112,8 @@ function AdminDashboardContent() {
     { name: "Settings", href: "/admin/settings", icon: Settings },
   ]
 
+  const { data: session } = useSession()
+
   return (
     <div className="min-h-screen bg-[#FAFAFA] flex">
       {/* Sidebar */}
@@ -133,8 +141,8 @@ function AdminDashboardContent() {
                 className="rounded-full"
               />
               <div>
-                <p className="text-sm font-semibold text-[#1C1C1C] font-['Poppins']">Dr. Sarah Mitchell</p>
-                <p className="text-xs text-[#666666] font-['Roboto']">Administrator</p>
+                <p className="text-sm font-semibold text-[#1C1C1C] font-['Poppins']">{session?.user?.name || "Admin"}</p>
+                <p className="text-xs text-[#666666] font-['Roboto']">Super Administrator</p>
               </div>
             </div>
           </div>

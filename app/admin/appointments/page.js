@@ -40,6 +40,7 @@ function AppointmentSystemContent() {
   const [viewMode, setViewMode] = useState("week") // day, week, month, agenda
   const [appointments, setAppointments] = useState([])
   const [selectedAppointment, setSelectedAppointment] = useState(null)
+  const { data: session } = useSession()
 
   // Mock appointment data
   const mockAppointments = [
@@ -210,8 +211,8 @@ function AppointmentSystemContent() {
                 className="rounded-full"
               />
               <div>
-                <p className="text-sm font-semibold text-[#1C1C1C] font-['Poppins']">Dr. Sarah Mitchell</p>
-                <p className="text-xs text-[#666666] font-['Roboto']">Administrator</p>
+                <p className="text-sm font-semibold text-[#1C1C1C] font-['Poppins']">{session?.user?.name || "Admin"}</p>
+                <p className="text-xs text-[#666666] font-['Roboto']">Super Administrator</p>
               </div>
             </div>
           </div>

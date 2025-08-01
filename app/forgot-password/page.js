@@ -2,8 +2,22 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Heart, Mail, Lock, Eye, EyeOff, ArrowLeft, CheckCircle } from "lucide-react";
+import Head from "next/head";
 
 export default function ForgotPasswordPage() {
+  return (
+    <>
+      <Head>
+        <title>Forgot Password - City Pet Animal Hospital</title>
+        <meta name="description" content="Reset your password for your City Pet Animal Hospital account. Secure and easy password recovery process." />
+        <meta name="keywords" content="forgot password, password reset, account recovery, veterinary login help" />
+      </Head>
+      <ForgotPasswordContent />
+    </>
+  );
+}
+
+function ForgotPasswordContent() {
   const [step, setStep] = useState("email"); // "email" or "password"
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");

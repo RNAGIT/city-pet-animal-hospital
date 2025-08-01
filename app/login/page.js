@@ -1,17 +1,43 @@
 "use client";
 import { SessionProvider } from "next-auth/react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
 import { Heart, Eye, EyeOff, Mail, Lock } from "lucide-react";
 import { signIn, useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useSearchParams } from "next/navigation";
+import Head from "next/head";
 
 export default function LoginPageWrapper() {
   return (
     <SessionProvider>
-      <LoginPage />
+      <Head>
+        <title>Login - City Pet Animal Hospital</title>
+        <meta name="description" content="Login to your City Pet Animal Hospital account to access your profile, manage adoptions, and view donation history." />
+        <meta name="keywords" content="login, user account, pet hospital login, veterinary login" />
+      </Head>
+      <Suspense fallback={<LoginPageSkeleton />}>
+        <LoginPage />
+      </Suspense>
     </SessionProvider>
+  );
+}
+
+function LoginPageSkeleton() {
+  return (
+    <div className="min-h-screen bg-[#F9F7F4] flex">
+      <div className="w-full lg:w-2/5 flex items-center justify-center p-8">
+        <div className="animate-pulse">
+          <div className="h-8 bg-gray-300 rounded w-1/4 mb-4"></div>
+          <div className="h-64 bg-gray-300 rounded"></div>
+        </div>
+      </div>
+      <div className="hidden lg:flex lg:w-3/5 bg-[#6D9886] items-center justify-center">
+        <div className="animate-pulse">
+          <div className="h-96 bg-gray-300 rounded w-96"></div>
+        </div>
+      </div>
+    </div>
   );
 }
 

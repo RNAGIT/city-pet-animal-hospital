@@ -6,11 +6,17 @@ import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Heart, DollarSign, CreditCard, Gift, Users, Star, ChevronRight } from "lucide-react";
-import ProfileNavIcon from "@/components/ProfileNavIcon";
+import Head from "next/head";
+
 
 export default function DonatePageWrapper() {
   return (
     <SessionProvider>
+      <Head>
+        <title>Donate - Support City Pet Animal Hospital</title>
+        <meta name="description" content="Support our mission to help animals in need. Your donation helps provide medical care, food, shelter, and love to pets waiting for adoption." />
+        <meta name="keywords" content="donate, pet charity, animal welfare, pet shelter donation, veterinary care donation, help animals" />
+      </Head>
       <DonatePage />
     </SessionProvider>
   );
@@ -41,47 +47,7 @@ function DonatePage() {
 
   return (
     <div className="min-h-screen bg-white">
-      {/* Navigation */}
-      <nav className="bg-white shadow-sm sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <div className="flex items-center">
-              <Link href="/" className="flex items-center space-x-2">
-                <Heart className="h-8 w-8 text-[#6D9886]" />
-                <span className="text-xl font-bold text-[#1C1C1C] font-['Poppins']">PetCare Hub</span>
-              </Link>
-            </div>
 
-            <div className="hidden md:flex items-center space-x-8">
-              <Link href="/" className="text-[#333333] hover:text-[#6D9886] transition-colors">
-                Home
-              </Link>
-              <Link href="/about" className="text-[#333333] hover:text-[#6D9886] transition-colors">
-                About
-              </Link>
-              <Link href="/services" className="text-[#333333] hover:text-[#6D9886] transition-colors">
-                Services
-              </Link>
-              <Link href="/pets" className="text-[#333333] hover:text-[#6D9886] transition-colors">
-                Pets
-              </Link>
-              <Link href="/contact" className="text-[#333333] hover:text-[#6D9886] transition-colors">
-                Contact
-              </Link>
-              <Link
-                href="/donate"
-                className="bg-[#FFB344] text-white px-4 py-2 rounded-lg hover:bg-[#e09d3a] transition-colors border-b-2 border-[#FFB344]"
-              >
-                Donate
-              </Link>
-            </div>
-
-            <div className="flex items-center space-x-4">
-              <ProfileNavIcon />
-            </div>
-          </div>
-        </div>
-      </nav>
 
       {/* Hero Section */}
       <section className="relative py-20 bg-gradient-to-r from-[#FFB344] to-[#e09d3a] text-white">

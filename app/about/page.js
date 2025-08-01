@@ -4,11 +4,17 @@ import { useState } from "react"
 import Link from "next/link"
 import Image from "next/image"
 import { Heart, Star, ChevronRight, Mail, Facebook, Twitter, Instagram, Linkedin } from "lucide-react"
-import ProfileNavIcon from "@/components/ProfileNavIcon";
+import Head from "next/head"
+
 
 export default function AboutPageWrapper() {
   return (
     <SessionProvider>
+      <Head>
+        <title>About Us - City Pet Animal Hospital</title>
+        <meta name="description" content="Learn about City Pet Animal Hospital's mission to provide compassionate care for animals. Meet our dedicated team of veterinarians and staff." />
+        <meta name="keywords" content="about us, veterinary team, animal hospital, pet care mission, veterinary staff, animal welfare" />
+      </Head>
       <AboutPage />
     </SessionProvider>
   );
@@ -155,47 +161,7 @@ function AboutPage() {
 
   return (
     <div className="min-h-screen bg-white">
-      {/* Navigation */}
-      <nav className="bg-white shadow-sm sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <div className="flex items-center">
-              <Link href="/" className="flex items-center space-x-2">
-                <Heart className="h-8 w-8 text-[#6D9886]" />
-                <span className="text-xl font-bold text-[#1C1C1C] font-['Poppins']">City Pet Animal Hospital</span>
-              </Link>
-            </div>
 
-            <div className="hidden md:flex items-center space-x-8">
-              <Link href="/" className="text-[#333333] hover:text-[#6D9886] transition-colors">
-                Home
-              </Link>
-              <Link href="/about" className="text-[#6D9886] font-medium border-b-2 border-[#6D9886] pb-1">
-                About
-              </Link>
-              <Link href="/services" className="text-[#333333] hover:text-[#6D9886] transition-colors">
-                Services
-              </Link>
-              <Link href="/pets" className="text-[#333333] hover:text-[#6D9886] transition-colors">
-                Pets
-              </Link>
-              <Link href="/contact" className="text-[#333333] hover:text-[#6D9886] transition-colors">
-                Contact
-              </Link>
-              <Link
-                href="/donate"
-                className="bg-[#FFB344] text-white px-4 py-2 rounded-lg hover:bg-[#e09d3a] transition-colors"
-              >
-                Donate
-              </Link>
-            </div>
-
-            <div className="flex items-center space-x-4">
-              <ProfileNavIcon />
-            </div>
-          </div>
-        </div>
-      </nav>
 
       {/* Breadcrumb */}
       <div className="bg-[#F6F6F6] py-4">

@@ -9,10 +9,16 @@ import { Edit, X, Search, Filter, Trash2, CheckSquare, Square, Users, UserCheck,
 import Link from "next/link";
 import Image from "next/image";
 import AdminProtected from "@/components/AdminProtected";
+import Head from "next/head";
 
 export default function UserManagementPage() {
   return (
     <SessionProvider>
+      <Head>
+        <title>User Management - Admin Dashboard</title>
+        <meta name="description" content="Manage user accounts, roles, and permissions for City Pet Animal Hospital. Administrative user management system." />
+        <meta name="keywords" content="user management, admin panel, user accounts, role management, veterinary admin" />
+      </Head>
       <AdminProtected>
         <UserManagement />
       </AdminProtected>

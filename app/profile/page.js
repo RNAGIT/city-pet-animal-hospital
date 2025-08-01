@@ -7,11 +7,17 @@ import Image from "next/image";
 import { Heart, User, Mail, Phone, Calendar, DollarSign, FileText, LogOut } from "lucide-react";
 import { useSession, signOut } from "next-auth/react";
 import { useRouter } from "next/navigation";
+import Head from "next/head";
 // REMOVE: import { connectToDatabase } from "@/lib/mongodb";
 
 export default function ProfilePageWrapper() {
   return (
     <SessionProvider>
+      <Head>
+        <title>My Profile - City Pet Animal Hospital</title>
+        <meta name="description" content="Manage your profile, view your adopted pets, and see your donation history at City Pet Animal Hospital." />
+        <meta name="keywords" content="user profile, pet adoption history, donation history, account management" />
+      </Head>
       <ProfilePage />
     </SessionProvider>
   );
@@ -73,27 +79,7 @@ function ProfilePage() {
 
   return (
     <div className="min-h-screen bg-[#F9F7F4]">
-      <nav className="bg-white shadow-sm sticky top-0 z-50 flex items-center justify-between px-4 py-2">
-        <div className="flex items-center space-x-2">
-          <Heart className="h-8 w-8 text-[#6D9886]" />
-          <span className="text-xl font-bold text-[#1C1C1C] font-['Poppins']">City Pet Animal Hospital</span>
-        </div>
-        <div className="flex items-center space-x-3">
-          <button
-            onClick={() => window.location.href = "/"}
-            className="bg-[#6D9886] text-white px-4 py-2 rounded-xl font-semibold hover:bg-[#5a8070] transition-all"
-          >
-            Go to Home
-          </button>
-          <button
-            onClick={handleSignOut}
-            className="flex items-center space-x-2 bg-red-600 text-white px-4 py-2 rounded-xl font-semibold hover:bg-red-700 transition-all"
-          >
-            <LogOut className="h-4 w-4" />
-            <span>Sign Out</span>
-          </button>
-        </div>
-      </nav>
+
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <h1 className="text-3xl font-bold text-[#1C1C1C] mb-8 font-['Poppins']">My Profile</h1>
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">

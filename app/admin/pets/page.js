@@ -202,6 +202,8 @@ function PetManagementContent() {
     { name: "Settings", href: "/admin/settings", icon: Settings },
   ]
 
+  const { data: session } = useSession()
+
   return (
     <div className="min-h-screen bg-[#FAFAFA] flex">
       {/* Sidebar */}
@@ -229,8 +231,8 @@ function PetManagementContent() {
                 className="rounded-full"
               />
               <div>
-                <p className="text-sm font-semibold text-[#1C1C1C] font-['Poppins']">Dr. Sarah Mitchell</p>
-                <p className="text-xs text-[#666666] font-['Roboto']">Administrator</p>
+                <p className="text-sm font-semibold text-[#1C1C1C] font-['Poppins']">{session?.user?.name || "Admin"}</p>
+                <p className="text-xs text-[#666666] font-['Roboto']">Super Administrator</p>
               </div>
             </div>
           </div>

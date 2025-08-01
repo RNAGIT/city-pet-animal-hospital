@@ -40,6 +40,7 @@ function RecordsManagementContent() {
   const [activeTab, setActiveTab] = useState("medical")
   const [searchTerm, setSearchTerm] = useState("")
   const [dateFilter, setDateFilter] = useState("all")
+  const { data: session } = useSession()
 
   // Mock data for different record types
   const medicalRecords = [
@@ -194,8 +195,8 @@ function RecordsManagementContent() {
                 className="rounded-full"
               />
               <div>
-                <p className="text-sm font-semibold text-[#1C1C1C] font-['Poppins']">Dr. Sarah Mitchell</p>
-                <p className="text-xs text-[#666666] font-['Roboto']">Administrator</p>
+                <p className="text-sm font-semibold text-[#1C1C1C] font-['Poppins']">{session?.user?.name || "Admin"}</p>
+                <p className="text-xs text-[#666666] font-['Roboto']">Super Administrator</p>
               </div>
             </div>
           </div>

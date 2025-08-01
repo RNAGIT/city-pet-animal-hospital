@@ -1,12 +1,27 @@
 // app/signup/page.js
 "use client";
+import { SessionProvider } from "next-auth/react";
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Heart, Eye, EyeOff, Mail, Lock, User, Phone, Check, X } from "lucide-react";
 import { useRouter } from "next/navigation";
+import Head from "next/head";
 
-export default function SignupPage() {
+export default function SignupPageWrapper() {
+  return (
+    <SessionProvider>
+      <Head>
+        <title>Sign Up - City Pet Animal Hospital</title>
+        <meta name="description" content="Create your account at City Pet Animal Hospital to adopt pets, make donations, and access exclusive services." />
+        <meta name="keywords" content="sign up, create account, pet adoption account, veterinary registration" />
+      </Head>
+      <SignupPage />
+    </SessionProvider>
+  );
+}
+
+function SignupPage() {
   const [currentStep, setCurrentStep] = useState(1);
   const [formData, setFormData] = useState({
     fullName: "",
