@@ -4,6 +4,7 @@ import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { Heart, PawPrint, Users, Calendar, DollarSign, ArrowRight, Star, Shield, Clock, MapPin, Phone, Mail } from "lucide-react";
 import Head from "next/head";
+import Image from "next/image";
 
 
 export default function HomePageWrapper() {
@@ -81,7 +82,14 @@ function HomePage() {
     <div className="min-h-screen bg-[#F9F7F4]">
       {/* Hero Section */}
       <section className="relative bg-gradient-to-br from-[#6D9886] to-[#5a8070] text-white overflow-hidden">
-        <div className="absolute inset-0 bg-black opacity-20"></div>
+        <div className="absolute inset-0 bg-black ">
+        <Image
+            src="/bg.jpg?height=400&width=1200"
+            alt="PetCare Hub Facility"
+            fill
+            className="object-cover"
+          />
+        </div>
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 lg:py-32">
           <div className="text-center">
             <div className="flex justify-center mb-6">
@@ -249,7 +257,7 @@ function HomePage() {
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link
               href="/donate"
-              className="bg-white text-[#6D9886] px-8 py-4 rounded-xl font-semibold hover:bg-gray-100 transition-all transform hover:-translate-y-1 font-['Roboto']"
+              className="bg-yellow-600 text-[#fefffe] px-8 py-4 rounded-xl font-semibold hover:bg-black-400 transition-all transform hover:-translate-y-1 font-['Roboto']"
             >
               Make a Donation
             </Link>

@@ -50,7 +50,7 @@ export default function RootLayout({ children }) {
       </head>
       <body className={`bg-[#F9F7F4] font-['Roboto'] ${poppins.variable} ${roboto.variable}`}>
         <SessionProvider>
-          <ConditionalNavBar />
+          <ConditionalNavBar  />
           <main>{children}</main>
         </SessionProvider>
       </body>
@@ -85,7 +85,7 @@ function NavBar() {
   };
 
   return (
-    <nav className="bg-white shadow-lg p-4">
+    <nav className="bg-white shadow-lg p-4 sticky top-0 z-50">
       <div className="max-w-7xl mx-auto flex justify-between items-center">
         {/* Logo */}
         <Link href="/" className="flex items-center space-x-2">
