@@ -1,7 +1,10 @@
 "use client"
 import { useState, useEffect } from "react"
+import { SessionProvider } from "next-auth/react"
+import { useSession, signOut } from "next-auth/react"
 import Link from "next/link"
 import Image from "next/image"
+import AdminProtected from "@/components/AdminProtected"
 import {
   Heart,
   Users,
@@ -22,6 +25,16 @@ import {
 } from "lucide-react"
 
 export default function PetManagement() {
+  return (
+    <SessionProvider>
+      <AdminProtected>
+        <PetManagementContent />
+      </AdminProtected>
+    </SessionProvider>
+  )
+}
+
+function PetManagementContent() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [pets, setPets] = useState([])
   const [filteredPets, setFilteredPets] = useState([])
@@ -242,7 +255,10 @@ export default function PetManagement() {
           </ul>
 
           <div className="absolute bottom-4 left-4 right-4">
-            <button className="flex items-center space-x-3 w-full px-4 py-3 text-[#666666] hover:bg-[#F6F6F6] hover:text-red-500 rounded-xl transition-colors">
+            <button 
+              onClick={() => signOut({ callbackUrl: "/" })}
+              className="flex items-center space-x-3 w-full px-4 py-3 text-[#666666] hover:bg-[#F6F6F6] hover:text-red-500 rounded-xl transition-colors"
+            >
               <LogOut className="h-5 w-5" />
               <span className="font-['Roboto']">Sign Out</span>
             </button>

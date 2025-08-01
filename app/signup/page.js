@@ -1,11 +1,13 @@
-"use client"
-import { useState } from "react"
-import Link from "next/link"
-import Image from "next/image"
-import { Heart, Eye, EyeOff, Mail, Lock, User, Phone, Check, X } from "lucide-react"
+// app/signup/page.js
+"use client";
+import { useState } from "react";
+import Link from "next/link";
+import Image from "next/image";
+import { Heart, Eye, EyeOff, Mail, Lock, User, Phone, Check, X } from "lucide-react";
+import { useRouter } from "next/navigation";
 
 export default function SignupPage() {
-  const [currentStep, setCurrentStep] = useState(1)
+  const [currentStep, setCurrentStep] = useState(1);
   const [formData, setFormData] = useState({
     fullName: "",
     email: "",
@@ -13,11 +15,12 @@ export default function SignupPage() {
     password: "",
     confirmPassword: "",
     agreeToTerms: false,
-  })
-  const [showPassword, setShowPassword] = useState(false)
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
-  const [isLoading, setIsLoading] = useState(false)
-  const [errors, setErrors] = useState({})
+  });
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [errors, setErrors] = useState({});
+  const router = useRouter();
 
   const passwordRequirements = [
     { text: "At least 8 characters", test: (pwd) => pwd.length >= 8 },
@@ -25,99 +28,107 @@ export default function SignupPage() {
     { text: "One lowercase letter", test: (pwd) => /[a-z]/.test(pwd) },
     { text: "One number", test: (pwd) => /\d/.test(pwd) },
     { text: "One special character", test: (pwd) => /[!@#$%^&*(),.?":{}|<>]/.test(pwd) },
-  ]
+  ];
 
   const handleInputChange = (e) => {
-    const { name, value, type, checked } = e.target
+    const { name, value, type, checked } = e.target;
     setFormData((prev) => ({
       ...prev,
       [name]: type === "checkbox" ? checked : value,
-    }))
-    // Clear error when user starts typing
+    }));
     if (errors[name]) {
-      setErrors((prev) => ({ ...prev, [name]: "" }))
+      setErrors((prev) => ({ ...prev, [name]: "" }));
     }
-  }
+  };
 
   const validateStep1 = () => {
-    const newErrors = {}
-
+    const newErrors = {};
     if (!formData.fullName.trim()) {
-      newErrors.fullName = "Full name is required"
+      newErrors.fullName = "Full name is required";
     } else if (formData.fullName.trim().length < 2) {
-      newErrors.fullName = "Name must be at least 2 characters"
+      newErrors.fullName = "Name must be at least 2 characters";
     }
-
     if (!formData.email) {
-      newErrors.email = "Email is required"
+      newErrors.email = "Email is required";
     } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
-      newErrors.email = "Please enter a valid email"
+      newErrors.email = "Please enter a valid email";
     }
-
-    setErrors(newErrors)
-    return Object.keys(newErrors).length === 0
-  }
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
 
   const validateStep2 = () => {
-    const newErrors = {}
-
+    const newErrors = {};
     if (!formData.password) {
-      newErrors.password = "Password is required"
+      newErrors.password = "Password is required";
     } else {
-      const failedRequirements = passwordRequirements.filter((req) => !req.test(formData.password))
+      const failedRequirements = passwordRequirements.filter((req) => !req.test(formData.password));
       if (failedRequirements.length > 0) {
-        newErrors.password = "Password doesn't meet all requirements"
+        newErrors.password = "Password doesn't meet all requirements";
       }
     }
-
     if (!formData.confirmPassword) {
-      newErrors.confirmPassword = "Please confirm your password"
+      newErrors.confirmPassword = "Please confirm your password";
     } else if (formData.password !== formData.confirmPassword) {
-      newErrors.confirmPassword = "Passwords don't match"
+      newErrors.confirmPassword = "Passwords don't match";
     }
-
     if (!formData.agreeToTerms) {
-      newErrors.agreeToTerms = "You must agree to the terms and conditions"
+      newErrors.agreeToTerms = "You must agree to the terms and conditions";
     }
-
-    setErrors(newErrors)
-    return Object.keys(newErrors).length === 0
-  }
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
 
   const handleNextStep = () => {
     if (currentStep === 1 && validateStep1()) {
-      setCurrentStep(2)
+      setCurrentStep(2);
     }
-  }
+  };
 
   const handlePrevStep = () => {
     if (currentStep === 2) {
-      setCurrentStep(1)
+      setCurrentStep(1);
     }
-  }
+  };
 
   const handleSubmit = async (e) => {
-    e.preventDefault()
+    e.preventDefault();
+    if (!validateStep2()) return;
 
-    if (!validateStep2()) return
-
-    setIsLoading(true)
-
-    // Simulate signup process
-    setTimeout(() => {
-      setIsLoading(false)
-      setCurrentStep(3) // Success step
-    }, 2000)
-  }
+    setIsLoading(true);
+    try {
+      const response = await fetch("/api/users", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: formData.fullName,
+          email: formData.email,
+          phone: formData.phone,
+          password: formData.password,
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        setErrors({ general: data.error || "Failed to create account" });
+        setIsLoading(false);
+        return;
+      }
+      setCurrentStep(3);
+    } catch (err) {
+      setErrors({ general: "An error occurred. Please try again." });
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const getPasswordStrength = () => {
-    const passedRequirements = passwordRequirements.filter((req) => req.test(formData.password)).length
-    if (passedRequirements === 0) return { strength: 0, label: "", color: "" }
-    if (passedRequirements <= 2) return { strength: 25, label: "Weak", color: "bg-red-500" }
-    if (passedRequirements <= 3) return { strength: 50, label: "Fair", color: "bg-yellow-500" }
-    if (passedRequirements <= 4) return { strength: 75, label: "Good", color: "bg-blue-500" }
-    return { strength: 100, label: "Strong", color: "bg-green-500" }
-  }
+    const passedRequirements = passwordRequirements.filter((req) => req.test(formData.password)).length;
+    if (passedRequirements === 0) return { strength: 0, label: "", color: "" };
+    if (passedRequirements <= 2) return { strength: 25, label: "Weak", color: "bg-red-500" };
+    if (passedRequirements <= 3) return { strength: 50, label: "Fair", color: "bg-yellow-500" };
+    if (passedRequirements <= 4) return { strength: 75, label: "Good", color: "bg-blue-500" };
+    return { strength: 100, label: "Strong", color: "bg-green-500" };
+  };
 
   if (currentStep === 3) {
     return (
@@ -148,23 +159,19 @@ export default function SignupPage() {
           </div>
         </div>
       </div>
-    )
+    );
   }
 
   return (
     <div className="min-h-screen bg-[#F9F7F4] flex">
-      {/* Left Side - Form */}
       <div className="w-full lg:w-2/5 flex items-center justify-center p-8">
         <div className="w-full max-w-md">
-          {/* Logo */}
           <div className="text-center mb-8">
             <Link href="/" className="inline-flex items-center space-x-2">
               <Heart className="h-10 w-10 text-[#6D9886]" />
               <span className="text-2xl font-bold text-[#1C1C1C] font-['Poppins']">City Pet Animal Hospital</span>
             </Link>
           </div>
-
-          {/* Progress Indicator */}
           <div className="mb-8">
             <div className="flex items-center justify-center space-x-4">
               <div
@@ -188,8 +195,6 @@ export default function SignupPage() {
               <span>Security</span>
             </div>
           </div>
-
-          {/* Welcome Text */}
           <div className="text-center mb-8">
             <h1 className="text-3xl font-bold text-[#1C1C1C] mb-2 font-['Poppins']">Create Account</h1>
             <p className="text-[#666666] font-['Roboto']">
@@ -198,13 +203,11 @@ export default function SignupPage() {
                 : "Set up your password and preferences"}
             </p>
           </div>
-
-          {/* Step 1: Basic Information */}
           {currentStep === 1 && (
             <form
               onSubmit={(e) => {
-                e.preventDefault()
-                handleNextStep()
+                e.preventDefault();
+                handleNextStep();
               }}
               className="space-y-6"
             >
@@ -232,7 +235,6 @@ export default function SignupPage() {
                   <p className="mt-1 text-sm text-red-500 animate-fade-in font-['Roboto']">{errors.fullName}</p>
                 )}
               </div>
-
               <div>
                 <label htmlFor="email" className="block text-sm font-semibold text-[#1C1C1C] mb-2 font-['Poppins']">
                   Email Address
@@ -257,7 +259,6 @@ export default function SignupPage() {
                   <p className="mt-1 text-sm text-red-500 animate-fade-in font-['Roboto']">{errors.email}</p>
                 )}
               </div>
-
               <div>
                 <label htmlFor="phone" className="block text-sm font-semibold text-[#1C1C1C] mb-2 font-['Poppins']">
                   Phone Number <span className="text-[#666666] font-normal">(Optional)</span>
@@ -275,7 +276,6 @@ export default function SignupPage() {
                   />
                 </div>
               </div>
-
               <button
                 type="submit"
                 className="w-full bg-[#6D9886] text-white py-3 rounded-xl font-semibold hover:bg-[#5a8070] transition-all transform hover:-translate-y-0.5"
@@ -284,8 +284,6 @@ export default function SignupPage() {
               </button>
             </form>
           )}
-
-          {/* Step 2: Password & Terms */}
           {currentStep === 2 && (
             <form onSubmit={handleSubmit} className="space-y-6">
               <div>
@@ -315,8 +313,6 @@ export default function SignupPage() {
                     {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                   </button>
                 </div>
-
-                {/* Password Strength Indicator */}
                 {formData.password && (
                   <div className="mt-2">
                     <div className="flex items-center space-x-2 mb-2">
@@ -348,7 +344,6 @@ export default function SignupPage() {
                   <p className="mt-1 text-sm text-red-500 animate-fade-in font-['Roboto']">{errors.password}</p>
                 )}
               </div>
-
               <div>
                 <label
                   htmlFor="confirmPassword"
@@ -383,7 +378,6 @@ export default function SignupPage() {
                   <p className="mt-1 text-sm text-red-500 animate-fade-in font-['Roboto']">{errors.confirmPassword}</p>
                 )}
               </div>
-
               <div>
                 <label className="flex items-start space-x-3">
                   <input
@@ -408,7 +402,6 @@ export default function SignupPage() {
                   <p className="mt-1 text-sm text-red-500 animate-fade-in font-['Roboto']">{errors.agreeToTerms}</p>
                 )}
               </div>
-
               <div className="flex space-x-4">
                 <button
                   type="button"
@@ -420,7 +413,7 @@ export default function SignupPage() {
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="flex-1 bg-[#6D9886] text-white py-3 rounded-xl font-semibold hover:bg-[#5a8070] transition-all transform hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none flex items-center justify-center"
+                  className="flex-1 bg-[#6D9886] text-white py-3 rounded-xl font-semibold hover:bg-[#5a8070] transition-all transform hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {isLoading ? (
                     <>
@@ -448,8 +441,9 @@ export default function SignupPage() {
               </div>
             </form>
           )}
-
-          {/* Sign In Link */}
+          {errors.general && (
+            <p className="mt-4 text-sm text-red-500 animate-fade-in font-['Roboto']">{errors.general}</p>
+          )}
           <div className="mt-8 text-center">
             <p className="text-[#666666] font-['Roboto']">
               Already have an account?{" "}
@@ -460,8 +454,6 @@ export default function SignupPage() {
           </div>
         </div>
       </div>
-
-      {/* Right Side - Hero Image */}
       <div className="hidden lg:block lg:w-3/5 relative">
         <Image
           src="/signup.png?height=800&width=600"
@@ -491,5 +483,5 @@ export default function SignupPage() {
         </div>
       </div>
     </div>
-  )
+  );
 }

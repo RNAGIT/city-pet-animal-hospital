@@ -1,111 +1,120 @@
-"use client"
-import { useState } from "react"
-import Link from "next/link"
-import Image from "next/image"
-import { Heart, Eye, EyeOff, Mail, Lock } from "lucide-react"
+"use client";
+import { SessionProvider } from "next-auth/react";
+import { useState, useEffect } from "react";
+import Link from "next/link";
+import { Heart, Eye, EyeOff, Mail, Lock } from "lucide-react";
+import { signIn, useSession } from "next-auth/react";
+import { useRouter } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 
-export default function LoginPage() {
+export default function LoginPageWrapper() {
+  return (
+    <SessionProvider>
+      <LoginPage />
+    </SessionProvider>
+  );
+}
+
+function LoginPage() {
+  const { data: session, status } = useSession();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const redirect = searchParams.get('redirect') || '/';
+  
   const [formData, setFormData] = useState({
     email: "",
     password: "",
     rememberMe: false,
-  })
-  const [showPassword, setShowPassword] = useState(false)
-  const [isLoading, setIsLoading] = useState(false)
-  const [errors, setErrors] = useState({})
+  });
+  const [showPassword, setShowPassword] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [errors, setErrors] = useState({});
+  const [error, setError] = useState("");
+  const [loginSuccess, setLoginSuccess] = useState(false);
+
+  // Handle redirect after successful login
+  useEffect(() => {
+    if (loginSuccess && session) {
+      if (session.user.role === "superAdmin") {
+        router.push("/admin/dashboard");
+      } else {
+        router.push(redirect);
+      }
+      setLoginSuccess(false);
+    }
+  }, [loginSuccess, session, router, redirect]);
 
   const handleInputChange = (e) => {
-    const { name, value, type, checked } = e.target
+    const { name, value, type, checked } = e.target;
     setFormData((prev) => ({
       ...prev,
       [name]: type === "checkbox" ? checked : value,
-    }))
-    // Clear error when user starts typing
+    }));
     if (errors[name]) {
-      setErrors((prev) => ({ ...prev, [name]: "" }))
+      setErrors((prev) => ({ ...prev, [name]: "" }));
     }
-  }
+  };
 
   const validateForm = () => {
-    const newErrors = {}
-
+    const newErrors = {};
     if (!formData.email) {
-      newErrors.email = "Email is required"
+      newErrors.email = "Email is required";
     } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
-      newErrors.email = "Please enter a valid email"
+      newErrors.email = "Please enter a valid email";
     }
-
     if (!formData.password) {
-      newErrors.password = "Password is required"
+      newErrors.password = "Password is required";
     } else if (formData.password.length < 6) {
-      newErrors.password = "Password must be at least 6 characters"
+      newErrors.password = "Password must be at least 6 characters";
     }
-
-    setErrors(newErrors)
-    return Object.keys(newErrors).length === 0
-  }
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
 
   const handleSubmit = async (e) => {
-    e.preventDefault()
+    e.preventDefault();
+    setIsLoading(true);
+    setError("");
 
-    if (!validateForm()) return
+    try {
+      const result = await signIn("credentials", {
+        email: formData.email,
+        password: formData.password,
+        redirect: false,
+      });
 
-    setIsLoading(true)
+      console.log("signIn result:", result);
 
-    // Simulate login process
-    setTimeout(() => {
-      setIsLoading(false)
-      // Redirect based on email (simulate different user types)
-      if (formData.email.includes("admin")) {
-        window.location.href = "/admin/dashboard"
+      if (result?.error) {
+        setErrors({ 
+          general: result.error.includes("Database authentication failed") 
+            ? "Unable to connect to the database. Please try again later or contact support."
+            : result.error 
+        });
       } else {
-        window.location.href = "/"
+        setLoginSuccess(true);
       }
-    }, 2000)
-  }
+    } catch (error) {
+      setError("An error occurred. Please try again.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-[#F9F7F4] flex">
-      {/* Left Side - Form */}
       <div className="w-full lg:w-2/5 flex items-center justify-center p-8">
         <div className="w-full max-w-md">
-          {/* Logo */}
           <div className="text-center mb-8">
             <Link href="/" className="inline-flex items-center space-x-2">
               <Heart className="h-10 w-10 text-[#6D9886]" />
               <span className="text-2xl font-bold text-[#1C1C1C] font-['Poppins']">City Pet Animal Hospital</span>
             </Link>
           </div>
-
-          {/* Welcome Text */}
           <div className="text-center mb-8">
             <h1 className="text-3xl font-bold text-[#1C1C1C] mb-2 font-['Poppins']">Welcome Back</h1>
             <p className="text-[#666666] font-['Roboto']">Sign in to your account to continue</p>
           </div>
-
-          {/* Social Login Options */}
-          <div className="space-y-3 mb-6">
-            <button className="w-full flex items-center justify-center px-4 py-3 border border-[#E5E5E5] rounded-xl hover:bg-[#F6F6F6] transition-all">
-              <Image src="/placeholder.svg?height=20&width=20" alt="Google" width={20} height={20} className="mr-3" />
-              <span className="font-['Roboto']">Continue with Google</span>
-            </button>
-            <button className="w-full flex items-center justify-center px-4 py-3 border border-[#E5E5E5] rounded-xl hover:bg-[#F6F6F6] transition-all">
-              <Image src="/placeholder.svg?height=20&width=20" alt="Facebook" width={20} height={20} className="mr-3" />
-              <span className="font-['Roboto']">Continue with Facebook</span>
-            </button>
-          </div>
-
-          {/* Divider */}
-          <div className="relative mb-6">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-[#E5E5E5]"></div>
-            </div>
-            <div className="relative flex justify-center text-sm">
-              <span className="px-4 bg-[#F9F7F4] text-[#666666] font-['Roboto']">Or continue with email</span>
-            </div>
-          </div>
-
-          {/* Login Form */}
           <form onSubmit={handleSubmit} className="space-y-6">
             <div>
               <label htmlFor="email" className="block text-sm font-semibold text-[#1C1C1C] mb-2 font-['Poppins']">
@@ -131,7 +140,6 @@ export default function LoginPage() {
                 <p className="mt-1 text-sm text-red-500 animate-fade-in font-['Roboto']">{errors.email}</p>
               )}
             </div>
-
             <div>
               <label htmlFor="password" className="block text-sm font-semibold text-[#1C1C1C] mb-2 font-['Poppins']">
                 Password
@@ -162,8 +170,13 @@ export default function LoginPage() {
               {errors.password && (
                 <p className="mt-1 text-sm text-red-500 animate-fade-in font-['Roboto']">{errors.password}</p>
               )}
+              {errors.general && (
+                <p className="mt-1 text-sm text-red-500 animate-fade-in font-['Roboto']">{errors.general}</p>
+              )}
+              {error && (
+                <p className="mt-1 text-sm text-red-500 animate-fade-in font-['Roboto']">{error}</p>
+              )}
             </div>
-
             <div className="flex items-center justify-between">
               <label className="flex items-center">
                 <input
@@ -179,23 +192,15 @@ export default function LoginPage() {
                 Forgot password?
               </Link>
             </div>
-
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full bg-[#6D9886] text-white py-3 rounded-xl font-semibold hover:bg-[#5a8070] transition-all transform hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none flex items-center justify-center"
+              className="w-full bg-[#6D9886] text-white py-3 rounded-xl font-semibold hover:bg-[#5a8070] transition-all transform hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isLoading ? (
                 <>
                   <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" fill="none" viewBox="0 0 24 24">
-                    <circle
-                      className="opacity-25"
-                      cx="12"
-                      cy="12"
-                      r="10"
-                      stroke="currentColor"
-                      strokeWidth="4"
-                    ></circle>
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                     <path
                       className="opacity-75"
                       fill="currentColor"
@@ -209,15 +214,11 @@ export default function LoginPage() {
               )}
             </button>
           </form>
-
-          {/* Guest Access */}
           <div className="mt-6 text-center">
             <Link href="/" className="text-[#666666] hover:text-[#6D9886] text-sm font-['Roboto']">
               Continue as guest
             </Link>
           </div>
-
-          {/* Sign Up Link */}
           <div className="mt-8 text-center">
             <p className="text-[#666666] font-['Roboto']">
               Don't have an account?{" "}
@@ -228,16 +229,7 @@ export default function LoginPage() {
           </div>
         </div>
       </div>
-
-      {/* Right Side - Hero Image */}
       <div className="hidden lg:block lg:w-3/5 relative">
-        <Image
-          src="/login.png?height=800&width=600"
-          alt="Happy pets with their families"
-          fill
-          className="object-cover"
-          priority
-        />
         <div className="absolute inset-0 bg-gradient-to-r from-[#6D9886] to-[#5a8070] opacity-80"></div>
         <div className="absolute inset-0 flex items-center justify-center text-white text-center p-12">
           <div>
@@ -263,5 +255,5 @@ export default function LoginPage() {
         </div>
       </div>
     </div>
-  )
+  );
 }

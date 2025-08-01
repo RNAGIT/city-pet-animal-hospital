@@ -1,4 +1,5 @@
 "use client"
+import { SessionProvider } from "next-auth/react";
 import { useState } from "react"
 import Link from "next/link"
 import Image from "next/image"
@@ -14,8 +15,17 @@ import {
   ChevronRight,
   ChevronDown,
 } from "lucide-react"
+import ProfileNavIcon from "@/components/ProfileNavIcon";
 
-export default function ContactPage() {
+export default function ContactPageWrapper() {
+  return (
+    <SessionProvider>
+      <ContactPage />
+    </SessionProvider>
+  );
+}
+
+function ContactPage() {
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -128,15 +138,7 @@ export default function ContactPage() {
             </div>
 
             <div className="flex items-center space-x-4">
-              <Link href="/login" className="text-[#333333] hover:text-[#6D9886] transition-colors">
-                Login
-              </Link>
-              <Link
-                href="/signup"
-                className="bg-[#6D9886] text-white px-4 py-2 rounded-lg hover:bg-[#5a8070] transition-all transform hover:-translate-y-0.5"
-              >
-                Sign Up
-              </Link>
+              <ProfileNavIcon />
             </div>
           </div>
         </div>

@@ -1,27 +1,43 @@
 "use client"
-import { useState } from "react"
-import Link from "next/link"
-import Image from "next/image"
-import { Heart, DollarSign, CreditCard, Gift, Users, Star, ChevronRight } from "lucide-react"
+import { SessionProvider } from "next-auth/react";
+import { useSession } from "next-auth/react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import Link from "next/link";
+import Image from "next/image";
+import { Heart, DollarSign, CreditCard, Gift, Users, Star, ChevronRight } from "lucide-react";
+import ProfileNavIcon from "@/components/ProfileNavIcon";
 
-export default function DonatePage() {
-  const [donationAmount, setDonationAmount] = useState(50)
-  const [donationType, setDonationType] = useState("one-time")
-  const [customAmount, setCustomAmount] = useState("")
-  const [isProcessing, setIsProcessing] = useState(false)
+export default function DonatePageWrapper() {
+  return (
+    <SessionProvider>
+      <DonatePage />
+    </SessionProvider>
+  );
+}
 
-  const predefinedAmounts = [25, 50, 100, 250, 500]
+function DonatePage() {
+  const { data: session, status } = useSession();
+  const router = useRouter();
+  const [donationAmount, setDonationAmount] = useState(50);
+  const [donationType, setDonationType] = useState("one-time");
+  const [customAmount, setCustomAmount] = useState("");
+  const [isProcessing, setIsProcessing] = useState(false);
+
+  const predefinedAmounts = [25, 50, 100, 250, 500];
 
   const handleDonation = async (e) => {
-    e.preventDefault()
-    setIsProcessing(true)
-
-    // Simulate donation processing
+    e.preventDefault();
+    if (status !== "authenticated") {
+      router.push("/login?redirect=/donate");
+      return;
+    }
+    setIsProcessing(true);
     setTimeout(() => {
-      setIsProcessing(false)
-      alert("Thank you for your donation! Your contribution helps us save more lives.")
-    }, 2000)
-  }
+      setIsProcessing(false);
+      alert("Thank you for your donation! Your contribution helps us save more lives.");
+    }, 2000);
+  };
 
   return (
     <div className="min-h-screen bg-white">
@@ -61,15 +77,7 @@ export default function DonatePage() {
             </div>
 
             <div className="flex items-center space-x-4">
-              <Link href="/login" className="text-[#333333] hover:text-[#6D9886] transition-colors">
-                Login
-              </Link>
-              <Link
-                href="/signup"
-                className="bg-[#6D9886] text-white px-4 py-2 rounded-lg hover:bg-[#5a8070] transition-all transform hover:-translate-y-0.5"
-              >
-                Sign Up
-              </Link>
+              <ProfileNavIcon />
             </div>
           </div>
         </div>

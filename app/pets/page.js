@@ -1,10 +1,24 @@
 "use client"
-import { useState, useEffect } from "react"
-import Link from "next/link"
-import Image from "next/image"
-import { Heart, Search, ChevronRight, Share2, Printer, X } from "lucide-react"
+import { SessionProvider } from "next-auth/react";
+import { useSession } from "next-auth/react";
+import { useRouter } from "next/navigation";
+import { useState, useEffect } from "react";
+import Link from "next/link";
+import Image from "next/image";
+import { Heart, Search, ChevronRight, Share2, Printer, X } from "lucide-react";
+import ProfileNavIcon from "@/components/ProfileNavIcon";
 
-export default function PetsPage() {
+export default function PetsPageWrapper() {
+  return (
+    <SessionProvider>
+      <PetsPage />
+    </SessionProvider>
+  );
+}
+
+function PetsPage() {
+  const { data: session, status } = useSession();
+  const router = useRouter();
   const [pets, setPets] = useState([])
   const [filteredPets, setFilteredPets] = useState([])
   const [filters, setFilters] = useState({
@@ -341,15 +355,7 @@ export default function PetsPage() {
             </div>
 
             <div className="flex items-center space-x-4">
-              <Link href="/login" className="text-[#333333] hover:text-[#6D9886] transition-colors">
-                Login
-              </Link>
-              <Link
-                href="/signup"
-                className="bg-[#6D9886] text-white px-4 py-2 rounded-lg hover:bg-[#5a8070] transition-all transform hover:-translate-y-0.5"
-              >
-                Sign Up
-              </Link>
+              <ProfileNavIcon />
             </div>
           </div>
         </div>
@@ -813,10 +819,28 @@ export default function PetsPage() {
 
                   {/* Action Buttons */}
                   <div className="flex space-x-4 mb-4">
-                    <button className="flex-1 bg-[#6D9886] text-white py-3 rounded-xl font-semibold hover:bg-[#5a8070] transition-all transform hover:-translate-y-0.5">
+                    <button
+                      onClick={() => {
+                        if (status !== "authenticated") {
+                          router.push("/login?redirect=/pets");
+                          return;
+                        }
+                        // ...proceed with adoption or scheduling logic...
+                      }}
+                      className="flex-1 bg-[#6D9886] text-white py-3 rounded-xl font-semibold hover:bg-[#5a8070] transition-all transform hover:-translate-y-0.5"
+                    >
                       Apply to Adopt
                     </button>
-                    <button className="flex-1 border-2 border-[#6D9886] text-[#6D9886] py-3 rounded-xl font-semibold hover:bg-[#6D9886] hover:text-white transition-all">
+                    <button
+                      onClick={() => {
+                        if (status !== "authenticated") {
+                          router.push("/login?redirect=/pets");
+                          return;
+                        }
+                        // ...proceed with adoption or scheduling logic...
+                      }}
+                      className="flex-1 border-2 border-[#6D9886] text-[#6D9886] py-3 rounded-xl font-semibold hover:bg-[#6D9886] hover:text-white transition-all"
+                    >
                       Schedule Visit
                     </button>
                   </div>

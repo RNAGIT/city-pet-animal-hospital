@@ -1,10 +1,20 @@
 "use client"
+import { SessionProvider } from "next-auth/react";
 import { useState } from "react"
 import Link from "next/link"
 import Image from "next/image"
 import { Heart, Star, ChevronRight, Mail, Facebook, Twitter, Instagram, Linkedin } from "lucide-react"
+import ProfileNavIcon from "@/components/ProfileNavIcon";
 
-export default function AboutPage() {
+export default function AboutPageWrapper() {
+  return (
+    <SessionProvider>
+      <AboutPage />
+    </SessionProvider>
+  );
+}
+
+function AboutPage() {
   const [selectedTeamMember, setSelectedTeamMember] = useState(null)
 
   const timeline = [
@@ -181,15 +191,7 @@ export default function AboutPage() {
             </div>
 
             <div className="flex items-center space-x-4">
-              <Link href="/login" className="text-[#333333] hover:text-[#6D9886] transition-colors">
-                Login
-              </Link>
-              <Link
-                href="/signup"
-                className="bg-[#6D9886] text-white px-4 py-2 rounded-lg hover:bg-[#5a8070] transition-all transform hover:-translate-y-0.5"
-              >
-                Sign Up
-              </Link>
+              <ProfileNavIcon />
             </div>
           </div>
         </div>

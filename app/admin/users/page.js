@@ -1,160 +1,242 @@
-"use client"
-import { useState } from "react"
-import Link from "next/link"
-import Image from "next/image"
-import {
-  Heart,
-  Users,
-  Calendar,
-  Search,
-  Filter,
-  Plus,
-  Edit,
-  Eye,
-  Menu,
-  X,
-  LogOut,
-  Settings,
-  BarChart3,
-  Activity,
-  Shield,
-  UserCheck,
-  UserX,
-  Mail,
-  Phone,
-} from "lucide-react"
 
-export default function UserManagement() {
-  const [sidebarOpen, setSidebarOpen] = useState(false)
-  const [activeTab, setActiveTab] = useState("users")
-  const [searchTerm, setSearchTerm] = useState("")
-  const [roleFilter, setRoleFilter] = useState("all")
-  const [statusFilter, setStatusFilter] = useState("all")
+// app/admin/users/page.js
+"use client";
+import { SessionProvider } from "next-auth/react";
+import { useSession, signOut } from "next-auth/react";
+import { useRouter } from "next/navigation";
+import { useState, useEffect } from "react";
+import { Edit, X, Search, Filter, Trash2, CheckSquare, Square, Users, UserCheck, UserX, Calendar, Mail, Phone, Heart, BarChart3, Settings, Menu, LogOut } from "lucide-react";
+import Link from "next/link";
+import Image from "next/image";
+import AdminProtected from "@/components/AdminProtected";
 
-  // Mock user data
-  const users = [
-    {
-      id: 1,
-      name: "John Smith",
-      email: "john@email.com",
-      phone: "(555) 123-4567",
-      role: "User",
-      status: "Active",
-      joinDate: "2024-01-15",
-      lastLogin: "2024-02-14",
-      adoptions: 1,
-      avatar: "/placeholder.svg?height=40&width=40",
-    },
-    {
-      id: 2,
-      name: "Emily Davis",
-      email: "emily@email.com",
-      phone: "(555) 234-5678",
-      role: "User",
-      status: "Active",
-      joinDate: "2024-01-20",
-      lastLogin: "2024-02-13",
-      adoptions: 2,
-      avatar: "/placeholder.svg?height=40&width=40",
-    },
-    {
-      id: 3,
-      name: "Robert Wilson",
-      email: "robert@email.com",
-      phone: "(555) 345-6789",
-      role: "Volunteer",
-      status: "Active",
-      joinDate: "2023-12-10",
-      lastLogin: "2024-02-15",
-      adoptions: 0,
-      avatar: "/placeholder.svg?height=40&width=40",
-    },
-  ]
+export default function UserManagementPage() {
+  return (
+    <SessionProvider>
+      <AdminProtected>
+        <UserManagement />
+      </AdminProtected>
+    </SessionProvider>
+  );
+}
 
-  // Mock staff data
-  const staff = [
-    {
-      id: 1,
-      name: "Dr. Sarah Mitchell",
-      email: "sarah.mitchell@petcarehub.com",
-      phone: "(555) 111-2222",
-      role: "Super Admin",
-      department: "Veterinary",
-      status: "Active",
-      hireDate: "2020-03-15",
-      lastLogin: "2024-02-15",
-      avatar: "/placeholder.svg?height=40&width=40",
-    },
-    {
-      id: 2,
-      name: "Dr. Michael Chen",
-      email: "michael.chen@petcarehub.com",
-      phone: "(555) 222-3333",
-      role: "Veterinarian",
-      department: "Emergency Care",
-      status: "Active",
-      hireDate: "2021-06-01",
-      lastLogin: "2024-02-14",
-      avatar: "/placeholder.svg?height=40&width=40",
-    },
-    {
-      id: 3,
-      name: "Emily Rodriguez",
-      email: "emily.rodriguez@petcarehub.com",
-      phone: "(555) 333-4444",
-      role: "Staff",
-      department: "Adoption Services",
-      status: "Active",
-      hireDate: "2022-01-10",
-      lastLogin: "2024-02-15",
-      avatar: "/placeholder.svg?height=40&width=40",
-    },
-  ]
-
-  const getCurrentData = () => {
-    return activeTab === "users" ? users : staff
-  }
-
-  const getStatusColor = (status) => {
-    switch (status) {
-      case "Active":
-        return "bg-green-100 text-green-800"
-      case "Inactive":
-        return "bg-red-100 text-red-800"
-      case "Suspended":
-        return "bg-yellow-100 text-yellow-800"
-      default:
-        return "bg-gray-100 text-gray-800"
-    }
-  }
-
-  const getRoleColor = (role) => {
-    switch (role) {
-      case "Super Admin":
-        return "bg-purple-100 text-purple-800"
-      case "Admin":
-        return "bg-blue-100 text-blue-800"
-      case "Veterinarian":
-        return "bg-green-100 text-green-800"
-      case "Staff":
-        return "bg-orange-100 text-orange-800"
-      case "Volunteer":
-        return "bg-yellow-100 text-yellow-800"
-      case "User":
-        return "bg-gray-100 text-gray-800"
-      default:
-        return "bg-gray-100 text-gray-800"
-    }
-  }
+function UserManagement() {
+  const { data: session, status } = useSession();
+  const router = useRouter();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [users, setUsers] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState("users");
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [editUser, setEditUser] = useState(null);
+  const [editForm, setEditForm] = useState({ name: '', email: '', role: '', status: '', department: '' });
+  const [editFormErrors, setEditFormErrors] = useState({});
+  const [addForm, setAddForm] = useState({ name: '', email: '', role: 'admin', department: '' });
+  const [addFormErrors, setAddFormErrors] = useState({});
+  const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [roleFilter, setRoleFilter] = useState("all");
+  const [selectedUsers, setSelectedUsers] = useState([]);
+  const [showBulkActions, setShowBulkActions] = useState(false);
 
   const sidebarItems = [
     { name: "Dashboard", href: "/admin/dashboard", icon: BarChart3 },
     { name: "Pet Management", href: "/admin/pets", icon: Heart },
     { name: "Appointments", href: "/admin/appointments", icon: Calendar },
-    { name: "Records", href: "/admin/records", icon: Activity },
+    { name: "Records", href: "/admin/records", icon: Calendar },
     { name: "Users & Staff", href: "/admin/users", icon: Users, active: true },
     { name: "Settings", href: "/admin/settings", icon: Settings },
-  ]
+  ];
+
+  const handleSignOut = () => {
+    signOut({ callbackUrl: "/" });
+  };
+
+  useEffect(() => {
+    if (status === "loading") return;
+    
+    fetchUsers();
+  }, [session, status, router]);
+
+  const fetchUsers = async () => {
+    try {
+      const response = await fetch("/api/admin/users");
+      if (response.ok) {
+        const data = await response.json();
+        setUsers(data.users);
+      }
+    } catch (error) {
+      console.error("Error fetching users:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleEditClick = (user) => {
+    setEditUser(user);
+    setEditForm({
+      name: user.name || '',
+      email: user.email || '',
+      role: user.role || '',
+      status: user.status || '',
+      department: user.department || ''
+    });
+    setEditFormErrors({});
+  };
+
+  const handleEditFormChange = (e) => {
+    setEditForm({
+      ...editForm,
+      [e.target.name]: e.target.value
+    });
+  };
+
+  const handleEditSave = async (e) => {
+    e.preventDefault();
+    try {
+      const response = await fetch("/api/admin/users", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          userId: editUser._id,
+          ...editForm
+        })
+      });
+
+      if (response.ok) {
+        setEditUser(null);
+        fetchUsers();
+      }
+    } catch (error) {
+      console.error("Error updating user:", error);
+    }
+  };
+
+  const handleAddFormChange = (e) => {
+    setAddForm({
+      ...addForm,
+      [e.target.name]: e.target.value
+    });
+  };
+
+  const handleAddSubmit = async (e) => {
+    e.preventDefault();
+    try {
+      const response = await fetch("/api/admin/users", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(addForm)
+      });
+
+      if (response.ok) {
+        setShowAddModal(false);
+        setAddForm({ name: '', email: '', role: 'admin', department: '' });
+        fetchUsers();
+      }
+    } catch (error) {
+      console.error("Error adding user:", error);
+    }
+  };
+
+  const handleDeleteUser = async (userId) => {
+    if (!confirm("Are you sure you want to delete this user?")) return;
+    
+    try {
+      const response = await fetch("/api/admin/users", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId })
+      });
+
+      if (response.ok) {
+        fetchUsers();
+      }
+    } catch (error) {
+      console.error("Error deleting user:", error);
+    }
+  };
+
+  const handleBulkAction = async (action) => {
+    if (selectedUsers.length === 0) return;
+    
+    try {
+      const response = await fetch("/api/admin/users", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          userIds: selectedUsers,
+          action: action
+        })
+      });
+
+      if (response.ok) {
+        setSelectedUsers([]);
+        setShowBulkActions(false);
+        fetchUsers();
+      }
+    } catch (error) {
+      console.error("Error performing bulk action:", error);
+    }
+  };
+
+  const handleSelectUser = (userId) => {
+    setSelectedUsers(prev => 
+      prev.includes(userId) 
+        ? prev.filter(id => id !== userId)
+        : [...prev, userId]
+    );
+  };
+
+  const handleSelectAll = () => {
+    const filteredUsers = getFilteredUsers();
+    if (selectedUsers.length === filteredUsers.length) {
+      setSelectedUsers([]);
+    } else {
+      setSelectedUsers(filteredUsers.map(user => user._id));
+    }
+  };
+
+  const getFilteredUsers = () => {
+    return users.filter(user => {
+      const matchesSearch = user.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                           user.email?.toLowerCase().includes(searchTerm.toLowerCase());
+      const matchesStatus = statusFilter === "all" || user.status === statusFilter;
+      const matchesRole = roleFilter === "all" || user.role === roleFilter;
+      
+      return matchesSearch && matchesStatus && matchesRole;
+    });
+  };
+
+  const filteredUsers = getFilteredUsers();
+
+  const getStatusColor = (status) => {
+    switch (status) {
+      case "Active": return "bg-green-100 text-green-800";
+      case "Inactive": return "bg-red-100 text-red-800";
+      case "Pending": return "bg-yellow-100 text-yellow-800";
+      default: return "bg-gray-100 text-gray-800";
+    }
+  };
+
+  const getRoleColor = (role) => {
+    switch (role) {
+      case "superAdmin": return "bg-purple-100 text-purple-800";
+      case "admin": return "bg-blue-100 text-blue-800";
+      case "user": return "bg-gray-100 text-gray-800";
+      default: return "bg-gray-100 text-gray-800";
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-[#FAFAFA] flex items-center justify-center">
+        <div className="animate-pulse">
+          <div className="h-8 bg-gray-300 rounded w-1/4 mb-4"></div>
+          <div className="h-64 bg-gray-300 rounded"></div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#FAFAFA] flex">
@@ -165,7 +247,7 @@ export default function UserManagement() {
         <div className="flex items-center justify-between h-16 px-6 border-b">
           <Link href="/" className="flex items-center space-x-2">
             <Heart className="h-8 w-8 text-[#6D9886]" />
-            <span className="text-xl font-bold text-[#1C1C1C] font-['Poppins']">City Pet Animal Hospital</span>
+            <span className="text-xl font-bold text-[#1C1C1C] font-['Poppins']">City Pet Admin</span>
           </Link>
           <button onClick={() => setSidebarOpen(false)} className="lg:hidden text-[#666666] hover:text-[#6D9886]">
             <X className="h-6 w-6" />
@@ -183,15 +265,15 @@ export default function UserManagement() {
                 className="rounded-full"
               />
               <div>
-                <p className="text-sm font-semibold text-[#1C1C1C] font-['Poppins']">Dr. Sarah Mitchell</p>
-                <p className="text-xs text-[#666666] font-['Roboto']">Administrator</p>
+                <p className="text-sm font-semibold text-[#1C1C1C] font-['Poppins']">{session?.user?.name || "Admin"}</p>
+                <p className="text-xs text-[#666666] font-['Roboto']">Super Administrator</p>
               </div>
             </div>
           </div>
 
           <ul className="space-y-2 px-4">
             {sidebarItems.map((item) => {
-              const IconComponent = item.icon
+              const IconComponent = item.icon;
               return (
                 <li key={item.name}>
                   <Link
@@ -204,12 +286,15 @@ export default function UserManagement() {
                     <span className="font-['Roboto']">{item.name}</span>
                   </Link>
                 </li>
-              )
+              );
             })}
           </ul>
 
           <div className="absolute bottom-4 left-4 right-4">
-            <button className="flex items-center space-x-3 w-full px-4 py-3 text-[#666666] hover:bg-[#F6F6F6] hover:text-red-500 rounded-xl transition-colors">
+            <button 
+              onClick={handleSignOut}
+              className="flex items-center space-x-3 w-full px-4 py-3 text-[#666666] hover:bg-[#F6F6F6] hover:text-red-500 rounded-xl transition-colors"
+            >
               <LogOut className="h-5 w-5" />
               <span className="font-['Roboto']">Sign Out</span>
             </button>
@@ -225,210 +310,251 @@ export default function UserManagement() {
             <button onClick={() => setSidebarOpen(true)} className="lg:hidden text-[#666666] hover:text-[#6D9886]">
               <Menu className="h-6 w-6" />
             </button>
-            <h1 className="text-2xl font-bold text-[#1C1C1C] font-['Poppins']">User & Staff Management</h1>
+            <h1 className="text-2xl font-bold text-[#1C1C1C] font-['Poppins']">User Management</h1>
           </div>
 
           <div className="flex items-center space-x-4">
-            <button className="bg-[#6D9886] text-white px-4 py-2 rounded-lg hover:bg-[#5a8070] transition-all flex items-center space-x-2">
-              <Plus className="h-4 w-4" />
-              <span className="font-['Roboto']">Add {activeTab === "users" ? "User" : "Staff"}</span>
-            </button>
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-[#666666]" />
+              <input
+                type="text"
+                placeholder="Search users..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="pl-10 pr-4 py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto']"
+              />
+            </div>
           </div>
         </header>
 
-        {/* User Management Content */}
+        {/* Main Content Area */}
         <main className="p-6">
-          {/* Tab Navigation */}
-          <div className="bg-white rounded-2xl shadow-lg mb-6">
-            <div className="border-b border-[#E5E5E5]">
-              <nav className="flex space-x-8 px-6">
-                {[
-                  { id: "users", name: "Users", icon: Users },
-                  { id: "staff", name: "Staff", icon: Shield },
-                ].map((tab) => {
-                  const IconComponent = tab.icon
-                  return (
-                    <button
-                      key={tab.id}
-                      onClick={() => setActiveTab(tab.id)}
-                      className={`flex items-center space-x-2 py-4 border-b-2 font-semibold transition-colors ${
-                        activeTab === tab.id
-                          ? "border-[#6D9886] text-[#6D9886]"
-                          : "border-transparent text-[#666666] hover:text-[#6D9886]"
-                      }`}
-                    >
-                      <IconComponent className="h-5 w-5" />
-                      <span className="font-['Roboto']">{tab.name}</span>
-                    </button>
-                  )
-                })}
-              </nav>
-            </div>
-
-            {/* Filters */}
-            <div className="p-6">
-              <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-4 lg:space-y-0">
-                <div className="flex flex-col sm:flex-row space-y-4 sm:space-y-0 sm:space-x-4">
-                  <div className="relative">
-                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-[#666666]" />
-                    <input
-                      type="text"
-                      placeholder="Search users..."
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                      className="pl-10 pr-4 py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto'] w-full sm:w-64"
-                    />
-                  </div>
-
-                  <select
-                    value={roleFilter}
-                    onChange={(e) => setRoleFilter(e.target.value)}
-                    className="px-4 py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto']"
+          {/* Tabs */}
+          <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
+            <div className="flex flex-wrap gap-2">
+              {[
+                { id: "users", label: "All Users", icon: Users },
+                { id: "staff", label: "Staff", icon: UserCheck },
+                { id: "logged", label: "Logged In", icon: UserX }
+              ].map((tab) => {
+                const Icon = tab.icon;
+                return (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`flex items-center space-x-2 px-4 py-2 rounded-lg transition-all font-['Roboto'] ${
+                      activeTab === tab.id
+                        ? "bg-[#6D9886] text-white"
+                        : "bg-gray-100 text-[#666666] hover:bg-gray-200"
+                    }`}
                   >
-                    <option value="all">All Roles</option>
-                    {activeTab === "users" ? (
-                      <>
-                        <option value="User">User</option>
-                        <option value="Volunteer">Volunteer</option>
-                      </>
-                    ) : (
-                      <>
-                        <option value="Super Admin">Super Admin</option>
-                        <option value="Admin">Admin</option>
-                        <option value="Veterinarian">Veterinarian</option>
-                        <option value="Staff">Staff</option>
-                      </>
-                    )}
-                  </select>
-
-                  <select
-                    value={statusFilter}
-                    onChange={(e) => setStatusFilter(e.target.value)}
-                    className="px-4 py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto']"
-                  >
-                    <option value="all">All Status</option>
-                    <option value="Active">Active</option>
-                    <option value="Inactive">Inactive</option>
-                    <option value="Suspended">Suspended</option>
-                  </select>
-                </div>
-
-                <div className="flex items-center space-x-4">
-                  <button className="flex items-center space-x-2 px-4 py-2 border border-[#E5E5E5] rounded-lg hover:bg-[#F6F6F6] transition-colors">
-                    <Filter className="h-4 w-4" />
-                    <span className="font-['Roboto']">More Filters</span>
+                    <Icon className="h-4 w-4" />
+                    <span>{tab.label}</span>
                   </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Filters */}
+          <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
+            <div className="flex flex-col lg:flex-row gap-4">
+              <div className="flex-1">
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-[#666666]" />
+                  <input
+                    type="text"
+                    placeholder="Search users by name or email..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="w-full pl-10 pr-4 py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto']"
+                  />
                 </div>
+              </div>
+              
+              <div className="flex flex-col sm:flex-row gap-2">
+                <select
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                  className="px-3 py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto']"
+                >
+                  <option value="all">All Status</option>
+                  <option value="Active">Active</option>
+                  <option value="Inactive">Inactive</option>
+                  <option value="Pending">Pending</option>
+                </select>
+                
+                <select
+                  value={roleFilter}
+                  onChange={(e) => setRoleFilter(e.target.value)}
+                  className="px-3 py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto']"
+                >
+                  <option value="all">All Roles</option>
+                  <option value="superAdmin">Super Admin</option>
+                  <option value="admin">Admin</option>
+                  <option value="user">User</option>
+                </select>
               </div>
             </div>
           </div>
 
-          {/* Users/Staff Table */}
-          <div className="bg-white rounded-2xl shadow-lg overflow-hidden">
+          {/* Add User Button */}
+          {activeTab === "staff" && (
+            <div className="mb-6">
+              <button
+                onClick={() => setShowAddModal(true)}
+                className="bg-[#6D9886] text-white px-6 py-3 rounded-lg hover:bg-[#5a8070] transition-all font-['Roboto'] flex items-center space-x-2"
+              >
+                <Users className="h-5 w-5" />
+                <span>Add New Staff</span>
+              </button>
+            </div>
+          )}
+
+          {/* Bulk Actions */}
+          {selectedUsers.length > 0 && (
+            <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 mb-6">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div className="flex items-center space-x-2">
+                  <span className="text-sm font-medium text-blue-800">
+                    {selectedUsers.length} user(s) selected
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    onClick={() => handleBulkAction("activate")}
+                    className="px-3 py-1 bg-green-600 text-white rounded text-sm hover:bg-green-700 transition-all"
+                  >
+                    Activate
+                  </button>
+                  <button
+                    onClick={() => handleBulkAction("deactivate")}
+                    className="px-3 py-1 bg-red-600 text-white rounded text-sm hover:bg-red-700 transition-all"
+                  >
+                    Deactivate
+                  </button>
+                  <button
+                    onClick={() => setSelectedUsers([])}
+                    className="px-3 py-1 bg-gray-600 text-white rounded text-sm hover:bg-gray-700 transition-all"
+                  >
+                    Clear Selection
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Users Table */}
+          <div className="bg-white rounded-xl shadow-sm overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full">
-                <thead className="bg-[#F6F6F6]">
+                <thead className="bg-gray-50">
                   <tr>
-                    <th className="px-6 py-4 text-left text-sm font-semibold text-[#1C1C1C] font-['Poppins']">
-                      {activeTab === "users" ? "User" : "Staff Member"}
+                    <th className="px-6 py-3 text-left">
+                      <button
+                        onClick={handleSelectAll}
+                        className="flex items-center space-x-2 text-xs font-medium text-[#666666] uppercase tracking-wider"
+                      >
+                        {selectedUsers.length === filteredUsers.length ? (
+                          <CheckSquare className="h-4 w-4" />
+                        ) : (
+                          <Square className="h-4 w-4" />
+                        )}
+                        <span>Select</span>
+                      </button>
                     </th>
-                    <th className="px-6 py-4 text-left text-sm font-semibold text-[#1C1C1C] font-['Poppins']">
-                      Contact
+                    <th className="px-6 py-3 text-left text-xs font-medium text-[#666666] uppercase tracking-wider">
+                      User
                     </th>
-                    <th className="px-6 py-4 text-left text-sm font-semibold text-[#1C1C1C] font-['Poppins']">Role</th>
-                    {activeTab === "staff" && (
-                      <th className="px-6 py-4 text-left text-sm font-semibold text-[#1C1C1C] font-['Poppins']">
-                        Department
-                      </th>
-                    )}
-                    <th className="px-6 py-4 text-left text-sm font-semibold text-[#1C1C1C] font-['Poppins']">
+                    <th className="px-6 py-3 text-left text-xs font-medium text-[#666666] uppercase tracking-wider">
+                      Role
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-[#666666] uppercase tracking-wider">
                       Status
                     </th>
-                    <th className="px-6 py-4 text-left text-sm font-semibold text-[#1C1C1C] font-['Poppins']">
-                      {activeTab === "users" ? "Join Date" : "Hire Date"}
+                    <th className="px-6 py-3 text-left text-xs font-medium text-[#666666] uppercase tracking-wider">
+                      Department
                     </th>
-                    <th className="px-6 py-4 text-left text-sm font-semibold text-[#1C1C1C] font-['Poppins']">
+                    <th className="px-6 py-3 text-left text-xs font-medium text-[#666666] uppercase tracking-wider">
                       Last Login
                     </th>
-                    <th className="px-6 py-4 text-left text-sm font-semibold text-[#1C1C1C] font-['Poppins']">
+                    <th className="px-6 py-3 text-left text-xs font-medium text-[#666666] uppercase tracking-wider">
                       Actions
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E5E5E5]">
-                  {getCurrentData().map((person, index) => (
-                    <tr
-                      key={person.id}
-                      className="hover:bg-[#FAFAFA] transition-colors animate-fade-in-up"
-                      style={{ animationDelay: `${index * 0.05}s` }}
-                    >
-                      <td className="px-6 py-4">
-                        <div className="flex items-center space-x-3">
-                          <Image
-                            src={person.avatar || "/placeholder.svg"}
-                            alt={person.name}
-                            width={40}
-                            height={40}
-                            className="rounded-full object-cover"
-                          />
-                          <div>
-                            <p className="font-semibold text-[#1C1C1C] font-['Poppins']">{person.name}</p>
-                            <p className="text-sm text-[#666666] font-['Roboto']">ID: {person.id}</p>
+                <tbody className="bg-white divide-y divide-gray-200">
+                  {filteredUsers.map((user) => (
+                    <tr key={user._id} className="hover:bg-gray-50">
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <input
+                          type="checkbox"
+                          checked={selectedUsers.includes(user._id)}
+                          onChange={() => handleSelectUser(user._id)}
+                          className="rounded border-gray-300 text-[#6D9886] focus:ring-[#6D9886]"
+                        />
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <div className="flex items-center">
+                          <div className="flex-shrink-0 h-10 w-10">
+                            <div className="h-10 w-10 rounded-full bg-[#6D9886] flex items-center justify-center">
+                              <span className="text-white font-medium">
+                                {user.name?.charAt(0)?.toUpperCase() || user.email?.charAt(0)?.toUpperCase()}
+                              </span>
+                            </div>
+                          </div>
+                          <div className="ml-4">
+                            <div className="text-sm font-medium text-[#1C1C1C] font-['Poppins']">
+                              {user.name || "N/A"}
+                            </div>
+                            <div className="text-sm text-[#666666] font-['Roboto'] flex items-center">
+                              <Mail className="h-3 w-3 mr-1" />
+                              {user.email}
+                            </div>
+                            {user.phone && (
+                              <div className="text-sm text-[#666666] font-['Roboto'] flex items-center">
+                                <Phone className="h-3 w-3 mr-1" />
+                                {user.phone}
+                              </div>
+                            )}
                           </div>
                         </div>
                       </td>
-                      <td className="px-6 py-4">
-                        <div className="space-y-1">
-                          <div className="flex items-center space-x-2">
-                            <Mail className="h-4 w-4 text-[#666666]" />
-                            <span className="text-sm text-[#333333] font-['Roboto']">{person.email}</span>
-                          </div>
-                          <div className="flex items-center space-x-2">
-                            <Phone className="h-4 w-4 text-[#666666]" />
-                            <span className="text-sm text-[#333333] font-['Roboto']">{person.phone}</span>
-                          </div>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getRoleColor(user.role)}`}>
+                          {user.role || "user"}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getStatusColor(user.status)}`}>
+                          {user.status || "Active"}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-[#666666] font-['Roboto']">
+                        {user.department || "N/A"}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-[#666666] font-['Roboto']">
+                        <div className="flex items-center">
+                          <Calendar className="h-3 w-3 mr-1" />
+                          {user.lastLogin 
+                            ? new Date(user.lastLogin).toLocaleDateString()
+                            : "Never"
+                          }
                         </div>
                       </td>
-                      <td className="px-6 py-4">
-                        <span
-                          className={`inline-flex px-3 py-1 rounded-full text-xs font-semibold ${getRoleColor(person.role)}`}
-                        >
-                          {person.role}
-                        </span>
-                      </td>
-                      {activeTab === "staff" && (
-                        <td className="px-6 py-4">
-                          <span className="text-[#333333] font-['Roboto']">{person.department}</span>
-                        </td>
-                      )}
-                      <td className="px-6 py-4">
-                        <span
-                          className={`inline-flex px-3 py-1 rounded-full text-xs font-semibold ${getStatusColor(person.status)}`}
-                        >
-                          {person.status}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4">
-                        <span className="text-[#333333] font-['Roboto']">
-                          {activeTab === "users" ? person.joinDate : person.hireDate}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4">
-                        <span className="text-[#333333] font-['Roboto']">{person.lastLogin}</span>
-                      </td>
-                      <td className="px-6 py-4">
+                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                         <div className="flex items-center space-x-2">
-                          <button className="p-2 text-[#6D9886] hover:bg-[#6D9886] hover:bg-opacity-10 rounded-lg transition-colors">
-                            <Eye className="h-4 w-4" />
-                          </button>
-                          <button className="p-2 text-blue-500 hover:bg-blue-50 rounded-lg transition-colors">
+                          <button
+                            onClick={() => handleEditClick(user)}
+                            className="text-blue-600 hover:text-blue-900 transition-colors"
+                          >
                             <Edit className="h-4 w-4" />
                           </button>
-                          <button className="p-2 text-green-500 hover:bg-green-50 rounded-lg transition-colors">
-                            <UserCheck className="h-4 w-4" />
-                          </button>
-                          <button className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors">
-                            <UserX className="h-4 w-4" />
+                          <button
+                            onClick={() => handleDeleteUser(user._id)}
+                            className="text-red-600 hover:text-red-900 transition-colors"
+                          >
+                            <Trash2 className="h-4 w-4" />
                           </button>
                         </div>
                       </td>
@@ -437,81 +563,13 @@ export default function UserManagement() {
                 </tbody>
               </table>
             </div>
-          </div>
-
-          {/* Role Management Section */}
-          <div className="mt-8 bg-white rounded-2xl shadow-lg p-6">
-            <h3 className="text-xl font-bold text-[#1C1C1C] mb-6 font-['Poppins']">Role Management</h3>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {[
-                {
-                  role: "Super Admin",
-                  description: "Full system access and control",
-                  permissions: ["All permissions", "User management", "System settings", "Data export"],
-                  color: "purple",
-                },
-                {
-                  role: "Admin",
-                  description: "Most administrative functions",
-                  permissions: ["Pet management", "Appointments", "Records", "User viewing"],
-                  color: "blue",
-                },
-                {
-                  role: "Veterinarian",
-                  description: "Medical records and appointments",
-                  permissions: ["Medical records", "Appointments", "Pet health data"],
-                  color: "green",
-                },
-                {
-                  role: "Staff",
-                  description: "Basic operational tasks",
-                  permissions: ["Pet viewing", "Appointment viewing", "Basic records"],
-                  color: "orange",
-                },
-                {
-                  role: "Volunteer",
-                  description: "Limited access for volunteers",
-                  permissions: ["Pet viewing", "Basic information access"],
-                  color: "yellow",
-                },
-                {
-                  role: "User",
-                  description: "Public user access",
-                  permissions: ["Pet browsing", "Adoption applications", "Profile management"],
-                  color: "gray",
-                },
-              ].map((roleInfo, index) => (
-                <div
-                  key={roleInfo.role}
-                  className="border border-[#E5E5E5] rounded-xl p-4 hover:shadow-md transition-all animate-fade-in-up"
-                  style={{ animationDelay: `${index * 0.1}s` }}
-                >
-                  <div className="flex items-center justify-between mb-3">
-                    <span
-                      className={`inline-flex px-3 py-1 rounded-full text-xs font-semibold ${getRoleColor(roleInfo.role)}`}
-                    >
-                      {roleInfo.role}
-                    </span>
-                    <button className="p-1 text-[#666666] hover:text-[#6D9886] transition-colors">
-                      <Edit className="h-4 w-4" />
-                    </button>
-                  </div>
-                  <p className="text-sm text-[#666666] mb-3 font-['Roboto']">{roleInfo.description}</p>
-                  <div>
-                    <p className="text-xs font-semibold text-[#1C1C1C] mb-2 font-['Poppins']">Permissions:</p>
-                    <ul className="space-y-1">
-                      {roleInfo.permissions.map((permission, permIndex) => (
-                        <li key={permIndex} className="text-xs text-[#666666] flex items-center font-['Roboto']">
-                          <div className="w-1 h-1 bg-[#6D9886] rounded-full mr-2"></div>
-                          {permission}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-              ))}
-            </div>
+            
+            {filteredUsers.length === 0 && (
+              <div className="text-center py-12">
+                <Users className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                <p className="text-gray-500 font-['Roboto']">No users found</p>
+              </div>
+            )}
           </div>
         </main>
       </div>
@@ -523,6 +581,174 @@ export default function UserManagement() {
           onClick={() => setSidebarOpen(false)}
         ></div>
       )}
+
+      {/* Edit User Modal */}
+      {editUser && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-xl p-6 w-full max-w-md">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-semibold text-[#1C1C1C] font-['Poppins']">Edit User</h3>
+              <button
+                onClick={() => setEditUser(null)}
+                className="text-[#666666] hover:text-[#1C1C1C]"
+              >
+                <X className="h-6 w-6" />
+              </button>
+            </div>
+            <form onSubmit={handleEditSave} className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-[#1C1C1C] mb-1 font-['Roboto']">Name</label>
+                <input
+                  type="text"
+                  name="name"
+                  value={editForm.name}
+                  onChange={handleEditFormChange}
+                  className="w-full px-3 py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto']"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-[#1C1C1C] mb-1 font-['Roboto']">Email</label>
+                <input
+                  type="email"
+                  name="email"
+                  value={editForm.email}
+                  onChange={handleEditFormChange}
+                  className="w-full px-3 py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto']"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-[#1C1C1C] mb-1 font-['Roboto']">Role</label>
+                <select
+                  name="role"
+                  value={editForm.role}
+                  onChange={handleEditFormChange}
+                  className="w-full px-3 py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto']"
+                >
+                  <option value="user">User</option>
+                  <option value="admin">Admin</option>
+                  <option value="superAdmin">Super Admin</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-[#1C1C1C] mb-1 font-['Roboto']">Status</label>
+                <select
+                  name="status"
+                  value={editForm.status}
+                  onChange={handleEditFormChange}
+                  className="w-full px-3 py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto']"
+                >
+                  <option value="Active">Active</option>
+                  <option value="Inactive">Inactive</option>
+                  <option value="Pending">Pending</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-[#1C1C1C] mb-1 font-['Roboto']">Department</label>
+                <input
+                  type="text"
+                  name="department"
+                  value={editForm.department}
+                  onChange={handleEditFormChange}
+                  className="w-full px-3 py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto']"
+                />
+              </div>
+              <div className="flex space-x-3 pt-4">
+                <button
+                  type="submit"
+                  className="flex-1 bg-[#6D9886] text-white py-2 rounded-lg hover:bg-[#5a8070] transition-all font-['Roboto']"
+                >
+                  Save Changes
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditUser(null)}
+                  className="flex-1 bg-gray-300 text-[#1C1C1C] py-2 rounded-lg hover:bg-gray-400 transition-all font-['Roboto']"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Add User Modal */}
+      {showAddModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-xl p-6 w-full max-w-md">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-semibold text-[#1C1C1C] font-['Poppins']">Add New Staff/Admin</h3>
+              <button
+                onClick={() => setShowAddModal(false)}
+                className="text-[#666666] hover:text-[#1C1C1C]"
+              >
+                <X className="h-6 w-6" />
+              </button>
+            </div>
+            <form onSubmit={handleAddSubmit} className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-[#1C1C1C] mb-1 font-['Roboto']">Name</label>
+                <input
+                  type="text"
+                  name="name"
+                  value={addForm.name}
+                  onChange={handleAddFormChange}
+                  required
+                  className="w-full px-3 py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto']"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-[#1C1C1C] mb-1 font-['Roboto']">Email</label>
+                <input
+                  type="email"
+                  name="email"
+                  value={addForm.email}
+                  onChange={handleAddFormChange}
+                  required
+                  className="w-full px-3 py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto']"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-[#1C1C1C] mb-1 font-['Roboto']">Role</label>
+                <select
+                  name="role"
+                  value={addForm.role}
+                  onChange={handleAddFormChange}
+                  className="w-full px-3 py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto']"
+                >
+                  <option value="admin">Admin</option>
+                  <option value="user">User</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-[#1C1C1C] mb-1 font-['Roboto']">Department</label>
+                <input
+                  type="text"
+                  name="department"
+                  value={addForm.department}
+                  onChange={handleAddFormChange}
+                  className="w-full px-3 py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto']"
+                />
+              </div>
+              <div className="flex space-x-3 pt-4">
+                <button
+                  type="submit"
+                  className="flex-1 bg-[#6D9886] text-white py-2 rounded-lg hover:bg-[#5a8070] transition-all font-['Roboto']"
+                >
+                  Add User
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowAddModal(false)}
+                  className="flex-1 bg-gray-300 text-[#1C1C1C] py-2 rounded-lg hover:bg-gray-400 transition-all font-['Roboto']"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
-  )
+  );
 }

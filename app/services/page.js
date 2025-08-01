@@ -1,10 +1,24 @@
 "use client"
-import { useState } from "react"
-import Link from "next/link"
-import Image from "next/image"
-import { Heart, Users, Clock, Stethoscope, Phone, ChevronRight, ChevronDown, Calendar, DollarSign } from "lucide-react"
+import { SessionProvider } from "next-auth/react";
+import { useSession } from "next-auth/react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import Link from "next/link";
+import Image from "next/image";
+import { Heart, Users, Clock, Stethoscope, Phone, ChevronRight, ChevronDown, Calendar, DollarSign } from "lucide-react";
+import ProfileNavIcon from "@/components/ProfileNavIcon";
 
-export default function ServicesPage() {
+export default function ServicesPageWrapper() {
+  return (
+    <SessionProvider>
+      <ServicesPage />
+    </SessionProvider>
+  );
+}
+
+function ServicesPage() {
+  const { data: session, status } = useSession();
+  const router = useRouter();
   const [activeService, setActiveService] = useState("veterinary")
   const [openFAQ, setOpenFAQ] = useState(null)
 
@@ -203,15 +217,7 @@ export default function ServicesPage() {
             </div>
 
             <div className="flex items-center space-x-4">
-              <Link href="/login" className="text-[#333333] hover:text-[#6D9886] transition-colors">
-                Login
-              </Link>
-              <Link
-                href="/signup"
-                className="bg-[#6D9886] text-white px-4 py-2 rounded-lg hover:bg-[#5a8070] transition-all transform hover:-translate-y-0.5"
-              >
-                Sign Up
-              </Link>
+              <ProfileNavIcon />
             </div>
           </div>
         </div>
@@ -336,6 +342,13 @@ export default function ServicesPage() {
                   </div>
                   <div className="flex space-x-4">
                     <button
+                      onClick={() => {
+                        if (status !== "authenticated") {
+                          router.push("/login?redirect=/services");
+                          return;
+                        }
+                        // ...proceed with booking logic...
+                      }}
                       className="flex-1 text-white py-3 rounded-xl font-semibold hover:opacity-90 transition-all transform hover:-translate-y-0.5"
                       style={{ backgroundColor: services[activeService].color }}
                     >
@@ -470,10 +483,12 @@ export default function ServicesPage() {
               <Calendar className="mr-2 h-5 w-5" />
               Schedule Appointment
             </button>
+            <a href="tel:5551234568">
             <button className="bg-[#FFB344] text-white px-8 py-4 rounded-xl text-lg font-semibold hover:bg-[#e09d3a] transition-all transform hover:-translate-y-1 hover:shadow-lg flex items-center justify-center">
               <Phone className="mr-2 h-5 w-5" />
-              Call Now: (555) 123-4567
+              Call Now: 0777901213
             </button>
+            </a>
           </div>
         </div>
       </section>
