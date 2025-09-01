@@ -5,6 +5,10 @@ import { useSession, signOut } from "next-auth/react"
 import Link from "next/link"
 import Image from "next/image"
 import AdminProtected from "@/components/AdminProtected"
+import PetForm from "@/components/PetForm"
+import PetDetailsModal from "@/components/PetDetailsModal"
+import { downloadExport } from "@/lib/export-utils"
+import { petStatuses } from "@/lib/pet-schema"
 import {
   Heart,
   Users,
@@ -22,6 +26,9 @@ import {
   Activity,
   Download,
   Upload,
+  FileSpreadsheet,
+  FileText,
+  MoreHorizontal,
 } from "lucide-react"
 
 export default function PetManagement() {
@@ -45,98 +52,62 @@ function PetManagementContent() {
   const [showFilters, setShowFilters] = useState(false)
   const [currentPage, setCurrentPage] = useState(1)
   const petsPerPage = 10
+  
+  // Modal states
+  const [showPetForm, setShowPetForm] = useState(false)
+  const [showPetDetails, setShowPetDetails] = useState(false)
+  const [editingPet, setEditingPet] = useState(null)
+  const [viewingPet, setViewingPet] = useState(null)
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
+  const [deletingPet, setDeletingPet] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [showExportMenu, setShowExportMenu] = useState(false)
+  const [showStatusModal, setShowStatusModal] = useState(false)
+  const [newStatus, setNewStatus] = useState('')
+  const [showBulkExportModal, setShowBulkExportModal] = useState(false)
+  const [bulkExportType, setBulkExportType] = useState('selected') // 'selected' or 'all'
 
-  // Mock pet data
-  const mockPets = [
-    {
-      id: 1,
-      name: "Buddy",
-      type: "Dog",
-      breed: "Golden Retriever",
-      age: 2,
-      gender: "Male",
-      status: "Available",
-      adoptionFee: 250,
-      dateAdded: "2024-01-15",
-      image: "/placeholder.svg?height=80&width=80",
-      medicalStatus: "Up to date",
-      specialNeeds: false,
-    },
-    {
-      id: 2,
-      name: "Luna",
-      type: "Cat",
-      breed: "Persian",
-      age: 1,
-      gender: "Female",
-      status: "Pending",
-      adoptionFee: 150,
-      dateAdded: "2024-01-20",
-      image: "/placeholder.svg?height=80&width=80",
-      medicalStatus: "Needs vaccination",
-      specialNeeds: false,
-    },
-    {
-      id: 3,
-      name: "Max",
-      type: "Dog",
-      breed: "German Shepherd",
-      age: 3,
-      gender: "Male",
-      status: "Adopted",
-      adoptionFee: 300,
-      dateAdded: "2024-01-10",
-      image: "/placeholder.svg?height=80&width=80",
-      medicalStatus: "Up to date",
-      specialNeeds: false,
-    },
-    {
-      id: 4,
-      name: "Bella",
-      type: "Dog",
-      breed: "Labrador Mix",
-      age: 4,
-      gender: "Female",
-      status: "Available",
-      adoptionFee: 200,
-      dateAdded: "2024-01-25",
-      image: "/placeholder.svg?height=80&width=80",
-      medicalStatus: "Up to date",
-      specialNeeds: false,
-    },
-    {
-      id: 5,
-      name: "Whiskers",
-      type: "Cat",
-      breed: "Tabby",
-      age: 2,
-      gender: "Male",
-      status: "Medical Hold",
-      adoptionFee: 125,
-      dateAdded: "2024-01-18",
-      image: "/placeholder.svg?height=80&width=80",
-      medicalStatus: "Under treatment",
-      specialNeeds: true,
-    },
-    {
-      id: 6,
-      name: "Rocky",
-      type: "Dog",
-      breed: "Bulldog",
-      age: 5,
-      gender: "Male",
-      status: "Available",
-      adoptionFee: 275,
-      dateAdded: "2024-01-12",
-      image: "/placeholder.svg?height=80&width=80",
-      medicalStatus: "Special needs",
-      specialNeeds: true,
-    },
-  ]
+  // Load pets from database
+  const loadPets = async () => {
+    try {
+      setLoading(true)
+      const response = await fetch('/api/pets?adminOnly=true')
+      const result = await response.json()
+      
+      if (result.success) {
+        setPets(result.data)
+        setFilteredPets(result.data)
+      } else {
+        console.error('Failed to load pets:', result.error)
+        // Fallback to mock data if API fails
+        const mockPets = [
+          {
+            _id: "1",
+            name: "Buddy",
+            type: "Dog",
+            breed: "Golden Retriever",
+            age: 2,
+            gender: "Male",
+            status: "Available",
+            adoptionFee: 250,
+            createdAt: "2024-01-15",
+            images: ["/placeholder.svg?height=80&width=80"],
+            medicalInfo: "Up to date on vaccinations",
+            specialNeeds: false,
+          }
+        ]
+        setPets(mockPets)
+        setFilteredPets(mockPets)
+      }
+    } catch (error) {
+      console.error('Error loading pets:', error)
+    } finally {
+      setLoading(false)
+    }
+  }
 
   useEffect(() => {
-    setPets(mockPets)
-    setFilteredPets(mockPets)
+    loadPets()
   }, [])
 
   useEffect(() => {
@@ -162,14 +133,181 @@ function PetManagementContent() {
     if (selectedPets.length === currentPets.length) {
       setSelectedPets([])
     } else {
-      setSelectedPets(currentPets.map((pet) => pet.id))
+      setSelectedPets(currentPets.map((pet) => pet._id || pet.id))
     }
   }
 
-  const handleBulkAction = (action) => {
-    console.log(`Bulk action: ${action} on pets:`, selectedPets)
-    // Implement bulk actions here
-    setSelectedPets([])
+  // CRUD Operations
+  const handleAddPet = () => {
+    setEditingPet(null)
+    setShowPetForm(true)
+  }
+
+  const handleEditPet = (pet) => {
+    setEditingPet(pet)
+    setShowPetForm(true)
+  }
+
+  const handleViewPet = (pet) => {
+    setViewingPet(pet)
+    setShowPetDetails(true)
+  }
+
+  const handleDeletePet = (pet) => {
+    setDeletingPet(pet)
+    setShowDeleteConfirm(true)
+  }
+
+  const handleSavePet = async (petData) => {
+    try {
+      if (editingPet) {
+        // Update existing pet
+        const response = await fetch(`/api/pets/${editingPet._id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(petData)
+        })
+        
+        const result = await response.json()
+        
+        if (result.success) {
+          await loadPets()
+          setShowPetForm(false)
+          setEditingPet(null)
+          alert('Pet updated successfully!')
+        } else {
+          alert('Failed to update pet: ' + result.error)
+        }
+      } else {
+        // Create new pet
+        const response = await fetch('/api/pets', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(petData)
+        })
+        
+        const result = await response.json()
+        
+        if (result.success) {
+          await loadPets()
+          setShowPetForm(false)
+          alert('Pet added successfully!')
+        } else {
+          alert('Failed to add pet: ' + result.error)
+        }
+      }
+    } catch (error) {
+      console.error('Error saving pet:', error)
+      alert('Failed to save pet')
+    }
+  }
+
+  const confirmDeletePet = async () => {
+    if (!deletingPet) return
+    
+    try {
+      const response = await fetch(`/api/pets/${deletingPet._id}`, {
+        method: 'DELETE'
+      })
+      
+      const result = await response.json()
+      
+      if (result.success) {
+        await loadPets()
+        setShowDeleteConfirm(false)
+        setDeletingPet(null)
+        alert('Pet deleted successfully!')
+      } else {
+        alert('Failed to delete pet: ' + result.error)
+      }
+    } catch (error) {
+      console.error('Error deleting pet:', error)
+      alert('Failed to delete pet')
+    }
+  }
+
+  const handleBulkAction = async (action) => {
+    if (selectedPets.length === 0) return
+    
+    try {
+      if (action === 'delete') {
+        if (confirm(`Are you sure you want to delete ${selectedPets.length} pets?`)) {
+          const response = await fetch('/api/pets', {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ petIds: selectedPets })
+          })
+          
+          const result = await response.json()
+          
+          if (result.success) {
+            await loadPets()
+            setSelectedPets([])
+            alert(`${result.data.deletedCount} pets deleted successfully!`)
+          } else {
+            alert('Failed to delete pets: ' + result.error)
+          }
+        }
+      } else if (action === 'export') {
+        setBulkExportType('selected')
+        setShowBulkExportModal(true)
+      } else if (action === 'update-status') {
+        setShowStatusModal(true)
+      }
+    } catch (error) {
+      console.error('Bulk action error:', error)
+      alert('Failed to perform bulk action')
+    }
+  }
+
+  const handleStatusUpdate = async () => {
+    if (!newStatus || selectedPets.length === 0) return
+    
+    try {
+      const response = await fetch('/api/pets/status', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          petIds: selectedPets,
+          status: newStatus 
+        })
+      })
+      
+      const result = await response.json()
+      
+      if (result.success) {
+        await loadPets()
+        setSelectedPets([])
+        setShowStatusModal(false)
+        setNewStatus('')
+        alert(`Successfully updated ${result.modifiedCount} pet(s) to ${newStatus} status`)
+      } else {
+        alert('Failed to update status: ' + result.error)
+      }
+    } catch (error) {
+      console.error('Error updating status:', error)
+      alert('Failed to update pet status')
+    }
+  }
+
+  const handleExport = async (format, petIds = []) => {
+    try {
+      const filters = {
+        status: statusFilter !== 'all' ? statusFilter : undefined,
+        type: typeFilter !== 'all' ? typeFilter : undefined
+      }
+      
+      const result = await downloadExport(format, filters, petIds)
+      
+      if (result.success) {
+        alert(`Successfully exported ${result.count} pets!`)
+      } else {
+        alert('Export failed: ' + result.error)
+      }
+    } catch (error) {
+      console.error('Export error:', error)
+      alert('Export failed')
+    }
   }
 
   const getStatusColor = (status) => {
@@ -269,33 +407,35 @@ function PetManagementContent() {
       </div>
 
       {/* Main Content */}
-      <div className="flex-1 lg:ml-0">
+      <div className="flex-1 lg:ml-0 w-full min-w-0">
         {/* Top Bar */}
-        <header className="bg-white shadow-sm border-b h-16 flex items-center justify-between px-6">
-          <div className="flex items-center space-x-4">
-            <button onClick={() => setSidebarOpen(true)} className="lg:hidden text-[#666666] hover:text-[#6D9886]">
-              <Menu className="h-6 w-6" />
+        <header className="bg-white shadow-sm border-b min-h-[64px] flex items-center justify-between px-4 py-3">
+          <div className="flex items-center space-x-3 flex-1 min-w-0">
+            <button onClick={() => setSidebarOpen(true)} className="lg:hidden text-[#666666] hover:text-[#6D9886] p-2">
+              <Menu className="h-5 w-5" />
             </button>
-            <h1 className="text-2xl font-bold text-[#1C1C1C] font-['Poppins']">City Pet Animal Hospital</h1>
+            <h1 className="text-base sm:text-xl lg:text-2xl font-bold text-[#1C1C1C] font-['Poppins'] truncate">City Pet Animal Hospital</h1>
           </div>
 
-          <div className="flex items-center space-x-4">
-            <Link
-              href="/admin/pets/add"
-              className="bg-[#6D9886] text-white px-4 py-2 rounded-lg hover:bg-[#5a8070] transition-all flex items-center space-x-2"
+          <div className="flex items-center ml-3">
+            <button
+              onClick={handleAddPet}
+              className="bg-[#6D9886] text-white px-3 py-2 rounded-lg hover:bg-[#5a8070] transition-all flex items-center justify-center min-w-[44px] h-[44px]"
+              title="Add Pet"
             >
               <Plus className="h-4 w-4" />
-              <span className="font-['Roboto']">Add Pet</span>
-            </Link>
+              <span className="font-['Roboto'] ml-2 hidden sm:inline">Add Pet</span>
+            </button>
           </div>
         </header>
 
         {/* Pet Management Content */}
-        <main className="p-6">
+        <main className="p-3 sm:p-6">
           {/* Filters and Search */}
-          <div className="bg-white p-6 rounded-2xl shadow-lg mb-6">
-            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-4 lg:space-y-0">
-              <div className="flex flex-col sm:flex-row space-y-4 sm:space-y-0 sm:space-x-4">
+          <div className="bg-white p-4 rounded-2xl shadow-lg mb-6">
+            <div className="flex flex-col space-y-4">
+              {/* Search Bar - Full width on mobile */}
+              <div className="w-full">
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-[#666666]" />
                   <input
@@ -303,14 +443,17 @@ function PetManagementContent() {
                     placeholder="Search pets..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-10 pr-4 py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto'] w-full sm:w-64"
+                    className="pl-10 pr-4 py-3 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto'] w-full text-base"
                   />
                 </div>
+              </div>
 
+              {/* Filters Row - Stack on mobile */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <select
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
-                  className="px-4 py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto']"
+                  className="px-4 py-3 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto'] w-full text-base bg-white"
                 >
                   <option value="all">All Status</option>
                   <option value="Available">Available</option>
@@ -322,7 +465,7 @@ function PetManagementContent() {
                 <select
                   value={typeFilter}
                   onChange={(e) => setTypeFilter(e.target.value)}
-                  className="px-4 py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto']"
+                  className="px-4 py-3 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto'] w-full text-base bg-white"
                 >
                   <option value="all">All Types</option>
                   <option value="Dog">Dogs</option>
@@ -330,16 +473,16 @@ function PetManagementContent() {
                   <option value="Bird">Birds</option>
                   <option value="Other">Other</option>
                 </select>
-              </div>
 
-              <div className="flex items-center space-x-4">
-                <button className="flex items-center space-x-2 px-4 py-2 border border-[#E5E5E5] rounded-lg hover:bg-[#F6F6F6] transition-colors">
+                <button 
+                  onClick={() => {
+                    setBulkExportType('all')
+                    setShowBulkExportModal(true)
+                  }}
+                  className="flex items-center justify-center space-x-2 px-4 py-3 border border-[#E5E5E5] rounded-lg hover:bg-[#F6F6F6] transition-colors w-full min-h-[48px]"
+                >
                   <Download className="h-4 w-4" />
-                  <span className="font-['Roboto']">Export</span>
-                </button>
-                <button className="flex items-center space-x-2 px-4 py-2 border border-[#E5E5E5] rounded-lg hover:bg-[#F6F6F6] transition-colors">
-                  <Upload className="h-4 w-4" />
-                  <span className="font-['Roboto']">Import</span>
+                  <span className="font-['Roboto'] text-base">Export</span>
                 </button>
               </div>
             </div>
@@ -347,26 +490,26 @@ function PetManagementContent() {
             {/* Bulk Actions */}
             {selectedPets.length > 0 && (
               <div className="mt-4 p-4 bg-[#6D9886] bg-opacity-10 rounded-xl">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between space-y-3 sm:space-y-0">
                   <span className="text-sm font-semibold text-[#6D9886] font-['Roboto']">
                     {selectedPets.length} pet{selectedPets.length !== 1 ? "s" : ""} selected
                   </span>
-                  <div className="flex items-center space-x-2">
+                  <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                     <button
                       onClick={() => handleBulkAction("update-status")}
-                      className="px-3 py-1 bg-[#6D9886] text-white rounded-lg text-sm hover:bg-[#5a8070] transition-colors"
+                      className="px-3 py-2 bg-[#6D9886] text-white rounded-lg text-sm hover:bg-[#5a8070] transition-colors flex-1 sm:flex-none"
                     >
                       Update Status
                     </button>
                     <button
                       onClick={() => handleBulkAction("export")}
-                      className="px-3 py-1 bg-blue-500 text-white rounded-lg text-sm hover:bg-blue-600 transition-colors"
+                      className="px-3 py-2 bg-blue-500 text-white rounded-lg text-sm hover:bg-blue-600 transition-colors flex-1 sm:flex-none"
                     >
                       Export Selected
                     </button>
                     <button
                       onClick={() => handleBulkAction("delete")}
-                      className="px-3 py-1 bg-red-500 text-white rounded-lg text-sm hover:bg-red-600 transition-colors"
+                      className="px-3 py-2 bg-red-500 text-white rounded-lg text-sm hover:bg-red-600 transition-colors flex-1 sm:flex-none"
                     >
                       Delete
                     </button>
@@ -384,8 +527,8 @@ function PetManagementContent() {
             </p>
           </div>
 
-          {/* Pet Table */}
-          <div className="bg-white rounded-2xl shadow-lg overflow-hidden">
+          {/* Pet Table - Desktop View */}
+          <div className="bg-white rounded-2xl shadow-lg overflow-hidden hidden md:block">
             <div className="overflow-x-auto">
               <table className="w-full">
                 <thead className="bg-[#F6F6F6]">
@@ -422,22 +565,22 @@ function PetManagementContent() {
                 <tbody className="divide-y divide-[#E5E5E5]">
                   {currentPets.map((pet, index) => (
                     <tr
-                      key={pet.id}
+                      key={pet._id || pet.id}
                       className="hover:bg-[#FAFAFA] transition-colors animate-fade-in-up"
                       style={{ animationDelay: `${index * 0.05}s` }}
                     >
                       <td className="px-6 py-4">
                         <input
                           type="checkbox"
-                          checked={selectedPets.includes(pet.id)}
-                          onChange={() => handleSelectPet(pet.id)}
+                          checked={selectedPets.includes(pet._id || pet.id)}
+                          onChange={() => handleSelectPet(pet._id || pet.id)}
                           className="text-[#6D9886] focus:ring-[#6D9886] rounded"
                         />
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex items-center space-x-3">
                           <Image
-                            src={pet.image || "/placeholder.svg"}
+                            src={(pet.images && pet.images[0]) || pet.image || "/placeholder.svg"}
                             alt={pet.name}
                             width={48}
                             height={48}
@@ -445,7 +588,7 @@ function PetManagementContent() {
                           />
                           <div>
                             <p className="font-semibold text-[#1C1C1C] font-['Poppins']">{pet.name}</p>
-                            <p className="text-sm text-[#666666] font-['Roboto']">ID: {pet.id}</p>
+                            <p className="text-sm text-[#666666] font-['Roboto']">ID: {pet._id || pet.id}</p>
                           </div>
                         </div>
                       </td>
@@ -468,20 +611,32 @@ function PetManagementContent() {
                         )}
                       </td>
                       <td className="px-6 py-4">
-                        <p className="font-semibold text-[#6D9886] font-['Poppins']">${pet.adoptionFee}</p>
+                        <p className="font-semibold text-[#6D9886] font-['Poppins']">LKR {pet.adoptionFee?.toLocaleString()}</p>
                       </td>
                       <td className="px-6 py-4">
-                        <p className="text-sm text-[#333333] font-['Roboto']">{pet.medicalStatus}</p>
+                        <p className="text-sm text-[#333333] font-['Roboto']">{pet.medicalInfo || pet.medicalStatus || 'No info'}</p>
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex items-center space-x-2">
-                          <button className="p-2 text-[#6D9886] hover:bg-[#6D9886] hover:bg-opacity-10 rounded-lg transition-colors">
+                          <button 
+                            onClick={() => handleViewPet(pet)}
+                            className="p-2 text-[#6D9886] hover:bg-[#6D9886] hover:bg-opacity-10 rounded-lg transition-colors"
+                            title="View Details"
+                          >
                             <Eye className="h-4 w-4" />
                           </button>
-                          <button className="p-2 text-blue-500 hover:bg-blue-50 rounded-lg transition-colors">
+                          <button 
+                            onClick={() => handleEditPet(pet)}
+                            className="p-2 text-blue-500 hover:bg-blue-50 rounded-lg transition-colors"
+                            title="Edit Pet"
+                          >
                             <Edit className="h-4 w-4" />
                           </button>
-                          <button className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors">
+                          <button 
+                            onClick={() => handleDeletePet(pet)}
+                            className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                            title="Delete Pet"
+                          >
                             <Trash2 className="h-4 w-4" />
                           </button>
                         </div>
@@ -491,47 +646,174 @@ function PetManagementContent() {
                 </tbody>
               </table>
             </div>
+          </div>
 
-            {/* Pagination */}
-            {totalPages > 1 && (
-              <div className="px-6 py-4 border-t border-[#E5E5E5] flex items-center justify-between">
+          {/* Pet Cards - Mobile View */}
+          <div className="md:hidden space-y-4">
+            {currentPets.map((pet, index) => (
+              <div
+                key={pet._id || pet.id}
+                className="bg-white rounded-2xl shadow-lg p-4 sm:p-5 animate-fade-in-up"
+                style={{ animationDelay: `${index * 0.05}s` }}
+              >
+                <div className="flex items-start space-x-3 sm:space-x-4">
+                  <input
+                    type="checkbox"
+                    checked={selectedPets.includes(pet._id || pet.id)}
+                    onChange={() => handleSelectPet(pet._id || pet.id)}
+                    className="text-[#6D9886] focus:ring-[#6D9886] rounded mt-1 transform scale-110"
+                  />
+                  <Image
+                    src={(pet.images && pet.images[0]) || pet.image || "/placeholder.svg"}
+                    alt={pet.name}
+                    width={64}
+                    height={64}
+                    className="rounded-lg object-cover sm:w-16 sm:h-16 w-14 h-14"
+                  />
+                  <div className="flex-1 min-w-0">
+                    <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between space-y-2 sm:space-y-0">
+                      <div className="min-w-0">
+                        <h3 className="font-semibold text-[#1C1C1C] font-['Poppins'] text-base sm:text-lg truncate">{pet.name}</h3>
+                        <p className="text-xs sm:text-sm text-[#666666] font-['Roboto'] truncate">ID: {pet._id || pet.id}</p>
+                      </div>
+                      <div className="flex items-center space-x-1 flex-shrink-0">
+                        <button 
+                          onClick={() => handleViewPet(pet)}
+                          className="p-2 text-[#6D9886] hover:bg-[#6D9886] hover:bg-opacity-10 rounded-lg transition-colors touch-manipulation"
+                          title="View Details"
+                        >
+                          <Eye className="h-4 w-4" />
+                        </button>
+                        <button 
+                          onClick={() => handleEditPet(pet)}
+                          className="p-2 text-blue-500 hover:bg-blue-50 rounded-lg transition-colors touch-manipulation"
+                          title="Edit Pet"
+                        >
+                          <Edit className="h-4 w-4" />
+                        </button>
+                        <button 
+                          onClick={() => handleDeletePet(pet)}
+                          className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors touch-manipulation"
+                          title="Delete Pet"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+                    
+                    <div className="mt-3 grid grid-cols-1 xs:grid-cols-2 gap-2 sm:gap-3 text-sm">
+                      <div className="flex justify-between xs:block">
+                        <span className="text-[#666666] font-['Roboto']">Type:</span>
+                        <span className="ml-1 text-[#333333] font-['Roboto'] font-medium">{pet.type}</span>
+                      </div>
+                      <div className="flex justify-between xs:block">
+                        <span className="text-[#666666] font-['Roboto']">Age:</span>
+                        <span className="ml-1 text-[#333333] font-['Roboto'] font-medium">{pet.age} years</span>
+                      </div>
+                      <div className="flex justify-between xs:block">
+                        <span className="text-[#666666] font-['Roboto']">Breed:</span>
+                        <span className="ml-1 text-[#333333] font-['Roboto'] font-medium truncate">{pet.breed}</span>
+                      </div>
+                      <div className="flex justify-between xs:block">
+                        <span className="text-[#666666] font-['Roboto']">Gender:</span>
+                        <span className="ml-1 text-[#333333] font-['Roboto'] font-medium">{pet.gender}</span>
+                      </div>
+                    </div>
+                    
+                    <div className="mt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-3 sm:space-y-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span
+                          className={`inline-flex px-2 py-1 rounded-full text-xs font-semibold ${getStatusColor(pet.status)}`}
+                        >
+                          {pet.status}
+                        </span>
+                        {pet.specialNeeds && (
+                          <span className="inline-flex px-2 py-1 bg-[#FFB344] bg-opacity-10 text-[#FFB344] rounded-full text-xs font-semibold">
+                            Special Needs
+                          </span>
+                        )}
+                      </div>
+                      <p className="font-semibold text-[#6D9886] font-['Poppins'] text-base sm:text-lg">LKR {pet.adoptionFee?.toLocaleString()}</p>
+                    </div>
+                    
+                    {(pet.medicalInfo || pet.medicalStatus) && (
+                      <div className="mt-3 p-3 bg-[#F6F6F6] rounded-lg">
+                        <p className="text-xs sm:text-sm text-[#666666] font-['Roboto'] leading-relaxed">
+                          <span className="font-semibold">Medical:</span> {pet.medicalInfo || pet.medicalStatus}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Pagination */}
+          {totalPages > 1 && (
+            <div className="bg-white rounded-2xl shadow-lg p-4 mt-6">
+              <div className="flex flex-col sm:flex-row items-center justify-between space-y-3 sm:space-y-0">
                 <div className="text-sm text-[#666666] font-['Roboto']">
                   Page {currentPage} of {totalPages}
                 </div>
-                <div className="flex items-center space-x-2">
+                <div className="flex items-center space-x-2 flex-wrap justify-center">
                   <button
                     onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
                     disabled={currentPage === 1}
-                    className="px-3 py-1 border border-[#E5E5E5] rounded-lg hover:bg-[#F6F6F6] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    className="px-3 py-1 border border-[#E5E5E5] rounded-lg hover:bg-[#F6F6F6] disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm"
                   >
                     Previous
                   </button>
 
-                  {[...Array(totalPages)].map((_, index) => (
-                    <button
-                      key={index + 1}
-                      onClick={() => setCurrentPage(index + 1)}
-                      className={`px-3 py-1 rounded-lg transition-colors ${
-                        currentPage === index + 1
-                          ? "bg-[#6D9886] text-white"
-                          : "border border-[#E5E5E5] hover:bg-[#F6F6F6]"
-                      }`}
-                    >
-                      {index + 1}
-                    </button>
-                  ))}
+                  {/* Page numbers - responsive */}
+                  <div className="hidden sm:flex items-center space-x-2">
+                    {[...Array(totalPages)].map((_, index) => (
+                      <button
+                        key={index + 1}
+                        onClick={() => setCurrentPage(index + 1)}
+                        className={`px-3 py-1 rounded-lg transition-colors text-sm ${
+                          currentPage === index + 1
+                            ? "bg-[#6D9886] text-white"
+                            : "border border-[#E5E5E5] hover:bg-[#F6F6F6]"
+                        }`}
+                      >
+                        {index + 1}
+                      </button>
+                    ))}
+                  </div>
+                  
+                  {/* Mobile: show fewer page numbers */}
+                  <div className="flex sm:hidden items-center space-x-2">
+                    {[...Array(Math.min(totalPages, 3))].map((_, index) => {
+                      const startPage = Math.max(1, currentPage - 1)
+                      const pageNum = Math.min(startPage + index, totalPages)
+                      return (
+                        <button
+                          key={pageNum}
+                          onClick={() => setCurrentPage(pageNum)}
+                          className={`px-3 py-1 rounded-lg transition-colors text-sm ${
+                            currentPage === pageNum
+                              ? "bg-[#6D9886] text-white"
+                              : "border border-[#E5E5E5] hover:bg-[#F6F6F6]"
+                          }`}
+                        >
+                          {pageNum}
+                        </button>
+                      )
+                    })}
+                  </div>
 
                   <button
                     onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
                     disabled={currentPage === totalPages}
-                    className="px-3 py-1 border border-[#E5E5E5] rounded-lg hover:bg-[#F6F6F6] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    className="px-3 py-1 border border-[#E5E5E5] rounded-lg hover:bg-[#F6F6F6] disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm"
                   >
                     Next
                   </button>
                 </div>
               </div>
-            )}
-          </div>
+            </div>
+          )}
         </main>
       </div>
 
@@ -541,6 +823,203 @@ function PetManagementContent() {
           className="fixed inset-0 bg-black bg-opacity-50 z-40 lg:hidden"
           onClick={() => setSidebarOpen(false)}
         ></div>
+      )}
+
+      {/* Pet Form Modal */}
+      <PetForm
+        pet={editingPet}
+        isOpen={showPetForm}
+        onSave={handleSavePet}
+        onCancel={() => {
+          setShowPetForm(false)
+          setEditingPet(null)
+        }}
+      />
+
+      {/* Pet Details Modal */}
+      <PetDetailsModal
+        pet={viewingPet}
+        isOpen={showPetDetails}
+        onClose={() => {
+          setShowPetDetails(false)
+          setViewingPet(null)
+        }}
+        onEdit={handleEditPet}
+        onDelete={handleDeletePet}
+      />
+
+      {/* Delete Confirmation Modal */}
+      {showDeleteConfirm && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-semibold text-[#1C1C1C] font-['Poppins']">Confirm Delete</h3>
+              <button
+                onClick={() => {
+                  setShowDeleteConfirm(false)
+                  setDeletingPet(null)
+                }}
+                className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            
+            <p className="text-[#666666] mb-6 font-['Roboto']">
+              Are you sure you want to delete <strong>{deletingPet?.name}</strong>? This action cannot be undone.
+            </p>
+            
+            <div className="flex justify-end space-x-4">
+              <button
+                onClick={() => {
+                  setShowDeleteConfirm(false)
+                  setDeletingPet(null)
+                }}
+                className="px-4 py-2 border border-[#E5E5E5] text-[#666666] rounded-lg hover:bg-[#F6F6F6] transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={confirmDeletePet}
+                className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Status Update Modal */}
+      {showStatusModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-semibold text-[#1C1C1C] font-['Poppins']">Update Pet Status</h3>
+              <button
+                onClick={() => {
+                  setShowStatusModal(false)
+                  setNewStatus('')
+                }}
+                className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            
+            <p className="text-[#666666] mb-4 font-['Roboto']">
+              Update status for <strong>{selectedPets.length}</strong> selected pet{selectedPets.length !== 1 ? 's' : ''}:
+            </p>
+            
+            <div className="mb-6">
+              <label className="block text-sm font-semibold text-[#1C1C1C] mb-2 font-['Poppins']">New Status</label>
+              <select
+                value={newStatus}
+                onChange={(e) => setNewStatus(e.target.value)}
+                className="w-full px-4 py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto']"
+              >
+                <option value="">Select new status...</option>
+                {petStatuses.map((status) => (
+                  <option key={status} value={status}>
+                    {status}
+                  </option>
+                ))}
+              </select>
+            </div>
+            
+            <div className="flex justify-end space-x-4">
+              <button
+                onClick={() => {
+                  setShowStatusModal(false)
+                  setNewStatus('')
+                }}
+                className="px-4 py-2 border border-[#E5E5E5] text-[#666666] rounded-lg hover:bg-[#F6F6F6] transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleStatusUpdate}
+                disabled={!newStatus}
+                className="px-4 py-2 bg-[#6D9886] text-white rounded-lg hover:bg-[#5a8070] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              >
+                Update Status
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Bulk Export Format Modal */}
+      {showBulkExportModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-semibold text-[#1C1C1C] font-['Poppins']">Export Pets</h3>
+              <button
+                onClick={() => {
+                  setShowBulkExportModal(false)
+                  setBulkExportType('selected')
+                }}
+                className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            
+            <p className="text-[#666666] mb-6 font-['Roboto']">
+              {bulkExportType === 'selected' 
+                ? `Export ${selectedPets.length} selected pet${selectedPets.length !== 1 ? 's' : ''}`
+                : 'Export all pets (with current filters applied)'
+              }
+            </p>
+            
+            <div className="space-y-3 mb-6">
+              <button
+                onClick={async () => {
+                  const petIds = bulkExportType === 'selected' ? selectedPets : []
+                  await handleExport('excel', petIds)
+                  setShowBulkExportModal(false)
+                  setBulkExportType('selected')
+                }}
+                className="flex items-center justify-center space-x-3 w-full p-4 border-2 border-[#E5E5E5] rounded-lg hover:border-[#6D9886] hover:bg-[#6D9886] hover:bg-opacity-5 transition-colors"
+              >
+                <FileSpreadsheet className="h-6 w-6 text-green-600" />
+                <div className="text-left">
+                  <p className="font-semibold text-[#1C1C1C] font-['Poppins']">Excel (.xlsx)</p>
+                  <p className="text-sm text-[#666666] font-['Roboto']">Best for data analysis and spreadsheets</p>
+                </div>
+              </button>
+              
+              <button
+                onClick={async () => {
+                  const petIds = bulkExportType === 'selected' ? selectedPets : []
+                  await handleExport('pdf', petIds)
+                  setShowBulkExportModal(false)
+                  setBulkExportType('selected')
+                }}
+                className="flex items-center justify-center space-x-3 w-full p-4 border-2 border-[#E5E5E5] rounded-lg hover:border-[#6D9886] hover:bg-[#6D9886] hover:bg-opacity-5 transition-colors"
+              >
+                <FileText className="h-6 w-6 text-red-600" />
+                <div className="text-left">
+                  <p className="font-semibold text-[#1C1C1C] font-['Poppins']">PDF</p>
+                  <p className="text-sm text-[#666666] font-['Roboto']">Best for printing and sharing reports</p>
+                </div>
+              </button>
+            </div>
+            
+            <div className="flex justify-end">
+              <button
+                onClick={() => {
+                  setShowBulkExportModal(false)
+                  setBulkExportType('selected')
+                }}
+                className="px-4 py-2 border border-[#E5E5E5] text-[#666666] rounded-lg hover:bg-[#F6F6F6] transition-colors"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   )

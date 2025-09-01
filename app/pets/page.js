@@ -7,6 +7,9 @@ import Link from "next/link";
 import Image from "next/image";
 import { Heart, Search, ChevronRight, Share2, Printer, X } from "lucide-react";
 import Head from "next/head";
+import { generatePetProfilePDF, sharePetProfile } from "@/lib/pdf-utils";
+import PetLoadingAnimation from "@/components/PetLoadingAnimation";
+import { useState as useToastState } from "react";
 
 
 export default function PetsPageWrapper() {
@@ -35,7 +38,7 @@ function PetsPage() {
     goodWithKids: "",
     goodWithPets: "",
     specialNeeds: false,
-    adoptionFee: [0, 500],
+                      adoptionFee: [0, 50000],
   })
   const [searchTerm, setSearchTerm] = useState("")
   const [sortBy, setSortBy] = useState("newest")
@@ -43,10 +46,26 @@ function PetsPage() {
   const [selectedPet, setSelectedPet] = useState(null)
   const [favorites, setFavorites] = useState([])
   const [currentPage, setCurrentPage] = useState(1)
+  const [loading, setLoading] = useState(true)
+  const [isGeneratingPDF, setIsGeneratingPDF] = useState(false)
+  const [isSharing, setIsSharing] = useState(false)
+  const [notification, setNotification] = useState(null)
   const petsPerPage = 12
 
-  // Mock pet data
-  const mockPets = [
+  // Load pets from database
+  const loadPets = async () => {
+    try {
+      setLoading(true)
+      const response = await fetch('/api/pets')
+      const result = await response.json()
+      
+      if (result.success) {
+        setPets(result.data)
+        setFilteredPets(result.data)
+      } else {
+        console.error('Failed to load pets:', result.error)
+        // Fallback to mock data if API fails
+        const mockPets = [
     {
       id: 1,
       name: "Buddy",
@@ -56,7 +75,7 @@ function PetsPage() {
       size: "Large",
       type: "Dog",
       color: "Golden",
-      adoptionFee: 250,
+      adoptionFee: 25000,
       goodWithKids: true,
       goodWithPets: true,
       specialNeeds: false,
@@ -82,7 +101,7 @@ function PetsPage() {
       size: "Medium",
       type: "Cat",
       color: "White",
-      adoptionFee: 150,
+      adoptionFee: 15000,
       goodWithKids: true,
       goodWithPets: false,
       specialNeeds: false,
@@ -108,7 +127,7 @@ function PetsPage() {
       size: "Large",
       type: "Dog",
       color: "Black and Tan",
-      adoptionFee: 300,
+      adoptionFee: 30000,
       goodWithKids: true,
       goodWithPets: true,
       specialNeeds: false,
@@ -133,7 +152,7 @@ function PetsPage() {
       size: "Medium",
       type: "Dog",
       color: "Chocolate",
-      adoptionFee: 200,
+      adoptionFee: 20000,
       goodWithKids: true,
       goodWithPets: true,
       specialNeeds: false,
@@ -159,7 +178,7 @@ function PetsPage() {
       size: "Medium",
       type: "Cat",
       color: "Orange Tabby",
-      adoptionFee: 125,
+      adoptionFee: 12500,
       goodWithKids: true,
       goodWithPets: true,
       specialNeeds: false,
@@ -184,7 +203,7 @@ function PetsPage() {
       size: "Medium",
       type: "Dog",
       color: "Brindle",
-      adoptionFee: 275,
+      adoptionFee: 27500,
       goodWithKids: true,
       goodWithPets: false,
       specialNeeds: true,
@@ -202,10 +221,18 @@ function PetsPage() {
       dateAdded: "2024-01-12",
     },
   ]
+        setPets(mockPets)
+        setFilteredPets(mockPets)
+      }
+    } catch (error) {
+      console.error('Error loading pets:', error)
+    } finally {
+      setLoading(false)
+    }
+  }
 
   useEffect(() => {
-    setPets(mockPets)
-    setFilteredPets(mockPets)
+    loadPets()
   }, [])
 
   useEffect(() => {
@@ -308,7 +335,7 @@ function PetsPage() {
       goodWithKids: "",
       goodWithPets: "",
       specialNeeds: false,
-      adoptionFee: [0, 500],
+                      adoptionFee: [0, 50000],
     })
     setSearchTerm("")
   }
@@ -317,14 +344,107 @@ function PetsPage() {
     setFavorites((prev) => (prev.includes(petId) ? prev.filter((id) => id !== petId) : [...prev, petId]))
   }
 
+  // Handle PDF generation
+  const handlePrintProfile = async (pet) => {
+    try {
+      setIsGeneratingPDF(true)
+      setNotification({ type: 'info', message: 'Generating PDF profile...' })
+      
+      const result = await generatePetProfilePDF(pet)
+      
+      if (result.success) {
+        setNotification({ 
+          type: 'success', 
+          message: `${pet.name}'s profile has been downloaded as ${result.fileName}!` 
+        })
+      } else {
+        setNotification({ 
+          type: 'error', 
+          message: `Failed to generate PDF: ${result.error}` 
+        })
+      }
+    } catch (error) {
+      console.error('Error generating PDF:', error)
+      setNotification({ 
+        type: 'error', 
+        message: 'An unexpected error occurred while generating the PDF' 
+      })
+    } finally {
+      setIsGeneratingPDF(false)
+      // Clear notification after 5 seconds
+      setTimeout(() => setNotification(null), 5000)
+    }
+  }
+
+  // Handle sharing
+  const handleShareProfile = async (pet) => {
+    try {
+      setIsSharing(true)
+      
+      const result = await sharePetProfile(pet)
+      
+      if (result.success) {
+        if (result.method === 'native') {
+          setNotification({ 
+            type: 'success', 
+            message: `${pet.name}'s profile has been shared!` 
+          })
+        } else {
+          setNotification({ 
+            type: 'success', 
+            message: `${pet.name}'s profile link has been copied to clipboard!` 
+          })
+        }
+      } else {
+        setNotification({ 
+          type: 'error', 
+          message: `Failed to share profile: ${result.error}` 
+        })
+      }
+    } catch (error) {
+      console.error('Error sharing profile:', error)
+      setNotification({ 
+        type: 'error', 
+        message: 'An unexpected error occurred while sharing the profile' 
+      })
+    } finally {
+      setIsSharing(false)
+      // Clear notification after 5 seconds
+      setTimeout(() => setNotification(null), 5000)
+    }
+  }
+
   // Pagination
   const indexOfLastPet = currentPage * petsPerPage
   const indexOfFirstPet = indexOfLastPet - petsPerPage
   const currentPets = filteredPets.slice(indexOfFirstPet, indexOfLastPet)
   const totalPages = Math.ceil(filteredPets.length / petsPerPage)
 
+  // Show loading animation while fetching data
+  if (loading) {
+    return <PetLoadingAnimation />
+  }
+
   return (
     <div className="min-h-screen bg-white">
+      {/* Notification */}
+      {notification && (
+        <div className={`fixed top-4 right-4 z-50 p-4 rounded-lg shadow-lg max-w-sm animate-slide-in-right ${
+          notification.type === 'success' ? 'bg-green-500 text-white' :
+          notification.type === 'error' ? 'bg-red-500 text-white' :
+          'bg-blue-500 text-white'
+        }`}>
+          <div className="flex items-center justify-between">
+            <p className="font-['Roboto'] text-sm">{notification.message}</p>
+            <button 
+              onClick={() => setNotification(null)}
+              className="ml-2 hover:opacity-70 transition-opacity"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Breadcrumb */}
       <div className="bg-[#F6F6F6] py-4">
@@ -581,7 +701,7 @@ function PetsPage() {
                     </div>
 
                     <div className="flex justify-between items-center mb-4">
-                      <span className="text-2xl font-bold text-[#6D9886] font-['Poppins']">${pet.adoptionFee}</span>
+                      <span className="text-2xl font-bold text-[#6D9886] font-['Poppins']">LKR {pet.adoptionFee?.toLocaleString()}</span>
                       <span className="text-[#666666] text-sm font-['Roboto']">Adoption Fee</span>
                     </div>
 
@@ -659,7 +779,7 @@ function PetsPage() {
                   <div className="grid grid-cols-3 gap-2">
                     {selectedPet.images.slice(1).map((image, index) => (
                       <Image
-                        key={index}
+                        key={`${selectedPet.id || selectedPet._id}-image-${index + 1}`}
                         src={image || "/placeholder.svg"}
                         alt={`${selectedPet.name} ${index + 2}`}
                         width={150}
@@ -774,7 +894,7 @@ function PetsPage() {
                     <div className="flex justify-between items-center">
                       <span className="text-lg font-semibold text-[#1C1C1C] font-['Poppins']">Adoption Fee</span>
                       <span className="text-2xl font-bold text-[#6D9886] font-['Poppins']">
-                        ${selectedPet.adoptionFee}
+                        LKR {selectedPet.adoptionFee?.toLocaleString()}
                       </span>
                     </div>
                     <p className="text-sm text-[#666666] mt-2 font-['Roboto']">
@@ -812,13 +932,21 @@ function PetsPage() {
 
                   {/* Share Options */}
                   <div className="flex justify-center space-x-4">
-                    <button className="flex items-center space-x-2 text-[#666666] hover:text-[#6D9886] transition-colors">
-                      <Share2 className="h-4 w-4" />
-                      <span className="text-sm font-['Roboto']">Share</span>
+                    <button 
+                      onClick={() => handleShareProfile(selectedPet)}
+                      disabled={isSharing}
+                      className="flex items-center space-x-2 text-[#666666] hover:text-[#6D9886] transition-colors disabled:opacity-50 disabled:cursor-not-allowed px-3 py-2 rounded-lg hover:bg-[#F6F6F6]"
+                    >
+                      <Share2 className={`h-4 w-4 ${isSharing ? 'animate-pulse' : ''}`} />
+                      <span className="text-sm font-['Roboto']">{isSharing ? 'Sharing...' : 'Share'}</span>
                     </button>
-                    <button className="flex items-center space-x-2 text-[#666666] hover:text-[#6D9886] transition-colors">
-                      <Printer className="h-4 w-4" />
-                      <span className="text-sm font-['Roboto']">Print Profile</span>
+                    <button 
+                      onClick={() => handlePrintProfile(selectedPet)}
+                      disabled={isGeneratingPDF}
+                      className="flex items-center space-x-2 text-[#666666] hover:text-[#6D9886] transition-colors disabled:opacity-50 disabled:cursor-not-allowed px-3 py-2 rounded-lg hover:bg-[#F6F6F6]"
+                    >
+                      <Printer className={`h-4 w-4 ${isGeneratingPDF ? 'animate-pulse' : ''}`} />
+                      <span className="text-sm font-['Roboto']">{isGeneratingPDF ? 'Generating PDF...' : 'Print Profile'}</span>
                     </button>
                   </div>
                 </div>
