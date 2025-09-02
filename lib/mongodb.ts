@@ -5,7 +5,7 @@ let client;
 let clientPromise;
 
 // Log MONGODB_URI (partially masked for security)
-const uri ="mongodb+srv://citypet:citypet3469@cluster0.nopaest.mongodb.net/petcare?retryWrites=true&w=majority&appName=Cluster0";;
+const uri = process.env.MONGODB_URI;
 if (uri) {
   // Extract username and db for diagnostics
   const match = uri.match(/mongodb\+srv:\/\/(.*?):(.*?)@.*?\/(.*?)\?/);

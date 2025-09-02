@@ -5,7 +5,7 @@ import { SessionProvider } from "next-auth/react";
 import { useSession, signOut } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
-import { Edit, X, Search, Filter, Trash2, CheckSquare, Square, Users, UserCheck, UserX, Calendar, Mail, Phone, Heart, BarChart3, Settings, Menu, LogOut } from "lucide-react";
+import { Edit, X, Search, Filter, Trash2, CheckSquare, Square, Users, UserCheck, UserX, Calendar, Mail, Phone, Heart, BarChart3, Settings, Menu, LogOut, DollarSign, Activity } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import AdminProtected from "@/components/AdminProtected";
@@ -49,10 +49,11 @@ function UserManagement() {
     { name: "Dashboard", href: "/admin/dashboard", icon: BarChart3 },
     { name: "Pet Management", href: "/admin/pets", icon: Heart },
     { name: "Appointments", href: "/admin/appointments", icon: Calendar },
-    { name: "Records", href: "/admin/records", icon: Calendar },
+    { name: "Records", href: "/admin/records", icon: Activity },
+    { name: "Donations", href: "/admin/donations", icon: DollarSign },
     { name: "Users & Staff", href: "/admin/users", icon: Users, active: true },
     { name: "Settings", href: "/admin/settings", icon: Settings },
-  ];
+  ]
 
   const handleSignOut = () => {
     signOut({ callbackUrl: "/" });

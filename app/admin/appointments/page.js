@@ -22,6 +22,7 @@ import {
   User,
   Phone,
   Mail,
+  DollarSign,
 } from "lucide-react"
 
 export default function AppointmentSystem() {
@@ -180,6 +181,7 @@ function AppointmentSystemContent() {
     { name: "Pet Management", href: "/admin/pets", icon: Heart },
     { name: "Appointments", href: "/admin/appointments", icon: Calendar, active: true },
     { name: "Records", href: "/admin/records", icon: Activity },
+    { name: "Donations", href: "/admin/donations", icon: DollarSign },
     { name: "Users & Staff", href: "/admin/users", icon: Users },
     { name: "Settings", href: "/admin/settings", icon: Settings },
   ]

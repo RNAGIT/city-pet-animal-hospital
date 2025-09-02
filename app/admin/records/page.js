@@ -101,35 +101,6 @@ function RecordsManagementContent() {
     },
   ]
 
-  const financialRecords = [
-    {
-      id: 1,
-      type: "Adoption Fee",
-      amount: 250,
-      date: "2024-01-25",
-      description: "Charlie adoption fee - Sarah Johnson",
-      category: "Income",
-      status: "Completed",
-    },
-    {
-      id: 2,
-      type: "Medical Expense",
-      amount: -150,
-      date: "2024-02-08",
-      description: "Luna spay surgery supplies",
-      category: "Expense",
-      status: "Completed",
-    },
-    {
-      id: 3,
-      type: "Donation",
-      amount: 500,
-      date: "2024-02-10",
-      description: "Monthly donation - Pet Lovers Foundation",
-      category: "Income",
-      status: "Completed",
-    },
-  ]
 
   const getCurrentRecords = () => {
     switch (activeTab) {
@@ -137,8 +108,6 @@ function RecordsManagementContent() {
         return medicalRecords
       case "adoption":
         return adoptionRecords
-      case "financial":
-        return financialRecords
       default:
         return []
     }
@@ -164,6 +133,7 @@ function RecordsManagementContent() {
     { name: "Pet Management", href: "/admin/pets", icon: Heart },
     { name: "Appointments", href: "/admin/appointments", icon: Calendar },
     { name: "Records", href: "/admin/records", icon: Activity, active: true },
+    { name: "Donations", href: "/admin/donations", icon: DollarSign },
     { name: "Users & Staff", href: "/admin/users", icon: Users },
     { name: "Settings", href: "/admin/settings", icon: Settings },
   ]
@@ -264,7 +234,6 @@ function RecordsManagementContent() {
                 {[
                   { id: "medical", name: "Medical Records", icon: Activity },
                   { id: "adoption", name: "Adoption Records", icon: Heart },
-                  { id: "financial", name: "Financial Records", icon: DollarSign },
                 ].map((tab) => {
                   const IconComponent = tab.icon
                   return (
@@ -367,28 +336,6 @@ function RecordsManagementContent() {
                         </th>
                       </>
                     )}
-                    {activeTab === "financial" && (
-                      <>
-                        <th className="px-6 py-4 text-left text-sm font-semibold text-[#1C1C1C] font-['Poppins']">
-                          Type
-                        </th>
-                        <th className="px-6 py-4 text-left text-sm font-semibold text-[#1C1C1C] font-['Poppins']">
-                          Amount
-                        </th>
-                        <th className="px-6 py-4 text-left text-sm font-semibold text-[#1C1C1C] font-['Poppins']">
-                          Date
-                        </th>
-                        <th className="px-6 py-4 text-left text-sm font-semibold text-[#1C1C1C] font-['Poppins']">
-                          Description
-                        </th>
-                        <th className="px-6 py-4 text-left text-sm font-semibold text-[#1C1C1C] font-['Poppins']">
-                          Category
-                        </th>
-                        <th className="px-6 py-4 text-left text-sm font-semibold text-[#1C1C1C] font-['Poppins']">
-                          Actions
-                        </th>
-                      </>
-                    )}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E5E5E5]">
@@ -459,48 +406,6 @@ function RecordsManagementContent() {
                               className={`inline-flex px-3 py-1 rounded-full text-xs font-semibold ${getStatusColor(record.status)}`}
                             >
                               {record.status}
-                            </span>
-                          </td>
-                          <td className="px-6 py-4">
-                            <div className="flex items-center space-x-2">
-                              <button className="p-2 text-[#6D9886] hover:bg-[#6D9886] hover:bg-opacity-10 rounded-lg transition-colors">
-                                <Eye className="h-4 w-4" />
-                              </button>
-                              <button className="p-2 text-blue-500 hover:bg-blue-50 rounded-lg transition-colors">
-                                <Edit className="h-4 w-4" />
-                              </button>
-                              <button className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors">
-                                <Trash2 className="h-4 w-4" />
-                              </button>
-                            </div>
-                          </td>
-                        </>
-                      )}
-                      {activeTab === "financial" && (
-                        <>
-                          <td className="px-6 py-4">
-                            <span className="text-[#333333] font-['Roboto']">{record.type}</span>
-                          </td>
-                          <td className="px-6 py-4">
-                            <span
-                              className={`font-semibold font-['Poppins'] ${record.amount > 0 ? "text-green-600" : "text-red-600"}`}
-                            >
-                              ${Math.abs(record.amount).toLocaleString()}
-                            </span>
-                          </td>
-                          <td className="px-6 py-4">
-                            <span className="text-[#333333] font-['Roboto']">{record.date}</span>
-                          </td>
-                          <td className="px-6 py-4">
-                            <span className="text-[#333333] font-['Roboto']">{record.description}</span>
-                          </td>
-                          <td className="px-6 py-4">
-                            <span
-                              className={`inline-flex px-3 py-1 rounded-full text-xs font-semibold ${
-                                record.category === "Income" ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"
-                              }`}
-                            >
-                              {record.category}
                             </span>
                           </td>
                           <td className="px-6 py-4">

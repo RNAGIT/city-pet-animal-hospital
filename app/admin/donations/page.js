@@ -1,0 +1,853 @@
+"use client"
+import { useState, useEffect } from "react"
+import { SessionProvider } from "next-auth/react"
+import { useSession, signOut } from "next-auth/react"
+import Link from "next/link"
+import Image from "next/image"
+import AdminProtected from "@/components/AdminProtected"
+import {
+  Heart,
+  Users,
+  Calendar,
+  Search,
+  Filter,
+  Download,
+  Activity,
+  DollarSign,
+  Menu,
+  X,
+  LogOut,
+  Settings,
+  BarChart3,
+  Eye,
+  Edit,
+  Trash2,
+  Plus,
+  Gift,
+  Phone,
+  Mail,
+  FileText,
+  Check,
+  XCircle,
+  Clock,
+  AlertCircle,
+  ExternalLink,
+} from "lucide-react"
+
+export default function DonationsManagement() {
+  return (
+    <SessionProvider>
+      <AdminProtected>
+        <DonationsManagementContent />
+      </AdminProtected>
+    </SessionProvider>
+  )
+}
+
+function DonationsManagementContent() {
+  const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [searchTerm, setSearchTerm] = useState("")
+  const [statusFilter, setStatusFilter] = useState("all")
+  const [categoryFilter, setCategoryFilter] = useState("all")
+  const [donations, setDonations] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState("")
+  const [selectedDonation, setSelectedDonation] = useState(null)
+  const [showDetailsModal, setShowDetailsModal] = useState(false)
+  const [showUpdateModal, setShowUpdateModal] = useState(false)
+  const [updateStatus, setUpdateStatus] = useState('')
+  const [adminNotes, setAdminNotes] = useState('')
+  const { data: session } = useSession()
+
+  // Fetch donations from API
+  const fetchDonations = async () => {
+    setLoading(true)
+    setError("")
+    try {
+      const params = new URLSearchParams()
+      if (statusFilter && statusFilter !== 'all') params.append('status', statusFilter)
+      if (categoryFilter && categoryFilter !== 'all') params.append('category', categoryFilter)
+      
+      const response = await fetch(`/api/donations?${params.toString()}`)
+      const result = await response.json()
+      
+      if (result.success) {
+        setDonations(result.donations)
+      } else {
+        setError(result.error || 'Failed to fetch donations')
+      }
+    } catch (error) {
+      console.error('Fetch donations error:', error)
+      setError('Failed to load donations')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  // Load donations on component mount and filter changes
+  useEffect(() => {
+    fetchDonations()
+  }, [statusFilter, categoryFilter])
+
+  const getStatusColor = (status) => {
+    switch (status) {
+      case "accepted":
+        return "bg-green-100 text-green-800"
+      case "rejected":
+        return "bg-red-100 text-red-800"
+      case "pending":
+        return "bg-yellow-100 text-yellow-800"
+      default:
+        return "bg-gray-100 text-gray-800"
+    }
+  }
+
+  const getStatusIcon = (status) => {
+    switch (status) {
+      case "accepted":
+        return <Check className="h-4 w-4" />
+      case "rejected":
+        return <XCircle className="h-4 w-4" />
+      case "pending":
+        return <Clock className="h-4 w-4" />
+      default:
+        return <AlertCircle className="h-4 w-4" />
+    }
+  }
+
+  const updateDonationStatus = async (donationId, newStatus, adminNotes = '') => {
+    try {
+      const response = await fetch(`/api/donations/${donationId}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ status: newStatus, adminNotes }),
+      })
+      
+      const result = await response.json()
+      
+      if (result.success) {
+        // Refresh donations list
+        fetchDonations()
+        setShowUpdateModal(false)
+        setSelectedDonation(null)
+        setUpdateStatus('')
+        setAdminNotes('')
+      } else {
+        setError(result.error || 'Failed to update donation')
+      }
+    } catch (error) {
+      console.error('Update donation error:', error)
+      setError('Failed to update donation')
+    }
+  }
+
+  const deleteDonation = async (donationId) => {
+    if (!confirm('Are you sure you want to delete this donation? This action cannot be undone.')) {
+      return
+    }
+
+    try {
+      const response = await fetch(`/api/donations/${donationId}`, {
+        method: 'DELETE',
+      })
+      
+      const result = await response.json()
+      
+      if (result.success) {
+        // Refresh donations list
+        fetchDonations()
+      } else {
+        setError(result.error || 'Failed to delete donation')
+      }
+    } catch (error) {
+      console.error('Delete donation error:', error)
+      setError('Failed to delete donation')
+    }
+  }
+
+  // Filter donations based on search term
+  const filteredDonations = donations.filter(donation =>
+    donation.firstName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    donation.lastName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    donation.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (donation.items && donation.items.some(item => 
+      item.name.toLowerCase().includes(searchTerm.toLowerCase())
+    ))
+  )
+
+  const sidebarItems = [
+    { name: "Dashboard", href: "/admin/dashboard", icon: BarChart3 },
+    { name: "Pet Management", href: "/admin/pets", icon: Heart },
+    { name: "Appointments", href: "/admin/appointments", icon: Calendar },
+    { name: "Records", href: "/admin/records", icon: Activity },
+    { name: "Donations", href: "/admin/donations", icon: DollarSign, active: true },
+    { name: "Users & Staff", href: "/admin/users", icon: Users },
+    { name: "Settings", href: "/admin/settings", icon: Settings },
+  ]
+
+  return (
+    <div className="min-h-screen bg-[#FAFAFA] flex">
+      {/* Sidebar */}
+      <div
+        className={`fixed inset-y-0 left-0 z-50 w-64 bg-white shadow-lg transform ${sidebarOpen ? "translate-x-0" : "-translate-x-full"} transition-transform duration-300 ease-in-out lg:translate-x-0 lg:static lg:inset-0`}
+      >
+        <div className="flex items-center justify-between h-16 px-6 border-b">
+          <Link href="/" className="flex items-center space-x-2">
+            <Heart className="h-8 w-8 text-[#6D9886]" />
+            <span className="text-xl font-bold text-[#1C1C1C] font-['Poppins']">City Pet Animal Hospital</span>
+          </Link>
+          <button onClick={() => setSidebarOpen(false)} className="lg:hidden text-[#666666] hover:text-[#6D9886]">
+            <X className="h-6 w-6" />
+          </button>
+        </div>
+
+        <nav className="mt-8">
+          <div className="px-6 mb-6">
+            <div className="flex items-center space-x-3">
+              <Image
+                src="/placeholder.svg?height=40&width=40"
+                alt="Admin Avatar"
+                width={40}
+                height={40}
+                className="rounded-full"
+              />
+              <div>
+                <p className="text-sm font-semibold text-[#1C1C1C] font-['Poppins']">{session?.user?.name || "Admin"}</p>
+                <p className="text-xs text-[#666666] font-['Roboto']">Super Administrator</p>
+              </div>
+            </div>
+          </div>
+
+          <ul className="space-y-2 px-4">
+            {sidebarItems.map((item) => {
+              const IconComponent = item.icon
+              return (
+                <li key={item.name}>
+                  <Link
+                    href={item.href}
+                    className={`flex items-center space-x-3 px-4 py-3 rounded-xl transition-colors ${
+                      item.active ? "bg-[#6D9886] text-white" : "text-[#666666] hover:bg-[#F6F6F6] hover:text-[#6D9886]"
+                    }`}
+                  >
+                    <IconComponent className="h-5 w-5" />
+                    <span className="font-['Roboto']">{item.name}</span>
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+
+          <div className="absolute bottom-4 left-4 right-4">
+            <button 
+              onClick={() => signOut({ callbackUrl: "/" })}
+              className="flex items-center space-x-3 w-full px-4 py-3 text-[#666666] hover:bg-[#F6F6F6] hover:text-red-500 rounded-xl transition-colors"
+            >
+              <LogOut className="h-5 w-5" />
+              <span className="font-['Roboto']">Sign Out</span>
+            </button>
+          </div>
+        </nav>
+      </div>
+
+      {/* Main Content */}
+      <div className="flex-1 lg:ml-0">
+        {/* Top Bar */}
+        <header className="bg-white shadow-sm border-b h-16 flex items-center justify-between px-6">
+          <div className="flex items-center space-x-4">
+            <button onClick={() => setSidebarOpen(true)} className="lg:hidden text-[#666666] hover:text-[#6D9886]">
+              <Menu className="h-6 w-6" />
+            </button>
+            <h1 className="text-2xl font-bold text-[#1C1C1C] font-['Poppins']">Donations Management</h1>
+          </div>
+
+          <div className="flex items-center space-x-4">
+            <button className="flex items-center space-x-2 px-4 py-2 border border-[#E5E5E5] rounded-lg hover:bg-[#F6F6F6] transition-colors">
+              <Download className="h-4 w-4" />
+              <span className="font-['Roboto']">Export Records</span>
+            </button>
+            <button className="bg-[#6D9886] text-white px-4 py-2 rounded-lg hover:bg-[#5a8070] transition-all flex items-center space-x-2">
+              <Plus className="h-4 w-4" />
+              <span className="font-['Roboto']">Add Record</span>
+            </button>
+          </div>
+        </header>
+
+        {/* Donations Content */}
+        <main className="p-6">
+          {/* Error Display */}
+          {error && (
+            <div className="mb-6 p-4 bg-red-100 rounded-xl">
+              <p className="text-red-800 font-['Roboto']">{error}</p>
+            </div>
+          )}
+
+          {/* Filters */}
+          <div className="bg-white rounded-2xl shadow-lg mb-6">
+            <div className="p-6">
+              <div className="flex flex-col sm:flex-row space-y-4 sm:space-y-0 sm:space-x-4">
+                <div className="relative flex-1">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-[#666666]" />
+                  <input
+                    type="text"
+                    placeholder="Search donations by donor name, email, or items..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="pl-10 pr-4 py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto'] w-full"
+                  />
+                </div>
+                <select
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                  className="px-4 py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto']"
+                >
+                  <option value="all">All Status</option>
+                  <option value="pending">Pending</option>
+                  <option value="accepted">Accepted</option>
+                  <option value="rejected">Rejected</option>
+                </select>
+                <select
+                  value={categoryFilter}
+                  onChange={(e) => setCategoryFilter(e.target.value)}
+                  className="px-4 py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto']"
+                >
+                  <option value="all">All Types</option>
+                  <option value="cash">Cash Donations</option>
+                  <option value="non-cash">Non-Cash Donations</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          {/* Summary Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+            <div className="bg-white rounded-2xl shadow-lg p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-[#666666] font-['Roboto']">Total Donations</p>
+                  <p className="text-2xl font-bold text-[#1C1C1C] font-['Poppins']">{donations.length}</p>
+                </div>
+                <div className="p-3 bg-blue-100 rounded-full">
+                  <Gift className="h-6 w-6 text-blue-600" />
+                </div>
+              </div>
+            </div>
+            <div className="bg-white rounded-2xl shadow-lg p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-[#666666] font-['Roboto']">Pending Review</p>
+                  <p className="text-2xl font-bold text-[#1C1C1C] font-['Poppins']">
+                    {donations.filter(d => d.status === 'pending').length}
+                  </p>
+                </div>
+                <div className="p-3 bg-yellow-100 rounded-full">
+                  <Clock className="h-6 w-6 text-yellow-600" />
+                </div>
+              </div>
+            </div>
+            <div className="bg-white rounded-2xl shadow-lg p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-[#666666] font-['Roboto']">Total Cash Amount</p>
+                  <p className="text-2xl font-bold text-[#1C1C1C] font-['Poppins']">
+                    LKR {donations
+                      .filter(d => d.category === 'cash' && d.status === 'accepted')
+                      .reduce((sum, d) => sum + (d.amount || 0), 0)
+                      .toLocaleString()}
+                  </p>
+                </div>
+                <div className="p-3 bg-green-100 rounded-full">
+                  <DollarSign className="h-6 w-6 text-green-600" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Donations Table */}
+          <div className="bg-white rounded-2xl shadow-lg overflow-hidden">
+            {loading ? (
+              <div className="p-8 text-center">
+                <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-[#6D9886]"></div>
+                <p className="mt-2 text-[#666666]">Loading donations...</p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead className="bg-[#F6F6F6]">
+                    <tr>
+                      <th className="px-6 py-4 text-left text-sm font-semibold text-[#1C1C1C] font-['Poppins']">
+                        Donor
+                      </th>
+                      <th className="px-6 py-4 text-left text-sm font-semibold text-[#1C1C1C] font-['Poppins']">
+                        Type
+                      </th>
+                      <th className="px-6 py-4 text-left text-sm font-semibold text-[#1C1C1C] font-['Poppins']">
+                        Amount/Items
+                      </th>
+                      <th className="px-6 py-4 text-left text-sm font-semibold text-[#1C1C1C] font-['Poppins']">
+                        Date
+                      </th>
+                      <th className="px-6 py-4 text-left text-sm font-semibold text-[#1C1C1C] font-['Poppins']">
+                        Status
+                      </th>
+                      <th className="px-6 py-4 text-left text-sm font-semibold text-[#1C1C1C] font-['Poppins']">
+                        Actions
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E5E5E5]">
+                    {filteredDonations.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} className="px-6 py-8 text-center text-[#666666] font-['Roboto']">
+                          No donations found.
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredDonations.map((donation, index) => (
+                        <tr
+                          key={donation._id}
+                          className="hover:bg-[#FAFAFA] transition-colors animate-fade-in-up"
+                          style={{ animationDelay: `${index * 0.05}s` }}
+                        >
+                          <td className="px-6 py-4">
+                            <div>
+                              <p className="font-semibold text-[#1C1C1C] font-['Poppins']">
+                                {donation.firstName} {donation.lastName}
+                              </p>
+                              <p className="text-sm text-[#666666] font-['Roboto']">{donation.email}</p>
+                              {donation.phone && (
+                                <p className="text-sm text-[#666666] font-['Roboto']">{donation.phone}</p>
+                              )}
+                            </div>
+                          </td>
+                          <td className="px-6 py-4">
+                            <div className="flex items-center space-x-2">
+                              {donation.category === 'cash' ? (
+                                <DollarSign className="h-4 w-4 text-green-600" />
+                              ) : (
+                                <Gift className="h-4 w-4 text-blue-600" />
+                              )}
+                              <span className="font-['Roboto'] capitalize">{donation.category}</span>
+                            </div>
+                            {donation.category === 'cash' && donation.donationType && (
+                              <p className="text-xs text-[#666666] font-['Roboto'] mt-1 capitalize">
+                                {donation.donationType}
+                              </p>
+                            )}
+                          </td>
+                          <td className="px-6 py-4">
+                            {donation.category === 'cash' ? (
+                              <span className="font-semibold font-['Poppins'] text-green-600">
+                                {donation.currency} {donation.amount?.toLocaleString()}
+                              </span>
+                            ) : (
+                              <div className="max-w-xs">
+                                {donation.items && donation.items.slice(0, 2).map((item, idx) => (
+                                  <p key={idx} className="text-sm text-[#333333] font-['Roboto'] truncate">
+                                    • {item.name}
+                                  </p>
+                                ))}
+                                {donation.items && donation.items.length > 2 && (
+                                  <p className="text-xs text-[#666666] font-['Roboto']">
+                                    +{donation.items.length - 2} more items
+                                  </p>
+                                )}
+                              </div>
+                            )}
+                          </td>
+                          <td className="px-6 py-4">
+                            <span className="text-[#333333] font-['Roboto']">
+                              {new Date(donation.submittedAt).toLocaleDateString()}
+                            </span>
+                          </td>
+                          <td className="px-6 py-4">
+                            <div className="flex items-center space-x-2">
+                              {getStatusIcon(donation.status)}
+                              <span className={`inline-flex px-3 py-1 rounded-full text-xs font-semibold ${getStatusColor(donation.status)}`}>
+                                {donation.status.charAt(0).toUpperCase() + donation.status.slice(1)}
+                              </span>
+                            </div>
+                          </td>
+                          <td className="px-6 py-4">
+                            <div className="flex items-center space-x-2">
+                              <button 
+                                onClick={() => {
+                                  setSelectedDonation(donation)
+                                  setShowDetailsModal(true)
+                                }}
+                                className="p-2 text-[#6D9886] hover:bg-[#6D9886] hover:bg-opacity-10 rounded-lg transition-colors"
+                                title="View Details"
+                              >
+                                <Eye className="h-4 w-4" />
+                              </button>
+                              <button 
+                                onClick={() => {
+                                  setSelectedDonation(donation)
+                                  setShowUpdateModal(true)
+                                }}
+                                className="p-2 text-blue-500 hover:bg-blue-50 rounded-lg transition-colors"
+                                title="Update Status"
+                              >
+                                <Edit className="h-4 w-4" />
+                              </button>
+                              <button 
+                                onClick={() => deleteDonation(donation._id)}
+                                className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                                title="Delete Donation"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </main>
+      </div>
+
+      {/* Mobile Sidebar Overlay */}
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 bg-black bg-opacity-50 z-40 lg:hidden"
+          onClick={() => setSidebarOpen(false)}
+        ></div>
+      )}
+
+      {/* Donation Details Modal */}
+      {showDetailsModal && selectedDonation && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between p-6 border-b">
+              <h2 className="text-xl font-bold text-[#1C1C1C] font-['Poppins']">Donation Details</h2>
+              <button 
+                onClick={() => {
+                  setShowDetailsModal(false)
+                  setSelectedDonation(null)
+                }}
+                className="text-[#666666] hover:text-[#1C1C1C]"
+              >
+                <X className="h-6 w-6" />
+              </button>
+            </div>
+            
+            <div className="p-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {/* Donor Information */}
+                <div className="space-y-4">
+                  <h3 className="text-lg font-semibold text-[#1C1C1C] font-['Poppins'] flex items-center space-x-2">
+                    <Users className="h-5 w-5" />
+                    <span>Donor Information</span>
+                  </h3>
+                  <div className="space-y-3 bg-[#F6F6F6] p-4 rounded-xl">
+                    <div>
+                      <label className="text-sm text-[#666666] font-['Roboto']">Full Name</label>
+                      <p className="font-semibold text-[#1C1C1C] font-['Poppins']">
+                        {selectedDonation.firstName} {selectedDonation.lastName}
+                      </p>
+                    </div>
+                    <div>
+                      <label className="text-sm text-[#666666] font-['Roboto']">Email</label>
+                      <p className="font-medium text-[#1C1C1C] font-['Roboto'] flex items-center space-x-2">
+                        <Mail className="h-4 w-4" />
+                        <span>{selectedDonation.email}</span>
+                      </p>
+                    </div>
+                    {selectedDonation.phone && (
+                      <div>
+                        <label className="text-sm text-[#666666] font-['Roboto']">Phone</label>
+                        <p className="font-medium text-[#1C1C1C] font-['Roboto'] flex items-center space-x-2">
+                          <Phone className="h-4 w-4" />
+                          <span>{selectedDonation.phone}</span>
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Donation Status & Dates */}
+                <div className="space-y-4">
+                  <h3 className="text-lg font-semibold text-[#1C1C1C] font-['Poppins'] flex items-center space-x-2">
+                    <Activity className="h-5 w-5" />
+                    <span>Status & Timeline</span>
+                  </h3>
+                  <div className="space-y-3 bg-[#F6F6F6] p-4 rounded-xl">
+                    <div>
+                      <label className="text-sm text-[#666666] font-['Roboto']">Current Status</label>
+                      <div className="flex items-center space-x-2 mt-1">
+                        {getStatusIcon(selectedDonation.status)}
+                        <span className={`inline-flex px-3 py-1 rounded-full text-sm font-semibold ${getStatusColor(selectedDonation.status)}`}>
+                          {selectedDonation.status.charAt(0).toUpperCase() + selectedDonation.status.slice(1)}
+                        </span>
+                      </div>
+                    </div>
+                    <div>
+                      <label className="text-sm text-[#666666] font-['Roboto']">Submitted At</label>
+                      <p className="font-medium text-[#1C1C1C] font-['Roboto']">
+                        {new Date(selectedDonation.submittedAt).toLocaleString()}
+                      </p>
+                    </div>
+                    {selectedDonation.reviewedAt && (
+                      <div>
+                        <label className="text-sm text-[#666666] font-['Roboto']">Reviewed At</label>
+                        <p className="font-medium text-[#1C1C1C] font-['Roboto']">
+                          {new Date(selectedDonation.reviewedAt).toLocaleString()}
+                        </p>
+                      </div>
+                    )}
+                    {selectedDonation.reviewedBy && (
+                      <div>
+                        <label className="text-sm text-[#666666] font-['Roboto']">Reviewed By</label>
+                        <p className="font-medium text-[#1C1C1C] font-['Roboto']">
+                          {selectedDonation.reviewedBy.name || selectedDonation.reviewedBy.email}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Donation Details */}
+              <div className="mt-6 space-y-4">
+                <h3 className="text-lg font-semibold text-[#1C1C1C] font-['Poppins'] flex items-center space-x-2">
+                  <Gift className="h-5 w-5" />
+                  <span>Donation Details</span>
+                </h3>
+                <div className="bg-[#F6F6F6] p-4 rounded-xl">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-sm text-[#666666] font-['Roboto']">Category</label>
+                      <div className="flex items-center space-x-2 mt-1">
+                        {selectedDonation.category === 'cash' ? (
+                          <DollarSign className="h-4 w-4 text-green-600" />
+                        ) : (
+                          <Gift className="h-4 w-4 text-blue-600" />
+                        )}
+                        <span className="font-medium text-[#1C1C1C] font-['Roboto'] capitalize">
+                          {selectedDonation.category}
+                        </span>
+                      </div>
+                    </div>
+                    
+                    {selectedDonation.category === 'cash' && (
+                      <>
+                        <div>
+                          <label className="text-sm text-[#666666] font-['Roboto']">Amount</label>
+                          <p className="font-bold text-green-600 font-['Poppins'] text-lg">
+                            {selectedDonation.currency} {selectedDonation.amount?.toLocaleString()}
+                          </p>
+                        </div>
+                        <div>
+                          <label className="text-sm text-[#666666] font-['Roboto']">Type</label>
+                          <p className="font-medium text-[#1C1C1C] font-['Roboto'] capitalize">
+                            {selectedDonation.donationType}
+                          </p>
+                        </div>
+                      </>
+                    )}
+                    
+                    {selectedDonation.category === 'non-cash' && (
+                      <>
+                        <div className="md:col-span-2">
+                          <label className="text-sm text-[#666666] font-['Roboto']">Items</label>
+                          <div className="mt-2 space-y-2">
+                            {selectedDonation.items && selectedDonation.items.map((item, idx) => (
+                              <div key={idx} className="bg-white p-3 rounded-lg border border-[#E5E5E5]">
+                                <p className="font-semibold text-[#1C1C1C] font-['Poppins']">{item.name}</p>
+                                <div className="flex items-center space-x-4 mt-1">
+                                  <span className="text-sm text-[#666666] font-['Roboto']">Qty: {item.quantity}</span>
+                                  {item.condition && (
+                                    <span className="text-sm text-[#666666] font-['Roboto']">Condition: {item.condition}</span>
+                                  )}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                        {selectedDonation.deliveryMethod && (
+                          <div>
+                            <label className="text-sm text-[#666666] font-['Roboto']">Delivery Method</label>
+                            <p className="font-medium text-[#1C1C1C] font-['Roboto'] capitalize">
+                              {selectedDonation.deliveryMethod.replace('-', ' ')}
+                            </p>
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </div>
+                  
+                  {selectedDonation.description && (
+                    <div className="mt-4">
+                      <label className="text-sm text-[#666666] font-['Roboto']">Description</label>
+                      <p className="font-medium text-[#1C1C1C] font-['Roboto'] mt-1">
+                        {selectedDonation.description}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Payment Slips */}
+              {selectedDonation.paymentSlips && selectedDonation.paymentSlips.length > 0 && (
+                <div className="mt-6 space-y-4">
+                  <h3 className="text-lg font-semibold text-[#1C1C1C] font-['Poppins'] flex items-center space-x-2">
+                    <FileText className="h-5 w-5" />
+                    <span>Payment Slips ({selectedDonation.paymentSlips.length})</span>
+                  </h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {selectedDonation.paymentSlips.map((slip, idx) => (
+                      <div key={idx} className="bg-[#F6F6F6] p-4 rounded-xl">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <p className="font-medium text-[#1C1C1C] font-['Roboto'] truncate">
+                              {slip.originalName}
+                            </p>
+                            <p className="text-xs text-[#666666] font-['Roboto']">
+                              {new Date(slip.uploadedAt).toLocaleString()}
+                            </p>
+                          </div>
+                          <a 
+                            href={slip.cloudinaryUrl} 
+                            target="_blank" 
+                            rel="noopener noreferrer"
+                            className="p-2 text-[#6D9886] hover:bg-[#6D9886] hover:bg-opacity-10 rounded-lg transition-colors"
+                            title="View File"
+                          >
+                            <ExternalLink className="h-4 w-4" />
+                          </a>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Admin Notes */}
+              {selectedDonation.adminNotes && (
+                <div className="mt-6 space-y-4">
+                  <h3 className="text-lg font-semibold text-[#1C1C1C] font-['Poppins'] flex items-center space-x-2">
+                    <FileText className="h-5 w-5" />
+                    <span>Admin Notes</span>
+                  </h3>
+                  <div className="bg-[#F6F6F6] p-4 rounded-xl">
+                    <p className="text-[#1C1C1C] font-['Roboto']">{selectedDonation.adminNotes}</p>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Update Status Modal */}
+      {showUpdateModal && selectedDonation && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full">
+            <div className="flex items-center justify-between p-6 border-b">
+              <h2 className="text-xl font-bold text-[#1C1C1C] font-['Poppins']">Update Donation Status</h2>
+              <button 
+                onClick={() => {
+                  setShowUpdateModal(false)
+                  setSelectedDonation(null)
+                  setUpdateStatus('')
+                  setAdminNotes('')
+                }}
+                className="text-[#666666] hover:text-[#1C1C1C]"
+              >
+                <X className="h-6 w-6" />
+              </button>
+            </div>
+            
+            <div className="p-6">
+              <div className="space-y-4">
+                {/* Donation Summary */}
+                <div className="bg-[#F6F6F6] p-4 rounded-xl">
+                  <h3 className="font-semibold text-[#1C1C1C] font-['Poppins'] mb-2">
+                    {selectedDonation.firstName} {selectedDonation.lastName}
+                  </h3>
+                  <p className="text-sm text-[#666666] font-['Roboto']">
+                    {selectedDonation.category === 'cash' 
+                      ? `${selectedDonation.currency} ${selectedDonation.amount?.toLocaleString()}`
+                      : `${selectedDonation.items?.length || 0} items`
+                    }
+                  </p>
+                  <div className="flex items-center space-x-2 mt-2">
+                    <span className="text-sm text-[#666666] font-['Roboto']">Current:</span>
+                    <span className={`inline-flex px-2 py-1 rounded-full text-xs font-semibold ${getStatusColor(selectedDonation.status)}`}>
+                      {selectedDonation.status.charAt(0).toUpperCase() + selectedDonation.status.slice(1)}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Status Selection */}
+                <div>
+                  <label className="block text-sm font-semibold text-[#1C1C1C] font-['Poppins'] mb-2">
+                    New Status
+                  </label>
+                  <select
+                    value={updateStatus}
+                    onChange={(e) => setUpdateStatus(e.target.value)}
+                    className="w-full px-4 py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto']"
+                    required
+                  >
+                    <option value="">Select new status</option>
+                    <option value="pending">Pending</option>
+                    <option value="accepted">Accept</option>
+                    <option value="rejected">Reject</option>
+                  </select>
+                </div>
+
+                {/* Admin Notes */}
+                <div>
+                  <label className="block text-sm font-semibold text-[#1C1C1C] font-['Poppins'] mb-2">
+                    Admin Notes (Optional)
+                  </label>
+                  <textarea
+                    value={adminNotes}
+                    onChange={(e) => setAdminNotes(e.target.value)}
+                    className="w-full px-4 py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto'] resize-none"
+                    rows={3}
+                    placeholder="Add any notes about this status change..."
+                  />
+                </div>
+
+                {/* Action Buttons */}
+                <div className="flex items-center space-x-3 pt-4">
+                  <button
+                    onClick={() => {
+                      if (!updateStatus) {
+                        alert('Please select a status')
+                        return
+                      }
+                      updateDonationStatus(selectedDonation._id, updateStatus, adminNotes)
+                    }}
+                    disabled={!updateStatus}
+                    className="flex-1 bg-[#6D9886] text-white py-2 px-4 rounded-lg hover:bg-[#5a8070] transition-colors font-['Roboto'] disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    Update Status
+                  </button>
+                  <button
+                    onClick={() => {
+                      setShowUpdateModal(false)
+                      setSelectedDonation(null)
+                      setUpdateStatus('')
+                      setAdminNotes('')
+                    }}
+                    className="flex-1 bg-[#E5E5E5] text-[#1C1C1C] py-2 px-4 rounded-lg hover:bg-[#D5D5D5] transition-colors font-['Roboto']"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

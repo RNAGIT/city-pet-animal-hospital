@@ -108,6 +108,7 @@ function AdminDashboardContent() {
     { name: "Pet Management", href: "/admin/pets", icon: Heart },
     { name: "Appointments", href: "/admin/appointments", icon: Calendar },
     { name: "Records", href: "/admin/records", icon: Activity },
+    { name: "Donations", href: "/admin/donations", icon: DollarSign },
     { name: "Users & Staff", href: "/admin/users", icon: Users },
     { name: "Settings", href: "/admin/settings", icon: Settings },
   ]
