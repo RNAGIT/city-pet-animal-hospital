@@ -2,12 +2,12 @@
 import { SessionProvider } from "next-auth/react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Heart, DollarSign, CreditCard, Gift, Users, Star, ChevronRight } from "lucide-react";
 import Head from "next/head";
-
+import jsPDF from "jspdf";
 
 export default function DonatePageWrapper() {
   return (
@@ -29,8 +29,35 @@ function DonatePage() {
   const [donationType, setDonationType] = useState("one-time");
   const [customAmount, setCustomAmount] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [email, setEmail] = useState("");
+  const [receiptFiles, setReceiptFiles] = useState([]);
+  const [showConfirmation, setShowConfirmation] = useState(false);
+  const fileInputRef = useRef(null);
 
   const predefinedAmounts = [25, 50, 100, 250, 500];
+
+  const effectiveAmount = customAmount ? parseFloat(customAmount) : donationAmount;
+
+  const handleAddReceipt = () => {
+    fileInputRef.current.click();
+  };
+
+  const handleFileChange = (e) => {
+    const newFiles = Array.from(e.target.files);
+    setReceiptFiles([...receiptFiles, ...newFiles]);
+    e.target.value = "";
+  };
+
+  const downloadPDF = () => {
+    const doc = new jsPDF();
+    doc.text(`Donor: ${firstName} ${lastName}`, 10, 10);
+    doc.text(`Email: ${email}`, 10, 20);
+    doc.text(`Amount: LKR ${effectiveAmount}`, 10, 30);
+    doc.text(`Donation Type: ${donationType === "monthly" ? "Monthly" : "One-time"}`, 10, 40);
+    doc.save("donation_receipt.pdf");
+  };
 
   const handleDonation = async (e) => {
     e.preventDefault();
@@ -41,13 +68,12 @@ function DonatePage() {
     setIsProcessing(true);
     setTimeout(() => {
       setIsProcessing(false);
-      alert("Thank you for your donation! Your contribution helps us save more lives.");
+      setShowConfirmation(true);
     }, 2000);
   };
 
   return (
     <div className="min-h-screen bg-white">
-
 
       {/* Hero Section */}
       <section className="relative py-20 bg-gradient-to-r from-[#FFB344] to-[#e09d3a] text-white">
@@ -125,13 +151,13 @@ function DonatePage() {
                           : "bg-[#F6F6F6] text-[#666666] hover:bg-[#E5E5E5]"
                       }`}
                     >
-                      ${amount}
+                      LKR {amount}
                     </button>
                   ))}
                 </div>
 
                 <div className="relative">
-                  <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-[#666666]" />
+                  <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-[#666666]">LKR</span>
                   <input
                     type="number"
                     placeholder="Custom amount"
@@ -152,6 +178,8 @@ function DonatePage() {
                   <input
                     type="text"
                     required
+                    value={firstName}
+                    onChange={(e) => setFirstName(e.target.value)}
                     className="w-full px-4 py-3 border border-[#E5E5E5] rounded-xl focus:outline-none focus:border-[#6D9886] focus:ring-2 focus:ring-[#6D9886] focus:ring-opacity-20 transition-all font-['Roboto']"
                   />
                 </div>
@@ -160,6 +188,8 @@ function DonatePage() {
                   <input
                     type="text"
                     required
+                    value={lastName}
+                    onChange={(e) => setLastName(e.target.value)}
                     className="w-full px-4 py-3 border border-[#E5E5E5] rounded-xl focus:outline-none focus:border-[#6D9886] focus:ring-2 focus:ring-[#6D9886] focus:ring-opacity-20 transition-all font-['Roboto']"
                   />
                 </div>
@@ -172,6 +202,8 @@ function DonatePage() {
                 <input
                   type="email"
                   required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
                   className="w-full px-4 py-3 border border-[#E5E5E5] rounded-xl focus:outline-none focus:border-[#6D9886] focus:ring-2 focus:ring-[#6D9886] focus:ring-opacity-20 transition-all font-['Roboto']"
                 />
               </div>
@@ -182,14 +214,56 @@ function DonatePage() {
                   Payment Method
                 </label>
                 <div className="space-y-3">
-                  <div className="flex items-center space-x-3 p-4 border border-[#E5E5E5] rounded-xl hover:bg-[#F6F6F6] transition-colors">
-                    <input type="radio" name="payment" value="card" defaultChecked className="text-[#6D9886]" />
-                    <CreditCard className="h-5 w-5 text-[#666666]" />
-                    <span className="font-['Roboto']">Credit/Debit Card</span>
+                  <div className="p-4 border border-[#E5E5E5] rounded-xl">
+                    <p className="font-bold text-[#1C1C1C]">Bank Transfer</p>
+                    <p className="text-[#666666]">Bank: Bank of Ceylon</p>
+                    <p className="text-[#666666]">Branch: Colombo</p>
+                    <p className="text-[#666666]">Account Number: 123456789</p>
+                    <p className="text-[#666666]">Account Name: City Pet Project</p>
                   </div>
-                  <div className="flex items-center space-x-3 p-4 border border-[#E5E5E5] rounded-xl hover:bg-[#F6F6F6] transition-colors">
-                    <input type="radio" name="payment" value="paypal" className="text-[#6D9886]" />
-                    <Image src="/placeholder.svg?height=20&width=60" alt="PayPal" width={60} height={20} />
+                  <div>
+                    <label className="block text-sm font-semibold text-[#1C1C1C] mb-2 font-['Poppins']">Upload Payment Slip</label>
+                    <button
+                      type="button"
+                      onClick={handleAddReceipt}
+                      className="bg-[#F6F6F6] text-[#666666] py-3 px-4 rounded-xl hover:bg-[#E5E5E5] transition-all"
+                    >
+                      {receiptFiles.length > 0 ? "Add Another Receipt" : "Upload Slip"}
+                    </button>
+                    <input
+                      type="file"
+                      ref={fileInputRef}
+                      style={{ display: "none" }}
+                      onChange={handleFileChange}
+                      multiple
+                    />
+                    {receiptFiles.length > 0 && (
+                      <div className="mt-4 space-y-2">
+                        <h4 className="font-semibold">Added Receipts:</h4>
+                        {receiptFiles.map((file, index) => (
+                          <div key={index} className="flex justify-between items-center">
+                            <span className="text-[#666666]">{file.name}</span>
+                            <button
+                              type="button"
+                              onClick={() => setReceiptFiles(receiptFiles.filter((_, i) => i !== index))}
+                              className="text-red-600 hover:text-red-800"
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    {receiptFiles.length > 0 && (
+                      <button
+                        type="button"
+                        disabled={receiptFiles.length === 0}
+                        onClick={() => setReceiptFiles(receiptFiles.slice(0, -1))}
+                        className="ml-4 bg-[#F6F6F6] text-[#666666] py-3 px-4 rounded-xl hover:bg-[#E5E5E5] disabled:opacity-50 transition-all"
+                      >
+                        Delete Last Added Receipt
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
@@ -201,17 +275,17 @@ function DonatePage() {
                   <span className="text-[#666666] font-['Roboto']">
                     {donationType === "monthly" ? "Monthly" : "One-time"} Donation:
                   </span>
-                  <span className="font-bold text-[#1C1C1C] font-['Poppins']">${customAmount || donationAmount}</span>
+                  <span className="font-bold text-[#1C1C1C] font-['Poppins']">LKR {customAmount || donationAmount}</span>
                 </div>
                 <div className="flex justify-between items-center text-lg font-bold text-[#6D9886] pt-2 border-t border-[#E5E5E5]">
                   <span className="font-['Poppins']">Total:</span>
-                  <span className="font-['Poppins']">${customAmount || donationAmount}</span>
+                  <span className="font-['Poppins']">LKR {customAmount || donationAmount}</span>
                 </div>
               </div>
 
               <button
                 type="submit"
-                disabled={isProcessing || (!donationAmount && !customAmount)}
+                disabled={isProcessing || (!customAmount && !donationAmount) || receiptFiles.length === 0}
                 className="w-full bg-[#FFB344] text-white py-4 rounded-xl font-semibold hover:bg-[#e09d3a] transition-all transform hover:-translate-y-1 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none flex items-center justify-center"
               >
                 {isProcessing ? (
@@ -240,6 +314,18 @@ function DonatePage() {
                   </>
                 )}
               </button>
+
+              {showConfirmation && (
+                <div className="mt-6 p-4 bg-green-100 rounded-xl">
+                  <p className="text-green-800 font-['Roboto']">Your payments will be checked by our team.</p>
+                  <button
+                    onClick={downloadPDF}
+                    className="mt-2 bg-[#6D9886] text-white py-2 px-4 rounded-xl font-semibold hover:bg-[#5a7a6b] transition-all"
+                  >
+                    Download Receipt as PDF
+                  </button>
+                </div>
+              )}
             </form>
           </div>
 
@@ -251,22 +337,22 @@ function DonatePage() {
               <div className="space-y-6">
                 {[
                   {
-                    amount: "$25",
+                    amount: "LKR 25",
                     impact: "Provides vaccinations for one pet",
                     icon: "💉",
                   },
                   {
-                    amount: "$50",
+                    amount: "LKR 50",
                     impact: "Covers spay/neuter surgery for one pet",
                     icon: "🏥",
                   },
                   {
-                    amount: "$100",
+                    amount: "LKR 100",
                     impact: "Feeds 10 pets for one week",
                     icon: "🍽️",
                   },
                   {
-                    amount: "$250",
+                    amount: "LKR 250",
                     impact: "Provides emergency medical care",
                     icon: "🚑",
                   },
@@ -429,7 +515,7 @@ function DonatePage() {
             <div>
               <h3 className="text-lg font-bold mb-4 font-['Poppins']">Contact Info</h3>
               <ul className="space-y-2 text-gray-400 font-['Roboto']">
-                <li>123 Pet Care Street</li>
+                <li>1234 Pet Care Street</li>
                 <li>City, State 12345</li>
                 <li>Phone: (555) 123-4567</li>
                 <li>Emergency: (555) 911-PETS</li>
