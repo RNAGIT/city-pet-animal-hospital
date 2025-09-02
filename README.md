@@ -50,8 +50,8 @@
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/YOUR_USERNAME/city-pet-hospital.git
-cd city-pet-hospital
+git clone https://github.com/samitha123456789/city-pet
+cd city-pet
 
 # 2. Install dependencies
 npm install
