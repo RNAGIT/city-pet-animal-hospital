@@ -353,7 +353,7 @@ function PetManagementContent() {
         <div className="flex items-center justify-between h-16 px-6 border-b">
           <Link href="/" className="flex items-center space-x-2">
             <Heart className="h-8 w-8 text-[#6D9886]" />
-            <span className="text-xl font-bold text-[#1C1C1C] font-['Poppins']">PetCare Hub</span>
+            <span className="text-xl font-bold text-[#1C1C1C] font-['Poppins']">City Pet Admin</span>
           </Link>
           <button onClick={() => setSidebarOpen(false)} className="lg:hidden text-[#666666] hover:text-[#6D9886]">
             <X className="h-6 w-6" />
