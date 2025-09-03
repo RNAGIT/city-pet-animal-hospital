@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth/next';
 import { authOptions } from '../auth/[...nextauth]/route';
 import connectToMongoose from '@/lib/mongoose';
 import Donation from '@/lib/models/Donation';
+import User from '@/lib/models/User'; // Import User model to register it
 import { uploadMultipleDonationFiles } from '@/lib/cloudinary';
 
 // POST - Create new donation
