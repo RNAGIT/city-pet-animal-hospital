@@ -2,7 +2,7 @@
 import { SessionProvider } from "next-auth/react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Heart, DollarSign, CreditCard, Gift, Users, Star, ChevronRight } from "lucide-react";
@@ -25,7 +25,7 @@ export default function DonatePageWrapper() {
 function DonatePage() {
   const { data: session, status } = useSession();
   const router = useRouter();
-  const [donationAmount, setDonationAmount] = useState(50);
+  const [donationAmount, setDonationAmount] = useState(0);
   const [donationType, setDonationType] = useState("one-time");
   const [donationCategory, setDonationCategory] = useState("cash");
   const [customAmount, setCustomAmount] = useState("");
@@ -41,11 +41,13 @@ function DonatePage() {
   const [deliveryMethod, setDeliveryMethod] = useState("drop-off");
   const [donationResult, setDonationResult] = useState(null);
   const [error, setError] = useState("");
+  const [userDonationStatus, setUserDonationStatus] = useState(null);
+  const [loadingStatus, setLoadingStatus] = useState(false);
   const fileInputRef = useRef(null);
 
-  const predefinedAmounts = [25, 50, 100, 250, 500];
+  const predefinedAmounts = [500, 1000, 2000, 5000, 10000];
 
-  const effectiveAmount = customAmount ? parseFloat(customAmount) : donationAmount;
+  const effectiveAmount = customAmount ? parseFloat(customAmount) : (donationAmount || 0);
 
   const handleAddReceipt = () => {
     fileInputRef.current.click();
@@ -57,24 +59,314 @@ function DonatePage() {
     e.target.value = "";
   };
 
-  const downloadPDF = () => {
+  const fetchUserDonationStatus = async () => {
+    if (status !== "authenticated") return;
+    
+    setLoadingStatus(true);
+    try {
+      const response = await fetch('/api/donations/user');
+      const result = await response.json();
+      
+      if (result.success) {
+        setUserDonationStatus(result.data);
+      }
+    } catch (error) {
+      console.error('Error fetching donation status:', error);
+    } finally {
+      setLoadingStatus(false);
+    }
+  };
+
+  useEffect(() => {
+    if (status === "authenticated") {
+      fetchUserDonationStatus();
+    }
+  }, [status]);
+
+  const downloadPDF = async () => {
     if (!donationResult) return;
     
     const doc = new jsPDF();
-    doc.text(`Donor: ${firstName} ${lastName}`, 10, 10);
-    doc.text(`Email: ${email}`, 10, 20);
-    doc.text(`Donation ID: ${donationResult.donationId}`, 10, 30);
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
     
-    if (donationCategory === 'cash') {
-      doc.text(`Amount: LKR ${effectiveAmount}`, 10, 40);
-      doc.text(`Donation Type: ${donationType === "monthly" ? "Monthly" : "One-time"}`, 10, 50);
-    } else {
-      doc.text(`Category: Non-Cash Donation`, 10, 40);
-      doc.text(`Items: ${nonCashItems.filter(item => item.trim()).join(', ')}`, 10, 50);
+    // Professional Header
+    doc.setFillColor(109, 152, 134); // #6D9886
+    doc.rect(0, 0, pageWidth, 50, 'F');
+    
+    // Company Logo/Title
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(28);
+    doc.setFont('helvetica', 'bold');
+    doc.text('City Pet Animal Hospital', pageWidth / 2, 25, { align: 'center' });
+    
+    // Subtitle
+    doc.setFontSize(14);
+    doc.setFont('helvetica', 'normal');
+    doc.text('Donation Receipt', pageWidth / 2, 35, { align: 'center' });
+    
+    // Reset text color
+    doc.setTextColor(0, 0, 0);
+    
+    let yPosition = 70;
+    
+    // 1. DONOR INFORMATION SECTION
+    doc.setFontSize(18);
+    doc.setFont('helvetica', 'bold');
+    doc.text('DONOR INFORMATION', 20, yPosition);
+    
+    yPosition += 20;
+    doc.setFontSize(12);
+    doc.setFont('helvetica', 'normal');
+    
+    // Donor details - exactly as user filled
+    doc.setFont('helvetica', 'bold');
+    doc.text('First Name:', 20, yPosition);
+    doc.setFont('helvetica', 'normal');
+    doc.text(firstName || '', 80, yPosition);
+    
+    yPosition += 12;
+    doc.setFont('helvetica', 'bold');
+    doc.text('Last Name:', 20, yPosition);
+    doc.setFont('helvetica', 'normal');
+    doc.text(lastName || '', 80, yPosition);
+    
+    yPosition += 12;
+    doc.setFont('helvetica', 'bold');
+    doc.text('Email:', 20, yPosition);
+    doc.setFont('helvetica', 'normal');
+    doc.text(email || '', 80, yPosition);
+    
+    if (phone) {
+      yPosition += 12;
+      doc.setFont('helvetica', 'bold');
+      doc.text('Phone:', 20, yPosition);
+      doc.setFont('helvetica', 'normal');
+      doc.text(phone, 80, yPosition);
     }
     
-    doc.text(`Status: ${donationResult.status}`, 10, 60);
-    doc.text(`Submitted: ${new Date(donationResult.submittedAt).toLocaleDateString()}`, 10, 70);
+    // 2. DONATION DETAILS SECTION
+    yPosition += 25;
+    doc.setFontSize(18);
+    doc.setFont('helvetica', 'bold');
+    doc.text('DONATION DETAILS', 20, yPosition);
+    
+    yPosition += 20;
+    doc.setFontSize(12);
+    doc.setFont('helvetica', 'normal');
+    
+    // Donation Type
+    doc.setFont('helvetica', 'bold');
+    doc.text('Donation Type:', 20, yPosition);
+    doc.setFont('helvetica', 'normal');
+    doc.text(donationCategory === 'cash' ? 'Cash Donation' : 'Non-Cash Donation', 80, yPosition);
+    
+    yPosition += 12;
+    
+    if (donationCategory === 'cash') {
+      // Amount
+      doc.setFont('helvetica', 'bold');
+      doc.text('Amount:', 20, yPosition);
+      doc.setFont('helvetica', 'normal');
+      const displayAmount = customAmount ? parseFloat(customAmount) : donationAmount;
+      doc.text(`LKR ${displayAmount.toLocaleString()}`, 80, yPosition);
+      
+      yPosition += 12;
+      
+      // Donation Method (Monthly/One-time)
+      doc.setFont('helvetica', 'bold');
+      doc.text('Donation Method:', 20, yPosition);
+      doc.setFont('helvetica', 'normal');
+      doc.text(donationType === "monthly" ? "Monthly" : "One-time", 80, yPosition);
+    } else {
+      // Non-cash items
+      doc.setFont('helvetica', 'bold');
+      doc.text('Items:', 20, yPosition);
+      doc.setFont('helvetica', 'normal');
+      
+      const items = nonCashItems.filter(item => item.trim());
+      items.forEach((item, index) => {
+        if (yPosition > pageHeight - 50) {
+          doc.addPage();
+          yPosition = 20;
+        }
+        doc.text(`• ${item}`, 80, yPosition);
+        yPosition += 10;
+      });
+      
+      if (nonCashDescription) {
+        yPosition += 5;
+        doc.setFont('helvetica', 'bold');
+        doc.text('Description:', 20, yPosition);
+        doc.setFont('helvetica', 'normal');
+        yPosition += 10;
+        
+        // Split long descriptions
+        const words = nonCashDescription.split(' ');
+        let line = '';
+        words.forEach(word => {
+          const testLine = line + word + ' ';
+          const textWidth = doc.getTextWidth(testLine);
+          if (textWidth > pageWidth - 90) {
+            doc.text(line, 80, yPosition);
+            yPosition += 10;
+            line = word + ' ';
+          } else {
+            line = testLine;
+          }
+        });
+        if (line) {
+          doc.text(line, 80, yPosition);
+          yPosition += 10;
+        }
+      }
+    }
+    
+    // 3. DATE AND TIME SECTION
+    yPosition += 20;
+    doc.setFontSize(18);
+    doc.setFont('helvetica', 'bold');
+    doc.text('DATE & TIME', 20, yPosition);
+    
+    yPosition += 20;
+    doc.setFontSize(12);
+    doc.setFont('helvetica', 'normal');
+    
+    const currentDate = new Date();
+    doc.setFont('helvetica', 'bold');
+    doc.text('Date:', 20, yPosition);
+    doc.setFont('helvetica', 'normal');
+    doc.text(currentDate.toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric'
+    }), 80, yPosition);
+    
+    yPosition += 12;
+    doc.setFont('helvetica', 'bold');
+    doc.text('Time:', 20, yPosition);
+    doc.setFont('helvetica', 'normal');
+    doc.text(currentDate.toLocaleTimeString('en-US', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit'
+    }), 80, yPosition);
+    
+    // 4. PAYMENT SLIP SECTION
+    if (receiptFiles.length > 0) {
+      yPosition += 25;
+      doc.setFontSize(18);
+      doc.setFont('helvetica', 'bold');
+      doc.text('PAYMENT SLIPS', 20, yPosition);
+      
+      yPosition += 20;
+      doc.setFontSize(12);
+      doc.setFont('helvetica', 'normal');
+      
+      // Add each receipt image to the PDF
+      for (let i = 0; i < receiptFiles.length; i++) {
+        const file = receiptFiles[i];
+        
+        // Check if we need a new page
+        if (yPosition > pageHeight - 120) {
+          doc.addPage();
+          yPosition = 20;
+        }
+        
+        doc.setFont('helvetica', 'bold');
+        doc.text(`Payment Slip ${i + 1}:`, 20, yPosition);
+        doc.setFont('helvetica', 'normal');
+        doc.text(file.name, 80, yPosition);
+        
+        try {
+          // Convert file to base64 and add to PDF
+          const reader = new FileReader();
+          await new Promise((resolve, reject) => {
+            reader.onload = (e) => {
+              try {
+                const imgData = e.target.result;
+                yPosition += 15;
+                
+                // Add image to PDF (resize to fit)
+                const imgWidth = 120;
+                const imgHeight = (imgWidth * 0.75);
+                
+                // Try different image formats
+                let imageFormat = 'JPEG';
+                if (file.type.includes('png')) imageFormat = 'PNG';
+                else if (file.type.includes('gif')) imageFormat = 'GIF';
+                
+                doc.addImage(imgData, imageFormat, 20, yPosition, imgWidth, imgHeight);
+                yPosition += imgHeight + 20;
+                
+                resolve();
+              } catch (error) {
+                console.error('Error adding image:', error);
+                reject(error);
+              }
+            };
+            reader.onerror = (error) => {
+              console.error('FileReader error:', error);
+              reject(error);
+            };
+            reader.readAsDataURL(file);
+          });
+        } catch (error) {
+          console.error('Error adding image to PDF:', error);
+          yPosition += 15;
+          doc.setFont('helvetica', 'normal');
+          doc.text('(Image could not be embedded)', 20, yPosition);
+          yPosition += 20;
+        }
+      }
+    }
+    
+    // 5. ORDER STATUS SECTION
+    yPosition += 25;
+    doc.setFontSize(18);
+    doc.setFont('helvetica', 'bold');
+    doc.text('ORDER STATUS', 20, yPosition);
+    
+    yPosition += 20;
+    doc.setFontSize(12);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Status:', 20, yPosition);
+    doc.setFont('helvetica', 'normal');
+    
+    // Always show as Pending for new donations
+    doc.setTextColor(255, 165, 0); // Orange color for pending
+    doc.text('PENDING', 80, yPosition);
+    doc.setTextColor(0, 0, 0);
+    
+    // 6. COMPANY DETAILS SECTION
+    yPosition += 30;
+    doc.setFontSize(18);
+    doc.setFont('helvetica', 'bold');
+    doc.text('CITY PET ANIMAL HOSPITAL', 20, yPosition);
+    
+    yPosition += 20;
+    doc.setFontSize(12);
+    doc.setFont('helvetica', 'normal');
+    
+    doc.text('Address: 123 Pet Care Street, Colombo, Sri Lanka', 20, yPosition);
+    yPosition += 12;
+    doc.text('Phone: (555) 123-4567', 20, yPosition);
+    yPosition += 12;
+    doc.text('Email: info@citypet.com', 20, yPosition);
+    yPosition += 12;
+    doc.text('Website: www.citypet.com', 20, yPosition);
+    
+    // Footer
+    const footerY = pageHeight - 40;
+    doc.setDrawColor(200, 200, 200);
+    doc.line(20, footerY, pageWidth - 20, footerY);
+    
+    doc.setFontSize(10);
+    doc.setFont('helvetica', 'normal');
+    doc.text('Thank you for your generous donation!', 20, footerY + 10);
+    doc.text('Your support helps us provide care for animals in need.', 20, footerY + 20);
+    
+    // Save the PDF
     doc.save(`donation-receipt-${donationResult.donationId}.pdf`);
   };
 
@@ -130,23 +422,26 @@ function DonatePage() {
 
       const result = await response.json();
 
-      if (result.success) {
-        setDonationResult(result.data);
-        setShowConfirmation(true);
-        
-        // Clear form
-        setFirstName("");
-        setLastName("");
-        setEmail("");
-        setPhone("");
-        setCustomAmount("");
-        setDonationAmount(50);
-        setNonCashItems([""]);
-        setNonCashDescription("");
-        setReceiptFiles([]);
-      } else {
-        setError(result.error || 'Failed to submit donation');
-      }
+             if (result.success) {
+         setDonationResult(result.data);
+         setShowConfirmation(true);
+         
+         // Refresh donation status
+         fetchUserDonationStatus();
+         
+         // Clear form
+         setFirstName("");
+         setLastName("");
+         setEmail("");
+         setPhone("");
+         setCustomAmount("");
+         setDonationAmount(0);
+         setNonCashItems([""]);
+         setNonCashDescription("");
+         setReceiptFiles([]);
+       } else {
+         setError(result.error || 'Failed to submit donation');
+       }
     } catch (error) {
       console.error('Donation submission error:', error);
       setError('An error occurred while submitting your donation. Please try again.');
@@ -197,7 +492,6 @@ function DonatePage() {
                       : "bg-[#F6F6F6] text-[#666666] hover:bg-[#E5E5E5]"
                   }`}
                 >
-                  <DollarSign className="inline-block mr-2 h-4 w-4" />
                   Cash Donation
                 </button>
                 <button
@@ -287,11 +581,17 @@ function DonatePage() {
                     <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-[#666666]">LKR</span>
                     <input
                       type="number"
+                      min="0"
+                      step="1"
                       placeholder="Custom amount"
                       value={customAmount}
                       onChange={(e) => {
-                        setCustomAmount(e.target.value)
-                        setDonationAmount(0)
+                        const value = e.target.value;
+                        // Only allow positive numbers
+                        if (value === '' || (parseFloat(value) >= 0 && !isNaN(parseFloat(value)))) {
+                          setCustomAmount(value);
+                          setDonationAmount(0);
+                        }
                       }}
                       className="w-full pl-12 pr-4 py-3 border border-[#E5E5E5] rounded-xl focus:outline-none focus:border-[#6D9886] focus:ring-2 focus:ring-[#6D9886] focus:ring-opacity-20 transition-all font-['Roboto']"
                     />
@@ -364,23 +664,29 @@ function DonatePage() {
                         onChange={handleFileChange}
                         multiple
                       />
-                      {receiptFiles.length > 0 && (
-                        <div className="mt-4 space-y-2">
-                          <h4 className="font-semibold">Added Receipts:</h4>
-                          {receiptFiles.map((file, index) => (
-                            <div key={index} className="flex justify-between items-center">
-                              <span className="text-[#666666]">{file.name}</span>
-                              <button
-                                type="button"
-                                onClick={() => setReceiptFiles(receiptFiles.filter((_, i) => i !== index))}
-                                className="text-red-600 hover:text-red-800"
-                              >
-                                Delete
-                              </button>
-                            </div>
-                          ))}
-                        </div>
-                      )}
+                                             {receiptFiles.length > 0 ? (
+                         <div className="mt-4 space-y-2">
+                           <h4 className="font-semibold">Added Receipts:</h4>
+                           {receiptFiles.map((file, index) => (
+                             <div key={index} className="flex justify-between items-center">
+                               <span className="text-[#666666]">{file.name}</span>
+                               <button
+                                 type="button"
+                                 onClick={() => setReceiptFiles(receiptFiles.filter((_, i) => i !== index))}
+                                 className="text-red-600 hover:text-red-800"
+                               >
+                                 Delete
+                               </button>
+                             </div>
+                           ))}
+                         </div>
+                       ) : (
+                         <div className="mt-4 p-3 bg-yellow-50 border border-yellow-200 rounded-xl">
+                           <p className="text-yellow-800 text-sm font-['Roboto']">
+                             ⚠️ Please upload your payment slip to proceed with the donation.
+                           </p>
+                         </div>
+                       )}
                     </div>
                   </div>
                 </div>
@@ -392,19 +698,23 @@ function DonatePage() {
                     <span className="text-[#666666] font-['Roboto']">
                       {donationType === "monthly" ? "Monthly" : "One-time"} Donation:
                     </span>
-                    <span className="font-bold text-[#1C1C1C] font-['Poppins']">LKR {customAmount || donationAmount}</span>
+                    <span className="font-bold text-[#1C1C1C] font-['Poppins']">
+                      LKR {effectiveAmount > 0 ? effectiveAmount.toLocaleString() : '0'}
+                    </span>
                   </div>
                   <div className="flex justify-between items-center text-lg font-bold text-[#6D9886] pt-2 border-t border-[#E5E5E5]">
                     <span className="font-['Poppins']">Total:</span>
-                    <span className="font-['Poppins']">LKR {customAmount || donationAmount}</span>
+                    <span className="font-['Poppins']">
+                      LKR {effectiveAmount > 0 ? effectiveAmount.toLocaleString() : '0'}
+                    </span>
                   </div>
                 </div>
 
-                <button
-                  type="submit"
-                  disabled={isProcessing || (!customAmount && !donationAmount)}
-                  className="w-full bg-[#FFB344] text-white py-4 rounded-xl font-semibold hover:bg-[#e09d3a] transition-all transform hover:-translate-y-1 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none flex items-center justify-center"
-                >
+                                 <button
+                   type="submit"
+                   disabled={isProcessing || effectiveAmount <= 0 || receiptFiles.length === 0}
+                   className="w-full bg-[#FFB344] text-white py-4 rounded-xl font-semibold hover:bg-[#e09d3a] transition-all transform hover:-translate-y-1 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none flex items-center justify-center"
+                 >
                   {isProcessing ? (
                     <>
                       <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" fill="none" viewBox="0 0 24 24">
@@ -425,10 +735,7 @@ function DonatePage() {
                       Processing Cash Donation...
                     </>
                   ) : (
-                    <>
-                      <DollarSign className="mr-2 h-5 w-5" />
-                      Donate Cash
-                    </>
+                    "Donate Cash"
                   )}
                 </button>
 
@@ -437,9 +744,12 @@ function DonatePage() {
                     <p className="text-green-800 font-['Roboto']">Your payment will be verified by our team.</p>
                     <button
                       onClick={downloadPDF}
-                      className="mt-2 bg-[#6D9886] text-white py-2 px-4 rounded-xl font-semibold hover:bg-[#5a7a6b] transition-all"
+                      className="mt-2 bg-[#6D9886] text-white py-2 px-4 rounded-xl font-semibold hover:bg-[#5a7a6b] transition-all flex items-center"
                     >
-                      Download Receipt as PDF
+                      <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                      </svg>
+                      Download Professional Receipt
                     </button>
                   </div>
                 )}
@@ -648,38 +958,43 @@ function DonatePage() {
                 )}
               </form>
             )}
-          </div>
+                     </div>
 
-          {/* Impact Information */}
-          <div className="space-y-8">
-            {/* Your Impact */}
-            <div className="bg-white p-8 rounded-2xl shadow-lg">
+           {/* Impact Information */}
+           <div className="space-y-8">
+             {/* Your Impact */}
+             <div className="bg-white p-8 rounded-2xl shadow-lg">
               <h3 className="text-2xl font-bold text-[#1C1C1C] mb-6 font-['Poppins']">
                 {donationCategory === "cash" ? "Your Impact" : "Ways to Help with Non-Cash Donations"}
               </h3>
               <div className="space-y-6">
-                {donationCategory === "cash" ? [
-                  {
-                    amount: "LKR 25",
-                    impact: "Provides vaccinations for one pet",
-                    icon: "💉",
-                  },
-                  {
-                    amount: "LKR 50",
-                    impact: "Covers spay/neuter surgery for one pet",
-                    icon: "🏥",
-                  },
-                  {
-                    amount: "LKR 100",
-                    impact: "Feeds 10 pets for one week",
-                    icon: "🍽️",
-                  },
-                  {
-                    amount: "LKR 250",
-                    impact: "Provides emergency medical care",
-                    icon: "🚑",
-                  },
-                ].map((item, index) => (
+                                 {donationCategory === "cash" ? [
+                   {
+                     amount: "LKR 500",
+                     impact: "Provides vaccinations for 20 pets",
+                     icon: "💉",
+                   },
+                   {
+                     amount: "LKR 1000",
+                     impact: "Covers spay/neuter surgery for 5 pets",
+                     icon: "🏥",
+                   },
+                   {
+                     amount: "LKR 2000",
+                     impact: "Feeds 40 pets for one week",
+                     icon: "🍽️",
+                   },
+                   {
+                     amount: "LKR 5000",
+                     impact: "Provides emergency medical care for 10 pets",
+                     icon: "🚑",
+                   },
+                   {
+                     amount: "LKR 10000",
+                     impact: "Supports complete shelter operations for a day",
+                     icon: "🏠",
+                   },
+                 ].map((item, index) => (
                   <div
                     key={index}
                     className="flex items-center space-x-4 p-4 bg-[#F6F6F6] rounded-xl animate-fade-in-up"
@@ -746,9 +1061,104 @@ function DonatePage() {
               )}
             </div>
 
-          </div>
-        </div>
-      </div>
+            {/* Donation Status Section - Only show for authenticated users */}
+            {status === "authenticated" && (
+              <div className="bg-white p-8 rounded-2xl shadow-lg">
+                <h3 className="text-2xl font-bold text-[#1C1C1C] mb-6 font-['Poppins']">
+                  Your Donation Status
+                </h3>
+                
+                {loadingStatus ? (
+                  <div className="flex justify-center py-8">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#6D9886]"></div>
+                  </div>
+                ) : userDonationStatus ? (
+                  <div className="space-y-6">
+                    {/* Summary Cards - Only showing counts */}
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                      <div className="bg-green-50 p-4 rounded-xl border border-green-200">
+                        <div className="text-2xl font-bold text-green-600 font-['Poppins']">
+                          {userDonationStatus.summary.completedCount}
+                        </div>
+                        <div className="text-sm text-green-700 font-['Roboto']">Completed</div>
+                        <div className="text-xs text-green-600">donations</div>
+                      </div>
+                      
+                      <div className="bg-yellow-50 p-4 rounded-xl border border-yellow-200">
+                        <div className="text-2xl font-bold text-yellow-600 font-['Poppins']">
+                          {userDonationStatus.summary.pendingCount}
+                        </div>
+                        <div className="text-sm text-yellow-700 font-['Roboto']">Pending</div>
+                        <div className="text-xs text-yellow-600">donations</div>
+                      </div>
+                      
+                      <div className="bg-red-50 p-4 rounded-xl border border-red-200">
+                        <div className="text-2xl font-bold text-red-600 font-['Poppins']">
+                          {userDonationStatus.summary.rejectedCount}
+                        </div>
+                        <div className="text-sm text-red-700 font-['Roboto']">Rejected</div>
+                        <div className="text-xs text-red-600">donations</div>
+                      </div>
+                      
+                      <div className="bg-blue-50 p-4 rounded-xl border border-blue-200">
+                        <div className="text-2xl font-bold text-blue-600 font-['Poppins']">
+                          {userDonationStatus.summary.totalCount}
+                        </div>
+                        <div className="text-sm text-blue-700 font-['Roboto']">Total</div>
+                        <div className="text-xs text-blue-600">donations</div>
+                      </div>
+                    </div>
+
+                    {/* Recent Donations */}
+                    <div>
+                      <h4 className="text-lg font-bold text-[#1C1C1C] mb-4 font-['Poppins']">Recent Donations</h4>
+                      {userDonationStatus.recentDonations.length > 0 ? (
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                          {userDonationStatus.recentDonations.map((donation, index) => (
+                            <div key={index} className="bg-[#F6F6F6] rounded-xl p-4 hover:shadow-md transition-shadow">
+                              <div className="mb-2">
+                                <div className="font-semibold text-[#1C1C1C] font-['Poppins'] text-sm mb-1">
+                                  {donation.category === 'cash' ? `LKR ${donation.amount?.toLocaleString() || 'N/A'}` : 'Non-Cash Order'}
+                                </div>
+                                <span className={`px-2 py-1 rounded-full text-xs font-semibold ${
+                                  donation.status === 'accepted' ? 'bg-green-100 text-green-800' :
+                                  donation.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
+                                  'bg-red-100 text-red-800'
+                                }`}>
+                                  {donation.status.charAt(0).toUpperCase() + donation.status.slice(1)}
+                                </span>
+                              </div>
+                              <div className="text-xs text-[#666666] font-['Roboto'] mb-2">
+                                {donation.category === 'cash' && donation.donationType && (
+                                  <span className="capitalize">{donation.donationType} • </span>
+                                )}
+                                {new Date(donation.submittedAt).toLocaleDateString()}
+                              </div>
+                              {donation.category === 'non-cash' && donation.items && (
+                                <div className="text-xs text-[#666666] font-['Roboto']">
+                                  {donation.items.map(item => item.name).join(', ')}
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="text-center py-8 text-[#666666] font-['Roboto']">
+                          No donations yet. Make your first donation above!
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="text-center py-8 text-[#666666] font-['Roboto']">
+                    Unable to load donation status.
+                  </div>
+                )}
+              </div>
+            )}
+           </div>
+         </div>
+       </div>
 
       {/* Footer */}
       <footer className="bg-[#1C1C1C] text-white py-12">
