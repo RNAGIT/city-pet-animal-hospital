@@ -131,19 +131,45 @@ function ProfilePage() {
           {/* Donation History */}
           <div className="bg-white rounded-2xl shadow-lg p-6">
             <h2 className="text-xl font-bold text-[#1C1C1C] mb-4 font-['Poppins']">Donation History</h2>
-            {donations.length === 0 ? (
-              <p className="text-[#666666] font-['Roboto']">No donations yet.</p>
-            ) : (
-              <div className="space-y-4">
-                {donations.map((donation) => (
-                  <div key={donation._id} className="flex items-center space-x-3">
-                    <DollarSign className="h-5 w-5 text-[#6D9886]" />
-                    <p className="text-[#333333] font-['Roboto']">
-                      ${donation.amount} on {new Date(donation.date).toLocaleDateString()}
-                    </p>
+            {donations && donations.summary ? (
+              <div className="space-y-6">
+                {/* Summary Cards - Only showing counts */}
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="bg-green-50 p-4 rounded-xl border border-green-200">
+                    <div className="text-2xl font-bold text-green-600 font-['Poppins']">
+                      {donations.summary.completedCount}
+                    </div>
+                    <div className="text-sm text-green-700 font-['Roboto']">Completed</div>
+                    <div className="text-xs text-green-600">donations</div>
                   </div>
-                ))}
+                  
+                  <div className="bg-yellow-50 p-4 rounded-xl border border-yellow-200">
+                    <div className="text-2xl font-bold text-yellow-600 font-['Poppins']">
+                      {donations.summary.pendingCount}
+                    </div>
+                    <div className="text-sm text-yellow-700 font-['Roboto']">Pending</div>
+                    <div className="text-xs text-yellow-600">donations</div>
+                  </div>
+                  
+                  <div className="bg-red-50 p-4 rounded-xl border border-red-200">
+                    <div className="text-2xl font-bold text-red-600 font-['Poppins']">
+                      {donations.summary.rejectedCount}
+                    </div>
+                    <div className="text-sm text-red-700 font-['Roboto']">Rejected</div>
+                    <div className="text-xs text-red-600">donations</div>
+                  </div>
+                  
+                  <div className="bg-blue-50 p-4 rounded-xl border border-blue-200">
+                    <div className="text-2xl font-bold text-blue-600 font-['Poppins']">
+                      {donations.summary.totalCount}
+                    </div>
+                    <div className="text-sm text-blue-700 font-['Roboto']">Total</div>
+                    <div className="text-xs text-blue-600">donations</div>
+                  </div>
+                </div>
               </div>
+            ) : (
+              <p className="text-[#666666] font-['Roboto']">No donations yet.</p>
             )}
           </div>
           {/* Adoption History */}
