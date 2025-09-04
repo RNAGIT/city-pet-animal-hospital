@@ -34,7 +34,7 @@ function DonatePage() {
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [receiptFiles, setReceiptFiles] = useState([]);
+  const [receiptFile, setReceiptFile] = useState(null);
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [nonCashItems, setNonCashItems] = useState([""]);
   const [nonCashDescription, setNonCashDescription] = useState("");
@@ -54,8 +54,10 @@ function DonatePage() {
   };
 
   const handleFileChange = (e) => {
-    const newFiles = Array.from(e.target.files);
-    setReceiptFiles([...receiptFiles, ...newFiles]);
+    const file = e.target.files[0];
+    if (file) {
+      setReceiptFile(file);
+    }
     e.target.value = "";
   };
 
@@ -86,285 +88,268 @@ function DonatePage() {
   const downloadPDF = async () => {
     if (!donationResult) return;
     
-    const doc = new jsPDF();
+    // Create PDF optimized for mobile viewing
+    const doc = new jsPDF('p', 'mm', 'a4');
     const pageWidth = doc.internal.pageSize.getWidth();
     const pageHeight = doc.internal.pageSize.getHeight();
     
-    // Professional Header
+    // Professional Header - Mobile responsive
     doc.setFillColor(109, 152, 134); // #6D9886
-    doc.rect(0, 0, pageWidth, 50, 'F');
+    doc.rect(0, 0, pageWidth, 40, 'F');
     
-    // Company Logo/Title
+    // Company Logo/Title - Responsive font size
     doc.setTextColor(255, 255, 255);
-    doc.setFontSize(28);
+    doc.setFontSize(20);
     doc.setFont('helvetica', 'bold');
-    doc.text('City Pet Animal Hospital', pageWidth / 2, 25, { align: 'center' });
+    doc.text('City Pet Animal Hospital', pageWidth / 2, 20, { align: 'center' });
     
     // Subtitle
-    doc.setFontSize(14);
+    doc.setFontSize(12);
     doc.setFont('helvetica', 'normal');
-    doc.text('Donation Receipt', pageWidth / 2, 35, { align: 'center' });
+    doc.text('Donation Receipt', pageWidth / 2, 30, { align: 'center' });
     
     // Reset text color
     doc.setTextColor(0, 0, 0);
     
-    let yPosition = 70;
+    let yPosition = 50;
     
-    // 1. DONOR INFORMATION SECTION
-    doc.setFontSize(18);
+    // 1. DONOR INFORMATION SECTION - Mobile responsive
+    doc.setFontSize(14);
     doc.setFont('helvetica', 'bold');
-    doc.text('DONOR INFORMATION', 20, yPosition);
+    doc.text('DONOR INFORMATION', 15, yPosition);
     
-    yPosition += 20;
-    doc.setFontSize(12);
+    yPosition += 15;
+    doc.setFontSize(10);
     doc.setFont('helvetica', 'normal');
     
-    // Donor details - exactly as user filled
+    // Donor details - Compact layout
     doc.setFont('helvetica', 'bold');
-    doc.text('First Name:', 20, yPosition);
+    doc.text('Name:', 15, yPosition);
     doc.setFont('helvetica', 'normal');
-    doc.text(firstName || '', 80, yPosition);
+    doc.text(`${firstName || ''} ${lastName || ''}`, 35, yPosition);
     
-    yPosition += 12;
+    yPosition += 8;
     doc.setFont('helvetica', 'bold');
-    doc.text('Last Name:', 20, yPosition);
+    doc.text('Email:', 15, yPosition);
     doc.setFont('helvetica', 'normal');
-    doc.text(lastName || '', 80, yPosition);
-    
-    yPosition += 12;
-    doc.setFont('helvetica', 'bold');
-    doc.text('Email:', 20, yPosition);
-    doc.setFont('helvetica', 'normal');
-    doc.text(email || '', 80, yPosition);
+    doc.text(email || '', 35, yPosition);
     
     if (phone) {
-      yPosition += 12;
+      yPosition += 8;
       doc.setFont('helvetica', 'bold');
-      doc.text('Phone:', 20, yPosition);
+      doc.text('Phone:', 15, yPosition);
       doc.setFont('helvetica', 'normal');
-      doc.text(phone, 80, yPosition);
+      doc.text(phone, 35, yPosition);
     }
     
-    // 2. DONATION DETAILS SECTION
-    yPosition += 25;
-    doc.setFontSize(18);
+    // 2. DONATION DETAILS SECTION - Mobile responsive
+    yPosition += 15;
+    doc.setFontSize(14);
     doc.setFont('helvetica', 'bold');
-    doc.text('DONATION DETAILS', 20, yPosition);
+    doc.text('DONATION DETAILS', 15, yPosition);
     
-    yPosition += 20;
-    doc.setFontSize(12);
+    yPosition += 12;
+    doc.setFontSize(10);
     doc.setFont('helvetica', 'normal');
     
     // Donation Type
     doc.setFont('helvetica', 'bold');
-    doc.text('Donation Type:', 20, yPosition);
+    doc.text('Type:', 15, yPosition);
     doc.setFont('helvetica', 'normal');
-    doc.text(donationCategory === 'cash' ? 'Cash Donation' : 'Non-Cash Donation', 80, yPosition);
+    doc.text(donationCategory === 'cash' ? 'Cash Donation' : 'Non-Cash Donation', 35, yPosition);
     
-    yPosition += 12;
+    yPosition += 8;
     
     if (donationCategory === 'cash') {
       // Amount
       doc.setFont('helvetica', 'bold');
-      doc.text('Amount:', 20, yPosition);
+      doc.text('Amount:', 15, yPosition);
       doc.setFont('helvetica', 'normal');
       const displayAmount = customAmount ? parseFloat(customAmount) : donationAmount;
-      doc.text(`LKR ${displayAmount.toLocaleString()}`, 80, yPosition);
+      doc.text(`LKR ${displayAmount.toLocaleString()}`, 35, yPosition);
       
-      yPosition += 12;
+      yPosition += 8;
       
       // Donation Method (Monthly/One-time)
       doc.setFont('helvetica', 'bold');
-      doc.text('Donation Method:', 20, yPosition);
+      doc.text('Method:', 15, yPosition);
       doc.setFont('helvetica', 'normal');
-      doc.text(donationType === "monthly" ? "Monthly" : "One-time", 80, yPosition);
+      doc.text(donationType === "monthly" ? "Monthly" : "One-time", 35, yPosition);
     } else {
-      // Non-cash items
+      // Non-cash items - Compact list
       doc.setFont('helvetica', 'bold');
-      doc.text('Items:', 20, yPosition);
+      doc.text('Items:', 15, yPosition);
       doc.setFont('helvetica', 'normal');
+      yPosition += 5;
       
       const items = nonCashItems.filter(item => item.trim());
       items.forEach((item, index) => {
-        if (yPosition > pageHeight - 50) {
-          doc.addPage();
-          yPosition = 20;
-        }
-        doc.text(`• ${item}`, 80, yPosition);
-        yPosition += 10;
+        doc.text(`• ${item}`, 20, yPosition);
+        yPosition += 6;
       });
       
       if (nonCashDescription) {
-        yPosition += 5;
+        yPosition += 3;
         doc.setFont('helvetica', 'bold');
-        doc.text('Description:', 20, yPosition);
+        doc.text('Description:', 15, yPosition);
         doc.setFont('helvetica', 'normal');
-        yPosition += 10;
+        yPosition += 5;
         
-        // Split long descriptions
+        // Split long descriptions for mobile
         const words = nonCashDescription.split(' ');
         let line = '';
         words.forEach(word => {
           const testLine = line + word + ' ';
           const textWidth = doc.getTextWidth(testLine);
-          if (textWidth > pageWidth - 90) {
-            doc.text(line, 80, yPosition);
-            yPosition += 10;
+          if (textWidth > pageWidth - 40) {
+            doc.text(line, 20, yPosition);
+            yPosition += 5;
             line = word + ' ';
           } else {
             line = testLine;
           }
         });
         if (line) {
-          doc.text(line, 80, yPosition);
-          yPosition += 10;
+          doc.text(line, 20, yPosition);
+          yPosition += 5;
         }
       }
     }
     
-    // 3. DATE AND TIME SECTION
-    yPosition += 20;
-    doc.setFontSize(18);
+    // 3. DATE AND TIME SECTION - Mobile responsive
+    yPosition += 12;
+    doc.setFontSize(14);
     doc.setFont('helvetica', 'bold');
-    doc.text('DATE & TIME', 20, yPosition);
+    doc.text('DATE & TIME', 15, yPosition);
     
-    yPosition += 20;
-    doc.setFontSize(12);
+    yPosition += 10;
+    doc.setFontSize(10);
     doc.setFont('helvetica', 'normal');
     
     const currentDate = new Date();
     doc.setFont('helvetica', 'bold');
-    doc.text('Date:', 20, yPosition);
+    doc.text('Date:', 15, yPosition);
     doc.setFont('helvetica', 'normal');
     doc.text(currentDate.toLocaleDateString('en-US', {
       year: 'numeric',
       month: 'long',
       day: 'numeric'
-    }), 80, yPosition);
+    }), 35, yPosition);
     
-    yPosition += 12;
+    yPosition += 6;
     doc.setFont('helvetica', 'bold');
-    doc.text('Time:', 20, yPosition);
+    doc.text('Time:', 15, yPosition);
     doc.setFont('helvetica', 'normal');
     doc.text(currentDate.toLocaleTimeString('en-US', {
       hour: '2-digit',
       minute: '2-digit',
       second: '2-digit'
-    }), 80, yPosition);
+    }), 35, yPosition);
     
-    // 4. PAYMENT SLIP SECTION
-    if (receiptFiles.length > 0) {
-      yPosition += 25;
-      doc.setFontSize(18);
+    // 4. PAYMENT SLIP SECTION - Single receipt only
+    if (receiptFile) {
+      yPosition += 15;
+      doc.setFontSize(14);
       doc.setFont('helvetica', 'bold');
-      doc.text('PAYMENT SLIPS', 20, yPosition);
+      doc.text('PAYMENT SLIP', 15, yPosition);
       
-      yPosition += 20;
-      doc.setFontSize(12);
+      yPosition += 10;
+      doc.setFontSize(10);
       doc.setFont('helvetica', 'normal');
       
-      // Add each receipt image to the PDF
-      for (let i = 0; i < receiptFiles.length; i++) {
-        const file = receiptFiles[i];
-        
-        // Check if we need a new page
-        if (yPosition > pageHeight - 120) {
-          doc.addPage();
-          yPosition = 20;
-        }
-        
-        doc.setFont('helvetica', 'bold');
-        doc.text(`Payment Slip ${i + 1}:`, 20, yPosition);
+      doc.setFont('helvetica', 'bold');
+      doc.text('File:', 15, yPosition);
+      doc.setFont('helvetica', 'normal');
+      doc.text(receiptFile.name, 35, yPosition);
+      
+      try {
+        // Convert file to base64 and add to PDF
+        const reader = new FileReader();
+        await new Promise((resolve, reject) => {
+          reader.onload = (e) => {
+            try {
+              const imgData = e.target.result;
+              yPosition += 10;
+              
+              // Add image to PDF (mobile responsive size)
+              const maxWidth = Math.min(pageWidth - 30, 120);
+              const maxHeight = Math.min(80, pageHeight - yPosition - 20);
+              
+              // Try different image formats
+              let imageFormat = 'JPEG';
+              if (receiptFile.type.includes('png')) imageFormat = 'PNG';
+              else if (receiptFile.type.includes('gif')) imageFormat = 'GIF';
+              
+              doc.addImage(imgData, imageFormat, 15, yPosition, maxWidth, maxHeight);
+              yPosition += maxHeight + 10;
+              
+              resolve();
+            } catch (error) {
+              console.error('Error adding image:', error);
+              // Add placeholder text if image fails
+              doc.setFontSize(10);
+              doc.setFont('helvetica', 'normal');
+              doc.text('Payment slip uploaded', 15, yPosition + 15);
+              doc.text(`File: ${receiptFile.name}`, 15, yPosition + 25);
+              resolve();
+            }
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(receiptFile);
+        });
+      } catch (error) {
+        console.error('Error processing payment slip:', error);
+        doc.setFontSize(10);
         doc.setFont('helvetica', 'normal');
-        doc.text(file.name, 80, yPosition);
-        
-        try {
-          // Convert file to base64 and add to PDF
-          const reader = new FileReader();
-          await new Promise((resolve, reject) => {
-            reader.onload = (e) => {
-              try {
-                const imgData = e.target.result;
-                yPosition += 15;
-                
-                // Add image to PDF (resize to fit)
-                const imgWidth = 120;
-                const imgHeight = (imgWidth * 0.75);
-                
-                // Try different image formats
-                let imageFormat = 'JPEG';
-                if (file.type.includes('png')) imageFormat = 'PNG';
-                else if (file.type.includes('gif')) imageFormat = 'GIF';
-                
-                doc.addImage(imgData, imageFormat, 20, yPosition, imgWidth, imgHeight);
-                yPosition += imgHeight + 20;
-                
-                resolve();
-              } catch (error) {
-                console.error('Error adding image:', error);
-                reject(error);
-              }
-            };
-            reader.onerror = (error) => {
-              console.error('FileReader error:', error);
-              reject(error);
-            };
-            reader.readAsDataURL(file);
-          });
-        } catch (error) {
-          console.error('Error adding image to PDF:', error);
-          yPosition += 15;
-          doc.setFont('helvetica', 'normal');
-          doc.text('(Image could not be embedded)', 20, yPosition);
-          yPosition += 20;
-        }
+        doc.text('Payment slip uploaded', 15, yPosition + 15);
+        doc.text(`File: ${receiptFile.name}`, 15, yPosition + 25);
       }
     }
     
-    // 5. ORDER STATUS SECTION
-    yPosition += 25;
-    doc.setFontSize(18);
+    // 5. ORDER STATUS SECTION - Mobile responsive
+    yPosition += 15;
+    doc.setFontSize(14);
     doc.setFont('helvetica', 'bold');
-    doc.text('ORDER STATUS', 20, yPosition);
+    doc.text('ORDER STATUS', 15, yPosition);
     
-    yPosition += 20;
-    doc.setFontSize(12);
+    yPosition += 10;
+    doc.setFontSize(10);
     doc.setFont('helvetica', 'bold');
-    doc.text('Status:', 20, yPosition);
+    doc.text('Status:', 15, yPosition);
     doc.setFont('helvetica', 'normal');
     
     // Always show as Pending for new donations
     doc.setTextColor(255, 165, 0); // Orange color for pending
-    doc.text('PENDING', 80, yPosition);
+    doc.text('PENDING', 35, yPosition);
     doc.setTextColor(0, 0, 0);
     
-    // 6. COMPANY DETAILS SECTION
-    yPosition += 30;
-    doc.setFontSize(18);
-    doc.setFont('helvetica', 'bold');
-    doc.text('CITY PET ANIMAL HOSPITAL', 20, yPosition);
-    
+    // 6. COMPANY DETAILS SECTION - Mobile responsive
     yPosition += 20;
-    doc.setFontSize(12);
+    doc.setFontSize(14);
+    doc.setFont('helvetica', 'bold');
+    doc.text('CITY PET ANIMAL HOSPITAL', 15, yPosition);
+    
+    yPosition += 10;
+    doc.setFontSize(9);
     doc.setFont('helvetica', 'normal');
     
-    doc.text('Address: 123 Pet Care Street, Colombo, Sri Lanka', 20, yPosition);
-    yPosition += 12;
-    doc.text('Phone: (555) 123-4567', 20, yPosition);
-    yPosition += 12;
-    doc.text('Email: info@citypet.com', 20, yPosition);
-    yPosition += 12;
-    doc.text('Website: www.citypet.com', 20, yPosition);
+    doc.text('Address: No. 133/2E, High level Road, Kottawa, Sri Lanka', 15, yPosition);
+    yPosition += 6;
+    doc.text('Phone: 0777901213', 15, yPosition);
+    yPosition += 6;
+    doc.text('Email: info@citypet.com', 15, yPosition);
+    yPosition += 6;
+    doc.text('Website: www.citypet.com', 15, yPosition);
     
-    // Footer
-    const footerY = pageHeight - 40;
+    // Footer - Mobile responsive
+    const footerY = pageHeight - 25;
     doc.setDrawColor(200, 200, 200);
-    doc.line(20, footerY, pageWidth - 20, footerY);
+    doc.line(15, footerY, pageWidth - 15, footerY);
     
-    doc.setFontSize(10);
+    doc.setFontSize(8);
     doc.setFont('helvetica', 'normal');
-    doc.text('Thank you for your generous donation!', 20, footerY + 10);
-    doc.text('Your support helps us provide care for animals in need.', 20, footerY + 20);
+    doc.text('Thank you for your generous donation!', 15, footerY + 5);
+    doc.text('Your support helps us provide care for animals in need.', 15, footerY + 12);
     
     // Save the PDF
     doc.save(`donation-receipt-${donationResult.donationId}.pdf`);
@@ -409,10 +394,10 @@ function DonatePage() {
         formData.append('deliveryMethod', deliveryMethod);
       }
 
-      // Add files
-      receiptFiles.forEach((file) => {
-        formData.append('files', file);
-      });
+      // Add single file
+      if (receiptFile) {
+        formData.append('files', receiptFile);
+      }
 
       // Submit to API
       const response = await fetch('/api/donations', {
@@ -438,7 +423,7 @@ function DonatePage() {
          setDonationAmount(0);
          setNonCashItems([""]);
          setNonCashDescription("");
-         setReceiptFiles([]);
+         setReceiptFile(null);
        } else {
          setError(result.error || 'Failed to submit donation');
        }
@@ -455,17 +440,18 @@ function DonatePage() {
 
       {/* Hero Section */}
       <section className="relative py-20 bg-gradient-to-r from-[#FFB344] to-[#e09d3a] text-white">
-        <div className="absolute inset-0 opacity-20">
+        <div className="absolute inset-0 opacity-30">
           <Image
-            src="/placeholder.svg?height=400&width=1200"
+            src="/donate.jpg"
             alt="Pets being helped by donations"
             fill
             className="object-cover"
           />
         </div>
+        <div className="absolute inset-0 bg-gradient-to-r from-[#FFB344]/80 to-[#e09d3a]/80"></div>
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h1 className="text-5xl md:text-6xl font-bold mb-6 font-['Poppins']">Make a Difference</h1>
-          <p className="text-xl md:text-2xl max-w-3xl mx-auto font-['Roboto']">
+          <h1 className="text-5xl md:text-6xl font-bold mb-6 font-['Poppins'] drop-shadow-lg">Make a Difference</h1>
+          <p className="text-xl md:text-2xl max-w-3xl mx-auto font-['Roboto'] drop-shadow-md">
             Your donation helps us provide medical care, shelter, and love to pets in need
           </p>
         </div>
@@ -653,40 +639,37 @@ function DonatePage() {
                       <button
                         type="button"
                         onClick={handleAddReceipt}
-                        className="bg-[#F6F6F6] text-[#666666] py-3 px-4 rounded-xl hover:bg-[#E5E5E5] transition-all"
+                        className="bg-green-600 text-white py-3 px-4 rounded-xl hover:bg-green-700 transition-all font-semibold"
                       >
-                        {receiptFiles.length > 0 ? "Add Another Receipt" : "Upload Slip"}
+                        {receiptFile ? "Change Receipt" : "Upload Slip"}
                       </button>
                       <input
                         type="file"
                         ref={fileInputRef}
                         style={{ display: "none" }}
                         onChange={handleFileChange}
-                        multiple
+                        accept="image/*,.pdf"
                       />
-                                             {receiptFiles.length > 0 ? (
-                         <div className="mt-4 space-y-2">
-                           <h4 className="font-semibold">Added Receipts:</h4>
-                           {receiptFiles.map((file, index) => (
-                             <div key={index} className="flex justify-between items-center">
-                               <span className="text-[#666666]">{file.name}</span>
-                               <button
-                                 type="button"
-                                 onClick={() => setReceiptFiles(receiptFiles.filter((_, i) => i !== index))}
-                                 className="text-red-600 hover:text-red-800"
-                               >
-                                 Delete
-                               </button>
-                             </div>
-                           ))}
-                         </div>
-                       ) : (
-                         <div className="mt-4 p-3 bg-yellow-50 border border-yellow-200 rounded-xl">
-                           <p className="text-yellow-800 text-sm font-['Roboto']">
-                             ⚠️ Please upload your payment slip to proceed with the donation.
-                           </p>
-                         </div>
-                       )}
+                      {receiptFile ? (
+                        <div className="mt-4 p-3 bg-green-50 border border-green-200 rounded-xl">
+                          <div className="flex justify-between items-center">
+                            <span className="text-green-800 font-['Roboto']">{receiptFile.name}</span>
+                            <button
+                              type="button"
+                              onClick={() => setReceiptFile(null)}
+                              className="text-red-600 hover:text-red-800 text-sm font-medium"
+                            >
+                              Remove
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="mt-4 p-3 bg-yellow-50 border border-yellow-200 rounded-xl">
+                          <p className="text-yellow-800 text-sm font-['Roboto']">
+                            ⚠️ Please upload your payment slip to proceed with the donation.
+                          </p>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -712,7 +695,7 @@ function DonatePage() {
 
                                  <button
                    type="submit"
-                   disabled={isProcessing || effectiveAmount <= 0 || receiptFiles.length === 0}
+                   disabled={isProcessing || effectiveAmount <= 0 || !receiptFile}
                    className="w-full bg-[#FFB344] text-white py-4 rounded-xl font-semibold hover:bg-[#e09d3a] transition-all transform hover:-translate-y-1 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none flex items-center justify-center"
                  >
                   {isProcessing ? (
