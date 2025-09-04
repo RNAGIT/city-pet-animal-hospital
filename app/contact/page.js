@@ -125,9 +125,10 @@ function ContactPage() {
 
       {/* Hero Section */}
       <section className="relative py-20 bg-gradient-to-r from-[#6D9886] to-[#5a8070] text-white">
-        <div className="absolute inset-0 opacity-20">
-          <Image src="/placeholder.svg?height=400&width=1200" alt="PetCare Hub Contact" fill className="object-cover" />
+        <div className="absolute inset-0 opacity-30">
+          <Image src="/veterinary.jpg" alt="City Pet Animal Hospital - Veterinary Care" fill className="object-cover" />
         </div>
+        <div className="absolute inset-0 bg-gradient-to-r from-[#6D9886]/80 to-[#5a8070]/80"></div>
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <h1 className="text-5xl md:text-6xl font-bold mb-6 font-['Poppins']">Contact Us</h1>
           <p className="text-xl md:text-2xl max-w-3xl mx-auto font-['Roboto']">
@@ -243,18 +244,26 @@ function ContactPage() {
             <div className="bg-[#F9F7F4] p-6 rounded-2xl">
               <h3 className="text-xl font-bold text-[#1C1C1C] mb-4 font-['Poppins']">Quick Actions</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <button className="bg-red-500 text-white p-4 rounded-xl font-semibold hover:bg-red-600 transition-all transform hover:-translate-y-1 flex items-center justify-center">
+                <a 
+                  href="tel:0718314202" 
+                  className="bg-red-500 text-white p-4 rounded-xl font-semibold hover:bg-red-600 transition-all transform hover:-translate-y-1 flex items-center justify-center"
+                >
                   <Phone className="mr-2 h-5 w-5" />
                   Emergency Call
-                </button>
+                </a>
                 <button className="bg-[#6D9886] text-white p-4 rounded-xl font-semibold hover:bg-[#5a8070] transition-all transform hover:-translate-y-1 flex items-center justify-center">
                   <Calendar className="mr-2 h-5 w-5" />
                   Book Appointment
                 </button>
-                <button className="bg-[#FFB344] text-white p-4 rounded-xl font-semibold hover:bg-[#e09d3a] transition-all transform hover:-translate-y-1 flex items-center justify-center">
+                <a 
+                  href="https://wa.me/94717901213?text=Hello%20City%20Pet%20Animal%20Hospital%2C%20I%20need%20assistance%20with%20my%20pet." 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  className="bg-[#FFB344] text-white p-4 rounded-xl font-semibold hover:bg-[#e09d3a] transition-all transform hover:-translate-y-1 flex items-center justify-center"
+                >
                   <MessageCircle className="mr-2 h-5 w-5" />
-                  Live Chat
-                </button>
+                  WhatsApp Chat
+                </a>
                 <Link
                   href="/pets"
                   className="bg-[#8B5CF6] text-white p-4 rounded-xl font-semibold hover:bg-[#7C3AED] transition-all transform hover:-translate-y-1 flex items-center justify-center"
@@ -375,35 +384,7 @@ function ContactPage() {
                   </div>
                 </div>
 
-                <div>
-                  <label className="block text-sm font-semibold text-[#1C1C1C] mb-2 font-['Poppins']">
-                    Preferred Contact Method
-                  </label>
-                  <div className="flex space-x-6">
-                    <label className="flex items-center">
-                      <input
-                        type="radio"
-                        name="contactMethod"
-                        value="email"
-                        checked={formData.contactMethod === "email"}
-                        onChange={handleInputChange}
-                        className="mr-2 text-[#6D9886] focus:ring-[#6D9886]"
-                      />
-                      <span className="text-[#333333] font-['Roboto']">Email</span>
-                    </label>
-                    <label className="flex items-center">
-                      <input
-                        type="radio"
-                        name="contactMethod"
-                        value="phone"
-                        checked={formData.contactMethod === "phone"}
-                        onChange={handleInputChange}
-                        className="mr-2 text-[#6D9886] focus:ring-[#6D9886]"
-                      />
-                      <span className="text-[#333333] font-['Roboto']">Phone</span>
-                    </label>
-                  </div>
-                </div>
+                
 
                 <button
                   type="submit"
@@ -461,7 +442,7 @@ function ContactPage() {
                 <MapPin className="h-12 w-12 text-[#6D9886] mx-auto mb-4" />
                 <p className="text-[#666666] font-['Roboto']">Interactive Map</p>
                 <p className="text-sm text-[#999999] font-['Roboto']">
-                  123 Pet Care Street, Compassion City, State 12345
+                No. 133/2E, High level Road,
                 </p>
               </div>
             </div>
