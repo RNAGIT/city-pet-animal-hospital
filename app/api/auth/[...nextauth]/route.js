@@ -2,6 +2,7 @@ import NextAuth from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { MongoDBAdapter } from "@next-auth/mongodb-adapter";
 import { connectToDatabase } from "@/lib/mongodb";
+import { ObjectId } from "mongodb";
 import bcrypt from "bcryptjs";
 
 export const authOptions = {
@@ -51,10 +52,24 @@ export const authOptions = {
     }),
   ],
   callbacks: {
-    async jwt({ token, user }) {
+    async jwt({ token, user, trigger }) {
       if (user) {
         token.role = user.role;
         token.id = user.id;
+        
+        // Update lastLogin when user signs in
+        if (trigger === "signIn") {
+          try {
+            const { db } = await connectToDatabase();
+            const result = await db.collection("users").updateOne(
+              { _id: new ObjectId(user.id) },
+              { $set: { lastLogin: new Date() } }
+            );
+            console.log(`Updated lastLogin for user ${user.email}:`, result);
+          } catch (error) {
+            console.error("Error updating lastLogin:", error);
+          }
+        }
       }
       return token;
     },
@@ -62,6 +77,19 @@ export const authOptions = {
       if (token) {
         session.user.id = token.id;
         session.user.role = token.role;
+        
+        // Also update lastLogin on session refresh (every time user accesses the app)
+        if (token.id) {
+          try {
+            const { db } = await connectToDatabase();
+            await db.collection("users").updateOne(
+              { _id: new ObjectId(token.id) },
+              { $set: { lastLogin: new Date() } }
+            );
+          } catch (error) {
+            console.error("Error updating lastLogin on session refresh:", error);
+          }
+        }
       }
       return session;
     },
