@@ -1,0 +1,411 @@
+/* Admin Responsive Styles - Enhanced Mobile Experience */
+
+/* Custom scrollbar for better mobile experience */
+.admin-container::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.admin-container::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 3px;
+}
+
+.admin-container::-webkit-scrollbar-thumb {
+  background: #6D9886;
+  border-radius: 3px;
+}
+
+.admin-container::-webkit-scrollbar-thumb:hover {
+  background: #5a8070;
+}
+
+/* Enhanced mobile table scrolling */
+.admin-table-responsive {
+  scrollbar-width: thin;
+  scrollbar-color: #6D9886 #f1f1f1;
+}
+
+/* Smooth transitions for all interactive elements */
+.admin-tab,
+.admin-button,
+.admin-bulk-button {
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  transform: translateZ(0);
+}
+
+/* Enhanced touch targets */
+@media (max-width: 768px) {
+  .admin-tab,
+  .admin-button,
+  .admin-bulk-button,
+  button[type="submit"],
+  button[type="button"] {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+/* Improved focus states for accessibility */
+.admin-search-input:focus,
+select:focus,
+input:focus {
+  ring-width: 2px;
+  ring-color: rgba(109, 152, 134, 0.3);
+  border-color: #6D9886;
+  outline: none;
+}
+
+/* Enhanced modal animations */
+@keyframes modalSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-20px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.modal-content {
+  animation: modalSlideIn 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Mobile-first card hover effects */
+@media (hover: hover) {
+  .admin-tab:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  }
+  
+  .admin-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15);
+  }
+}
+
+/* Enhanced mobile navigation */
+@media (max-width: 1024px) {
+  .sidebar-item {
+    padding: 12px 16px;
+    margin: 4px 8px;
+  }
+  
+  .sidebar-item:active {
+    transform: scale(0.98);
+  }
+}
+
+/* Improved mobile typography */
+@media (max-width: 640px) {
+  h1, .text-xl {
+    font-size: 1.25rem;
+    line-height: 1.75rem;
+  }
+  
+  .text-lg {
+    font-size: 1.125rem;
+    line-height: 1.75rem;
+  }
+  
+  .text-base {
+    font-size: 1rem;
+    line-height: 1.5rem;
+  }
+}
+
+/* Enhanced loading states */
+.loading-shimmer {
+  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+  background-size: 200% 100%;
+  animation: loading 1.5s infinite;
+}
+
+@keyframes loading {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+/* Improved mobile card layout */
+.mobile-card {
+  transition: all 0.2s ease-in-out;
+  transform: translateZ(0);
+}
+
+.mobile-card:active {
+  transform: scale(0.98);
+}
+
+/* Enhanced mobile form elements */
+@media (max-width: 768px) {
+  input[type="text"],
+  input[type="email"],
+  input[type="password"],
+  select,
+  textarea {
+    font-size: 16px; /* Prevents zoom on iOS */
+    padding: 12px 16px;
+    border-radius: 8px;
+  }
+}
+
+/* Better mobile button spacing */
+.mobile-button-group {
+  gap: 12px;
+}
+
+.mobile-button-group button {
+  flex: 1;
+  min-height: 48px;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+/* Enhanced mobile search */
+.mobile-search {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: white;
+  padding: 16px;
+  border-bottom: 1px solid #e5e5e5;
+}
+
+/* Improved mobile table alternatives */
+.mobile-table-card {
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  transition: box-shadow 0.2s ease-in-out;
+}
+
+.mobile-table-card:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+/* Better mobile modal positioning */
+@media (max-width: 768px) {
+  .mobile-modal {
+    margin: 16px;
+    max-height: calc(100vh - 32px);
+    width: calc(100vw - 32px);
+  }
+}
+
+/* Enhanced touch feedback */
+.touch-feedback {
+  position: relative;
+  overflow: hidden;
+}
+
+.touch-feedback::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.3);
+  transform: translate(-50%, -50%);
+  transition: width 0.3s, height 0.3s;
+}
+
+.touch-feedback:active::after {
+  width: 200px;
+  height: 200px;
+}
+
+/* Improved mobile navigation indicators */
+.mobile-nav-indicator {
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: #6D9886;
+  border-radius: 1px;
+  transition: all 0.3s ease-in-out;
+}
+
+/* Better mobile spacing utilities */
+.mobile-spacing-sm {
+  padding: 12px;
+}
+
+.mobile-spacing-md {
+  padding: 16px;
+}
+
+.mobile-spacing-lg {
+  padding: 24px;
+}
+
+/* Enhanced mobile grid layouts */
+@media (max-width: 640px) {
+  .mobile-grid-1 {
+    grid-template-columns: 1fr;
+  }
+  
+  .mobile-grid-2 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* Improved mobile text truncation */
+.mobile-truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 150px;
+}
+
+@media (min-width: 640px) {
+  .mobile-truncate {
+    max-width: none;
+  }
+}
+
+/* Enhanced mobile status badges */
+.mobile-badge {
+  font-size: 0.75rem;
+  padding: 4px 8px;
+  border-radius: 9999px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 60px;
+}
+
+/* Better mobile action buttons */
+.mobile-action-button {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease-in-out;
+}
+
+.mobile-action-button:active {
+  transform: scale(0.95);
+}
+
+/* Enhanced mobile loading spinner */
+.mobile-spinner {
+  width: 20px;
+  height: 20px;
+  border: 2px solid #f3f3f3;
+  border-top: 2px solid #6D9886;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* Improved mobile safe areas */
+@supports (padding: max(0px)) {
+  .mobile-safe-area-top {
+    padding-top: max(16px, env(safe-area-inset-top));
+  }
+  
+  .mobile-safe-area-bottom {
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+}
+
+/* Enhanced mobile performance optimizations */
+.mobile-optimized {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  backface-visibility: hidden;
+  transform: translateZ(0);
+}
+
+/* Hide scrollbars while keeping scroll functionality */
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+/* Enhanced mobile card animations */
+@keyframes slideInUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.mobile-table-card {
+  animation: slideInUp 0.3s ease-out;
+}
+
+.mobile-table-card:nth-child(even) {
+  animation-delay: 0.1s;
+}
+
+.mobile-table-card:nth-child(odd) {
+  animation-delay: 0.05s;
+}
+
+/* Enhanced mobile responsive utilities */
+@media (max-width: 640px) {
+  .mobile-container {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+  
+  .mobile-text-responsive {
+    font-size: clamp(0.875rem, 2.5vw, 1rem);
+  }
+  
+  .mobile-heading-responsive {
+    font-size: clamp(1.25rem, 5vw, 1.5rem);
+  }
+}
+
+/* Better mobile interaction feedback */
+@media (hover: none) and (pointer: coarse) {
+  .touch-target {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  
+  .mobile-button {
+    padding: 0.75rem 1rem;
+    font-size: 1rem;
+  }
+  
+  .mobile-input {
+    padding: 0.875rem 1rem;
+    font-size: 1rem;
+  }
+}
+
+/* Improved mobile focus states */
+@media (max-width: 768px) {
+  button:focus,
+  input:focus,
+  select:focus {
+    outline: 2px solid #6D9886;
+    outline-offset: 2px;
+  }
+}

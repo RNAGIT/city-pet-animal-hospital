@@ -1,0 +1,334 @@
+/* Enhanced Responsive Styles for User Management Page */
+
+/* Base responsive utilities */
+.mobile-optimized {
+  min-height: 100vh;
+  min-height: 100dvh; /* Dynamic viewport height for better mobile support */
+}
+
+.mobile-safe-area-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0);
+}
+
+/* Scrollbar improvements */
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+/* Enhanced mobile table cards */
+.mobile-table-card {
+  @apply transition-all duration-300;
+}
+
+.mobile-table-card:hover {
+  transform: translateY(-2px);
+}
+
+/* Mobile badge improvements */
+.mobile-badge {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 1.75rem;
+}
+
+@media (min-width: 640px) {
+  .mobile-badge {
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    min-height: 2rem;
+  }
+}
+
+/* Admin button improvements */
+.admin-button {
+  @apply min-h-[48px] touch-manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (min-width: 640px) {
+  .admin-button {
+    @apply min-h-[56px];
+  }
+}
+
+/* Admin tab improvements */
+.admin-tab {
+  @apply touch-manipulation;
+  -webkit-tap-highlight-color: transparent;
+  flex-shrink: 0;
+}
+
+/* Bulk action buttons */
+.admin-bulk-button {
+  @apply touch-manipulation;
+  -webkit-tap-highlight-color: transparent;
+  min-height: 48px;
+}
+
+/* Modal improvements */
+.mobile-modal {
+  @apply max-h-[90vh];
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Action button improvements */
+.mobile-action-button {
+  @apply touch-manipulation flex-shrink-0;
+  -webkit-tap-highlight-color: transparent;
+  min-height: 40px;
+  min-width: 40px;
+}
+
+@media (min-width: 640px) {
+  .mobile-action-button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+/* Container improvements */
+.admin-container {
+  @apply w-full max-w-full;
+}
+
+/* Text truncation improvements */
+.admin-truncate {
+  @apply truncate;
+  min-width: 0;
+}
+
+/* Enhanced responsive spacing */
+@media (max-width: 639px) {
+  .compact-spacing {
+    @apply space-y-2;
+  }
+  
+  .compact-spacing > * + * {
+    @apply mt-2;
+  }
+}
+
+@media (min-width: 640px) {
+  .compact-spacing {
+    @apply space-y-3;
+  }
+  
+  .compact-spacing > * + * {
+    @apply mt-3;
+  }
+}
+
+/* Enhanced grid layouts for larger screens */
+@media (min-width: 1024px) {
+  .desktop-grid {
+    display: grid;
+    grid-template-columns: minmax(256px, 288px) 1fr;
+    gap: 0;
+  }
+}
+
+@media (min-width: 1280px) {
+  .desktop-grid {
+    grid-template-columns: minmax(288px, 320px) 1fr;
+  }
+}
+
+/* Form improvements */
+.responsive-form-input {
+  @apply w-full px-3 py-2.5 border border-gray-300 rounded-lg;
+  @apply focus:outline-none focus:ring-2 focus:ring-green-300 focus:border-transparent;
+  @apply text-sm transition-all touch-manipulation;
+}
+
+@media (min-width: 640px) {
+  .responsive-form-input {
+    @apply px-4 py-3 text-base;
+  }
+}
+
+/* Table responsive improvements */
+@media (max-width: 1023px) {
+  .desktop-table {
+    display: none !important;
+  }
+}
+
+@media (min-width: 1024px) {
+  .mobile-cards {
+    display: none !important;
+  }
+}
+
+/* Enhanced hover states for touch devices */
+@media (hover: hover) {
+  .hover-enabled:hover {
+    @apply transform scale-105;
+  }
+}
+
+/* Focus improvements for accessibility */
+.focus-enhanced:focus {
+  @apply outline-none ring-2 ring-green-300 ring-offset-2;
+}
+
+/* Loading state improvements */
+.loading-skeleton {
+  @apply animate-pulse bg-gray-200 rounded;
+}
+
+/* Enhanced backdrop blur for modals */
+.modal-backdrop {
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+/* Improved spacing for different screen sizes */
+.responsive-padding {
+  @apply p-3;
+}
+
+@media (min-width: 640px) {
+  .responsive-padding {
+    @apply p-4;
+  }
+}
+
+@media (min-width: 768px) {
+  .responsive-padding {
+    @apply p-6;
+  }
+}
+
+/* Enhanced gap spacing */
+.responsive-gap {
+  @apply gap-2;
+}
+
+@media (min-width: 640px) {
+  .responsive-gap {
+    @apply gap-3;
+  }
+}
+
+@media (min-width: 768px) {
+  .responsive-gap {
+    @apply gap-4;
+  }
+}
+
+/* Typography improvements */
+.responsive-text-sm {
+  @apply text-xs;
+}
+
+@media (min-width: 640px) {
+  .responsive-text-sm {
+    @apply text-sm;
+  }
+}
+
+.responsive-text-base {
+  @apply text-sm;
+}
+
+@media (min-width: 640px) {
+  .responsive-text-base {
+    @apply text-base;
+  }
+}
+
+.responsive-text-lg {
+  @apply text-base;
+}
+
+@media (min-width: 640px) {
+  .responsive-text-lg {
+    @apply text-lg;
+  }
+}
+
+@media (min-width: 768px) {
+  .responsive-text-lg {
+    @apply text-xl;
+  }
+}
+
+/* Icon size improvements */
+.responsive-icon-sm {
+  @apply h-4 w-4;
+}
+
+@media (min-width: 640px) {
+  .responsive-icon-sm {
+    @apply h-5 w-5;
+  }
+}
+
+.responsive-icon-base {
+  @apply h-5 w-5;
+}
+
+@media (min-width: 640px) {
+  .responsive-icon-base {
+    @apply h-6 w-6;
+  }
+}
+
+/* Enhanced animation performance */
+* {
+  -webkit-transform: translateZ(0);
+  -moz-transform: translateZ(0);
+  -ms-transform: translateZ(0);
+  -o-transform: translateZ(0);
+  transform: translateZ(0);
+}
+
+/* Improved transition smoothness */
+.smooth-transition {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Enhanced card shadow on different devices */
+.enhanced-shadow {
+  @apply shadow-sm;
+}
+
+.enhanced-shadow:hover {
+  @apply shadow-lg;
+}
+
+@media (min-width: 768px) {
+  .enhanced-shadow {
+    @apply shadow-md;
+  }
+  
+  .enhanced-shadow:hover {
+    @apply shadow-xl;
+  }
+}
+
+/* Better button spacing */
+.button-spacing {
+  @apply space-x-1.5;
+}
+
+@media (min-width: 640px) {
+  .button-spacing {
+    @apply space-x-2;
+  }
+}
+
+@media (min-width: 768px) {
+  .button-spacing {
+    @apply space-x-3;
+  }
+}

@@ -9,6 +9,8 @@ import Link from "next/link";
 import Image from "next/image";
 import AdminProtected from "@/components/AdminProtected";
 import Head from "next/head";
+import "@/styles/admin-responsive.css";
+import "@/styles/user-management-responsive.css";
 
 export default function UserManagementPage() {
   return (
@@ -349,74 +351,97 @@ function UserManagement() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#FAFAFA] flex items-center justify-center">
-        <div className="animate-pulse">
-          <div className="h-8 bg-gray-300 rounded w-1/4 mb-4"></div>
-          <div className="h-64 bg-gray-300 rounded"></div>
+      <div className="min-h-screen bg-[#FAFAFA] flex items-center justify-center p-4">
+        <div className="w-full max-w-md">
+          <div className="animate-pulse space-y-4">
+            <div className="h-4 bg-gray-300 rounded w-3/4 mx-auto"></div>
+            <div className="space-y-3">
+              <div className="h-3 bg-gray-300 rounded"></div>
+              <div className="h-3 bg-gray-300 rounded w-5/6"></div>
+              <div className="h-3 bg-gray-300 rounded w-4/6"></div>
+            </div>
+            <div className="h-32 bg-gray-300 rounded"></div>
+          </div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#FAFAFA] flex">
-      {/* Sidebar */}
+    <div className="min-h-screen bg-[#FAFAFA] flex mobile-optimized">
+      {/* Responsive Sidebar */}
       <div
-        className={`fixed inset-y-0 left-0 z-50 w-64 sm:w-72 bg-white shadow-lg transform ${sidebarOpen ? "translate-x-0" : "-translate-x-full"} transition-transform duration-300 ease-in-out lg:translate-x-0 lg:static lg:inset-0`}
+        className={`fixed inset-y-0 left-0 z-50 w-72 sm:w-80 md:w-72 lg:w-64 xl:w-72 bg-white shadow-xl transform ${sidebarOpen ? "translate-x-0" : "-translate-x-full"} transition-transform duration-300 ease-in-out lg:translate-x-0 lg:static lg:inset-0`}
       >
-        <div className="flex items-center justify-between h-14 sm:h-16 px-4 sm:px-6 border-b">
-          <Link href="/" className="flex items-center space-x-2 min-w-0">
-            <Heart className="h-6 w-6 sm:h-8 sm:w-8 text-[#6D9886] flex-shrink-0" />
-            <span className="text-lg sm:text-xl font-bold text-[#1C1C1C] font-['Poppins'] truncate">City Pet Admin</span>
+        <div className="flex items-center justify-between h-16 sm:h-18 md:h-20 lg:h-16 xl:h-18 px-3 sm:px-4 md:px-6 border-b border-gray-100">
+          <Link href="/" className="flex items-center space-x-2 sm:space-x-3 min-w-0 flex-1">
+            <Heart className="h-7 w-7 sm:h-8 sm:w-8 md:h-10 md:w-10 lg:h-8 lg:w-8 xl:h-9 xl:w-9 text-[#6D9886] flex-shrink-0" />
+            <span className="text-lg sm:text-xl md:text-2xl lg:text-xl xl:text-2xl font-bold text-[#1C1C1C] font-['Poppins'] truncate">City Pet Admin</span>
           </Link>
-          <button onClick={() => setSidebarOpen(false)} className="lg:hidden text-[#666666] hover:text-[#6D9886] flex-shrink-0">
+          <button 
+            onClick={() => setSidebarOpen(false)} 
+            className="lg:hidden text-[#666666] hover:text-[#6D9886] flex-shrink-0 p-2 sm:p-3 rounded-xl hover:bg-gray-100 transition-all touch-manipulation min-h-[44px] min-w-[44px] sm:min-h-[48px] sm:min-w-[48px] flex items-center justify-center"
+          >
             <X className="h-5 w-5 sm:h-6 sm:w-6" />
           </button>
         </div>
 
-        <nav className="mt-6 sm:mt-8">
-          <div className="px-4 sm:px-6 mb-4 sm:mb-6">
-            <div className="flex items-center space-x-2 sm:space-x-3">
-              <Image
-                src="/placeholder.svg?height=40&width=40"
-                alt="Admin Avatar"
-                width={32}
-                height={32}
-                className="rounded-full w-8 h-8 sm:w-10 sm:h-10 flex-shrink-0"
-              />
+        <nav className="flex flex-col h-full pt-4 sm:pt-6">
+          <div className="px-3 sm:px-4 md:px-6 mb-6 sm:mb-8">
+            <div className="flex items-center space-x-3 sm:space-x-4 p-3 sm:p-4 bg-gradient-to-r from-green-100 to-green-50 rounded-2xl">
+              <div className="relative flex-shrink-0">
+                <Image
+                  src="/placeholder.svg?height=40&width=40"
+                  alt="Admin Avatar"
+                  width={48}
+                  height={48}
+                  className="rounded-full w-10 h-10 sm:w-12 sm:h-12 flex-shrink-0 ring-2 ring-green-300 shadow-lg"
+                />
+                <div className="absolute -bottom-1 -right-1 w-3 h-3 sm:w-4 sm:h-4 bg-green-500 border-2 border-white rounded-full"></div>
+              </div>
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-[#1C1C1C] font-['Poppins'] truncate">{session?.user?.name || "Admin"}</p>
-                <p className="text-xs text-[#666666] font-['Roboto'] truncate">Super Administrator</p>
+                <p className="text-base sm:text-lg font-semibold text-[#1C1C1C] font-['Poppins'] truncate">{session?.user?.name || "Admin"}</p>
+                <p className="text-xs sm:text-sm text-[#666666] font-['Roboto'] truncate flex items-center">
+                  <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-[#6D9886] rounded-full mr-1.5 sm:mr-2 flex-shrink-0"></span>
+                  <span className="truncate">Super Administrator</span>
+                </p>
               </div>
             </div>
           </div>
 
-          <ul className="space-y-1 sm:space-y-2 px-2 sm:px-4">
+          <ul className="flex-1 space-y-1.5 sm:space-y-2 px-3 sm:px-4">
             {sidebarItems.map((item) => {
               const IconComponent = item.icon;
               return (
                 <li key={item.name}>
                   <Link
                     href={item.href}
-                    className={`flex items-center space-x-2 sm:space-x-3 px-2 sm:px-4 py-2 sm:py-3 rounded-xl transition-colors ${
-                      item.active ? "bg-[#6D9886] text-white" : "text-[#666666] hover:bg-[#F6F6F6] hover:text-[#6D9886]"
+                    className={`group flex items-center space-x-3 sm:space-x-4 px-3 sm:px-4 py-3 sm:py-4 rounded-xl sm:rounded-2xl transition-all duration-300 touch-manipulation min-h-[48px] sm:min-h-[56px] relative overflow-hidden text-sm sm:text-base ${
+                      item.active 
+                        ? "bg-gradient-to-r from-[#6D9886] to-[#5a8070] text-white shadow-lg transform scale-[1.02]" 
+                        : "text-[#666666] hover:bg-gradient-to-r hover:from-green-100 hover:to-green-50 hover:text-[#6D9886] hover:transform hover:scale-[1.02] transition-all"
                     }`}
                   >
-                    <IconComponent className="h-4 w-4 sm:h-5 sm:w-5 flex-shrink-0" />
-                    <span className="font-['Roboto'] text-sm sm:text-base truncate">{item.name}</span>
+                    <IconComponent className={`h-5 w-5 sm:h-6 sm:w-6 flex-shrink-0 transition-transform duration-300 ${
+                      item.active ? "" : "group-hover:scale-110"
+                    }`} />
+                    <span className="font-['Roboto'] font-medium truncate">{item.name}</span>
+                    {item.active && (
+                      <div className="absolute right-0 top-1/2 transform -translate-y-1/2 w-1 h-6 sm:h-8 bg-white rounded-l-full"></div>
+                    )}
                   </Link>
                 </li>
               );
             })}
           </ul>
 
-          <div className="absolute bottom-2 sm:bottom-4 left-2 sm:left-4 right-2 sm:right-4">
+          <div className="p-3 sm:p-4 mt-auto">
             <button 
               onClick={handleSignOut}
-              className="flex items-center space-x-2 sm:space-x-3 w-full px-2 sm:px-4 py-2 sm:py-3 text-[#666666] hover:bg-[#F6F6F6] hover:text-red-500 rounded-xl transition-colors"
+              className="group flex items-center space-x-3 sm:space-x-4 w-full px-3 sm:px-4 py-3 sm:py-4 text-[#666666] hover:bg-red-50 hover:text-red-600 rounded-xl sm:rounded-2xl transition-all duration-300 touch-manipulation min-h-[48px] sm:min-h-[56px] border border-transparent hover:border-red-200 text-sm sm:text-base"
             >
-              <LogOut className="h-4 w-4 sm:h-5 sm:w-5 flex-shrink-0" />
-              <span className="font-['Roboto'] text-sm sm:text-base">Sign Out</span>
+              <LogOut className="h-5 w-5 sm:h-6 sm:w-6 flex-shrink-0 transition-transform duration-300 group-hover:scale-110" />
+              <span className="font-['Roboto'] font-medium">Sign Out</span>
             </button>
           </div>
         </nav>
@@ -432,110 +457,131 @@ function UserManagement() {
 
       {/* Main Content */}
       <div className="flex-1 lg:ml-0 admin-container">
-        {/* Top Bar */}
-        <header className="bg-white shadow-sm border-b h-14 sm:h-16 flex items-center justify-between px-3 sm:px-4 lg:px-6">
-          <div className="flex items-center space-x-2 sm:space-x-3 lg:space-x-4 min-w-0 flex-1">
-            <button 
-              onClick={() => setSidebarOpen(true)} 
-              className="lg:hidden text-[#666666] hover:text-[#6D9886] flex-shrink-0 p-1 rounded-md hover:bg-gray-100 transition-colors"
-            >
-              <Menu className="h-5 w-5 sm:h-6 sm:w-6" />
-            </button>
-            <h1 className="text-base sm:text-lg lg:text-xl font-bold text-[#1C1C1C] font-['Poppins'] truncate">
-              {activeTab === "users" ? "User Management" : 
-               activeTab === "staff" ? "Staff Management" : 
-               activeTab === "logged" ? "Recently Active Users" : 
-               "User Management"}
-            </h1>
-          </div>
+        {/* Responsive Top Bar */}
+        <header className="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-30">
+          {/* Main Header Row */}
+          <div className="flex items-center justify-between px-3 sm:px-4 md:px-6 h-14 sm:h-16 md:h-18 lg:h-16 xl:h-18">
+            <div className="flex items-center space-x-2 sm:space-x-3 min-w-0 flex-1">
+              <button 
+                onClick={() => setSidebarOpen(true)} 
+                className="lg:hidden text-[#666666] hover:text-[#6D9886] hover:bg-green-100 flex-shrink-0 p-2 sm:p-3 rounded-xl transition-all touch-manipulation min-h-[40px] min-w-[40px] sm:min-h-[44px] sm:min-w-[44px]"
+              >
+                <Menu className="h-5 w-5 sm:h-6 sm:w-6" />
+              </button>
+              <div className="min-w-0 flex-1">
+                <h1 className="text-lg sm:text-xl md:text-2xl lg:text-xl xl:text-2xl font-bold text-[#1C1C1C] font-['Poppins'] truncate">
+                  {activeTab === "users" ? "User Management" : 
+                   activeTab === "staff" ? "Staff Management" : 
+                   activeTab === "logged" ? "Recently Active" : 
+                   "User Management"}
+                </h1>
+                <p className="text-xs sm:text-sm text-[#666666] font-['Roboto'] mt-0.5 sm:mt-1 hidden sm:block">
+                  {filteredUsers.length} {filteredUsers.length === 1 ? 'user' : 'users'} found
+                </p>
+              </div>
+            </div>
 
-          <div className="flex items-center space-x-1 sm:space-x-2 lg:space-x-4">
-            {/* Mobile Search */}
-            <div className="relative sm:hidden">
-              <Search className="absolute left-2 top-1/2 transform -translate-y-1/2 h-3 w-3 text-[#666666]" />
+            {/* Mobile Actions */}
+            <div className="flex items-center space-x-1.5 sm:space-x-2">
+              {/* Quick Search Toggle */}
+              <button className="lg:hidden p-2 sm:p-3 text-[#666666] hover:text-[#6D9886] hover:bg-green-100 rounded-xl transition-all touch-manipulation min-h-[40px] min-w-[40px] sm:min-h-[44px] sm:min-w-[44px]">
+                <Search className="h-4 w-4 sm:h-5 sm:w-5" />
+              </button>
+            </div>
+          </div>
+          
+          {/* Mobile Search Bar - Always Visible */}
+          <div className="px-3 sm:px-4 md:px-6 pb-3 sm:pb-4 lg:hidden">
+            <div className="relative">
+              <Search className="absolute left-3 sm:left-4 top-1/2 transform -translate-y-1/2 h-4 w-4 sm:h-5 sm:w-5 text-[#666666]" />
               <input
                 type="text"
-                placeholder="Search..."
+                placeholder="Search users by name or email..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-7 pr-2 py-1.5 w-20 border border-[#E5E5E5] rounded-md focus:outline-none focus:ring-1 focus:ring-[#6D9886] focus:border-transparent text-xs"
+                className="w-full pl-10 sm:pl-12 pr-3 sm:pr-4 py-3 sm:py-4 bg-gray-50 border-0 rounded-xl sm:rounded-2xl focus:outline-none focus:ring-2 focus:ring-green-300 font-['Roboto'] text-sm sm:text-base touch-manipulation"
               />
             </div>
-            {/* Desktop Search */}
-            <div className="relative hidden sm:block">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-[#666666]" />
+          </div>
+          
+          {/* Desktop Search */}
+          <div className="hidden lg:block absolute right-3 lg:right-4 xl:right-6 top-1/2 transform -translate-y-1/2">
+            <div className="relative">
+              <Search className="absolute left-3 lg:left-4 top-1/2 transform -translate-y-1/2 h-4 w-4 text-[#666666]" />
               <input
                 type="text"
                 placeholder="Search users..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10 pr-4 py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto'] w-64"
-              />
-            </div>
-            <div className="relative sm:hidden">
-              <Search className="absolute left-2 top-1/2 transform -translate-y-1/2 h-4 w-4 text-[#666666]" />
-              <input
-                type="text"
-                placeholder="Search..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-8 pr-3 py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto'] w-32"
+                className="pl-10 lg:pl-12 pr-3 lg:pr-4 py-2.5 lg:py-3 border border-gray-200 rounded-lg lg:rounded-xl focus:outline-none focus:ring-2 focus:ring-green-300 font-['Roboto'] w-64 lg:w-72 xl:w-80 touch-manipulation text-sm lg:text-base"
               />
             </div>
           </div>
         </header>
 
         {/* Main Content Area */}
-        <main className="p-3 sm:p-4 lg:p-6 admin-container">
-          {/* Tabs */}
-          <div className="bg-white rounded-xl shadow-sm p-2 sm:p-4 lg:p-6 mb-3 sm:mb-4 lg:mb-6">
-            <div className="flex flex-wrap gap-1 sm:gap-2 admin-tabs">
-              {[
-                { id: "users", label: "Users", icon: Users, shortLabel: "Users" },
-                { id: "staff", label: "Staff Management", icon: UserCheck, shortLabel: "Staff" },
-                { id: "logged", label: "Recently Active", icon: UserX, shortLabel: "Active" }
-              ].map((tab) => {
-                const Icon = tab.icon;
-                return (
-                  <button
-                    key={tab.id}
-                    onClick={() => setActiveTab(tab.id)}
-                    className={`flex items-center space-x-1 sm:space-x-2 px-2 sm:px-3 lg:px-4 py-1.5 sm:py-2 rounded-lg transition-all font-['Roboto'] admin-tab text-xs sm:text-sm lg:text-base flex-1 sm:flex-none ${
-                      activeTab === tab.id
-                        ? "bg-[#6D9886] text-white"
-                        : "bg-gray-100 text-[#666666] hover:bg-gray-200"
-                    }`}
-                  >
-                    <Icon className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
-                    <span className="hidden sm:inline">{tab.label}</span>
-                    <span className="sm:hidden">{tab.shortLabel}</span>
-                  </button>
-                );
-              })}
+        <main className="min-h-screen admin-container mobile-safe-area-bottom">
+          {/* Responsive Tab Navigation */}
+          <div className="bg-white border-b border-gray-200 sticky top-[56px] sm:top-[64px] md:top-[72px] lg:top-[64px] xl:top-[72px] z-20">
+            <div className="px-3 sm:px-4 md:px-6 py-3 sm:py-4">
+              <div className="flex space-x-1.5 sm:space-x-2 overflow-x-auto scrollbar-hide">
+                {[
+                  { id: "users", label: "Users", icon: Users, count: users.filter(u => u.role === "user").length },
+                  { id: "staff", label: "Staff", icon: UserCheck, count: users.filter(u => u.role === "admin" || u.role === "superAdmin").length },
+                  { id: "logged", label: "Active", icon: UserX, count: users.filter(u => u.lastLogin && new Date(u.lastLogin) > new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)).length }
+                ].map((tab) => {
+                  const Icon = tab.icon;
+                  return (
+                    <button
+                      key={tab.id}
+                      onClick={() => setActiveTab(tab.id)}
+                      className={`group relative flex items-center space-x-2 sm:space-x-3 px-3 sm:px-4 md:px-6 py-2.5 sm:py-3 md:py-4 rounded-xl sm:rounded-2xl transition-all duration-300 font-['Roboto'] admin-tab font-medium whitespace-nowrap touch-manipulation min-h-[48px] sm:min-h-[56px] text-xs sm:text-sm md:text-base ${
+                        activeTab === tab.id
+                          ? "bg-gradient-to-r from-[#6D9886] to-[#5a8070] text-white shadow-lg transform scale-[1.02]"
+                          : "bg-gray-50 text-[#666666] hover:bg-green-100 hover:text-[#6D9886] hover:transform hover:scale-[1.01]"
+                      }`}
+                    >
+                      <Icon className={`h-4 w-4 sm:h-5 sm:w-5 md:h-6 md:w-6 flex-shrink-0 transition-transform duration-300 ${
+                        activeTab === tab.id ? "" : "group-hover:scale-110"
+                      }`} />
+                      <div className="flex flex-col items-start">
+                        <span className="font-semibold">{tab.label}</span>
+                        <span className={`text-xs opacity-75 ${
+                          activeTab === tab.id ? "text-white" : "text-gray-500"
+                        }`}>
+                          {tab.count} {tab.count === 1 ? 'user' : 'users'}
+                        </span>
+                      </div>
+                      {activeTab === tab.id && (
+                        <div className="absolute inset-0 rounded-xl sm:rounded-2xl bg-white/10 animate-pulse"></div>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
 
-          {/* Filters */}
-          <div className="bg-white rounded-xl shadow-sm p-2 sm:p-4 lg:p-6 mb-3 sm:mb-4 lg:mb-6">
-            <div className="flex flex-col lg:flex-row gap-2 sm:gap-3 lg:gap-4 admin-search-filters">
-              <div className="flex-1">
-                <div className="relative">
-                  <Search className="absolute left-2 sm:left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 sm:h-5 sm:w-5 text-[#666666]" />
-                  <input
-                    type="text"
-                    placeholder="Search users by name or email..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="w-full pl-8 sm:pl-10 pr-3 sm:pr-4 py-1.5 sm:py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto'] admin-search-input text-sm sm:text-base"
-                  />
+          {/* Responsive Filters */}
+          <div className="bg-white border-b border-gray-200">
+            <div className="px-3 sm:px-4 md:px-6 py-3 sm:py-4">
+              {/* Filter Pills */}
+              <div className="flex items-center space-x-2 sm:space-x-3 overflow-x-auto scrollbar-hide pb-1 sm:pb-2">
+                <div className="flex items-center space-x-1.5 sm:space-x-2 bg-gray-50 rounded-xl sm:rounded-2xl p-2 sm:p-3 whitespace-nowrap">
+                  <Filter className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#666666] flex-shrink-0" />
+                  <span className="text-xs sm:text-sm font-medium text-[#666666]">Filters:</span>
                 </div>
-              </div>
-              
-              <div className="flex flex-col sm:flex-row gap-1.5 sm:gap-2">
+                
                 <select
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
-                  className="px-2 sm:px-3 py-1.5 sm:py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto'] text-sm sm:text-base"
+                  className="appearance-none bg-transparent border-0 outline-none text-xs sm:text-sm font-medium text-[#666666] cursor-pointer hover:text-[#6D9886] transition-colors min-w-[80px] sm:min-w-[100px] pr-5 sm:pr-6 py-1.5 sm:py-2"
+                  style={{
+                    backgroundImage: `url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e")`,
+                    backgroundPosition: 'right 0.25rem center',
+                    backgroundRepeat: 'no-repeat',
+                    backgroundSize: '1.25em 1.25em'
+                  }}
                 >
                   <option value="all">All Status</option>
                   <option value="Active">Active</option>
@@ -543,10 +589,18 @@ function UserManagement() {
                   <option value="Pending">Pending</option>
                 </select>
                 
+                <div className="w-px h-4 sm:h-6 bg-gray-300 flex-shrink-0"></div>
+                
                 <select
                   value={roleFilter}
                   onChange={(e) => setRoleFilter(e.target.value)}
-                  className="px-2 sm:px-3 py-1.5 sm:py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto'] text-sm sm:text-base"
+                  className="appearance-none bg-transparent border-0 outline-none text-xs sm:text-sm font-medium text-[#666666] cursor-pointer hover:text-[#6D9886] transition-colors min-w-[80px] sm:min-w-[100px] pr-5 sm:pr-6 py-1.5 sm:py-2"
+                  style={{
+                    backgroundImage: `url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e")`,
+                    backgroundPosition: 'right 0.25rem center',
+                    backgroundRepeat: 'no-repeat',
+                    backgroundSize: '1.25em 1.25em'
+                  }}
                 >
                   <option value="all">All Roles</option>
                   <option value="superAdmin">Super Admin</option>
@@ -557,137 +611,139 @@ function UserManagement() {
             </div>
           </div>
 
-          {/* Action Buttons - Only for Staff Management Tab */}
+          {/* Responsive Action Buttons - Staff Tab Only */}
           {activeTab === "staff" && (
-            <div className="mb-3 sm:mb-4 lg:mb-6 flex flex-col sm:flex-row gap-2 sm:gap-3 admin-actions">
-              <button
-                onClick={() => setShowAddModal(true)}
-                className="bg-[#6D9886] text-white px-3 sm:px-4 lg:px-6 py-2 sm:py-3 rounded-lg hover:bg-[#5a8070] transition-all font-['Roboto'] flex items-center justify-center space-x-1 sm:space-x-2 admin-button text-sm sm:text-base w-full sm:w-auto"
-              >
-                <Users className="h-4 w-4 sm:h-5 sm:w-5 flex-shrink-0" />
-                <span className="hidden sm:inline">Add New Staff</span>
-                <span className="sm:hidden">Add Staff</span>
-              </button>
-              
-              <button
-                onClick={handleExportStaff}
-                className="bg-green-600 text-white px-3 sm:px-4 lg:px-6 py-2 sm:py-3 rounded-lg hover:bg-green-700 transition-all font-['Roboto'] flex items-center justify-center space-x-1 sm:space-x-2 admin-button text-sm sm:text-base w-full sm:w-auto"
-              >
-                <Calendar className="h-4 w-4 sm:h-5 sm:w-5 flex-shrink-0" />
-                <span className="hidden sm:inline">Export Staff PDF</span>
-                <span className="sm:hidden">Export PDF</span>
-              </button>
-            </div>
-          )}
-
-          {/* Bulk Actions */}
-          {selectedUsers.length > 0 && activeTab !== "logged" && (
-            <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-xl p-2 sm:p-4 mb-3 sm:mb-4 lg:mb-6 shadow-sm">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4 admin-bulk-actions">
-                <div className="flex items-center space-x-3">
-                  <div className="flex items-center justify-center w-8 h-8 bg-blue-100 rounded-full">
-                    <span className="text-blue-600 font-bold text-sm">
-                      {selectedUsers.length}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-sm font-semibold text-blue-900">
-                      {selectedUsers.length} user{selectedUsers.length !== 1 ? 's' : ''} selected
-                    </span>
-                    <p className="text-xs text-blue-700 mt-1">
-                      Choose an action to perform on selected users
-                    </p>
-                  </div>
-                </div>
-                <div className="flex flex-wrap gap-1.5 sm:gap-2 lg:gap-3">
+            <div className="bg-white border-b border-gray-200">
+              <div className="px-3 sm:px-4 md:px-6 py-3 sm:py-4">
+                <div className="flex flex-col sm:flex-row gap-2.5 sm:gap-3 md:gap-4">
                   <button
-                    onClick={() => handleBulkAction("activate")}
-                    className="flex items-center justify-center space-x-1 px-2 sm:px-3 py-1.5 sm:py-2 bg-green-600 text-white rounded-lg text-xs sm:text-sm font-medium hover:bg-green-700 transition-all shadow-sm hover:shadow-md admin-bulk-button w-full sm:w-auto"
+                    onClick={() => setShowAddModal(true)}
+                    className="group bg-gradient-to-r from-[#6D9886] to-[#5a8070] text-white px-4 sm:px-6 py-3 sm:py-4 rounded-xl sm:rounded-2xl hover:shadow-lg transition-all duration-300 font-['Roboto'] flex items-center justify-center space-x-2 sm:space-x-3 admin-button text-sm sm:text-base font-semibold shadow-md hover:transform hover:scale-[1.02] touch-manipulation min-h-[48px] sm:min-h-[56px] flex-1"
                   >
-                    <svg className="w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
-                    </svg>
-                    <span className="hidden sm:inline">Activate</span>
-                    <span className="sm:hidden">Activate</span>
+                    <Users className="h-4 w-4 sm:h-5 sm:w-5 flex-shrink-0 transition-transform duration-300 group-hover:scale-110" />
+                    <span>Add New Staff</span>
+                    <div className="hidden sm:block w-1.5 h-1.5 sm:w-2 sm:h-2 bg-white/30 rounded-full animate-pulse"></div>
                   </button>
+                  
                   <button
-                    onClick={() => handleBulkAction("deactivate")}
-                    className="flex items-center justify-center space-x-1 px-2 sm:px-3 py-1.5 sm:py-2 bg-red-600 text-white rounded-lg text-xs sm:text-sm font-medium hover:bg-red-700 transition-all shadow-sm hover:shadow-md admin-bulk-button w-full sm:w-auto"
+                    onClick={handleExportStaff}
+                    className="group bg-gradient-to-r from-emerald-600 to-emerald-700 text-white px-4 sm:px-6 py-3 sm:py-4 rounded-xl sm:rounded-2xl hover:shadow-lg transition-all duration-300 font-['Roboto'] flex items-center justify-center space-x-2 sm:space-x-3 admin-button text-sm sm:text-base font-semibold shadow-md hover:transform hover:scale-[1.02] touch-manipulation min-h-[48px] sm:min-h-[56px] flex-1"
                   >
-                    <svg className="w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728L5.636 5.636m12.728 12.728L18.364 5.636M5.636 18.364l12.728-12.728" />
-                    </svg>
-                    <span className="hidden sm:inline">Deactivate</span>
-                    <span className="sm:hidden">Deactivate</span>
-                  </button>
-                  <button
-                    onClick={() => setSelectedUsers([])}
-                    className="flex items-center justify-center space-x-1 px-2 sm:px-3 py-1.5 sm:py-2 bg-gray-600 text-white rounded-lg text-xs sm:text-sm font-medium hover:bg-gray-700 transition-all shadow-sm hover:shadow-md admin-bulk-button w-full sm:w-auto"
-                  >
-                    <svg className="w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                    <span className="hidden sm:inline">Clear Selection</span>
-                    <span className="sm:hidden">Clear</span>
+                    <Calendar className="h-4 w-4 sm:h-5 sm:w-5 flex-shrink-0 transition-transform duration-300 group-hover:scale-110" />
+                    <span>Export PDF</span>
+                    <div className="hidden sm:block w-1.5 h-1.5 sm:w-2 sm:h-2 bg-white/30 rounded-full animate-pulse"></div>
                   </button>
                 </div>
               </div>
             </div>
           )}
 
-          {/* Users Table */}
-          <div className="bg-white rounded-xl shadow-sm overflow-hidden">
-            <div className="overflow-x-auto admin-table-responsive -mx-2 sm:-mx-3 lg:mx-0">
-              <table className="w-full min-w-[600px] sm:min-w-0">
+          {/* Mobile-First Bulk Actions */}
+          {selectedUsers.length > 0 && activeTab !== "logged" && (
+            <div className="fixed bottom-0 left-0 right-0 bg-white border-t-2 border-blue-200 shadow-2xl z-40 lg:relative lg:bottom-auto lg:left-auto lg:right-auto lg:border-t-0 lg:shadow-lg lg:rounded-2xl lg:mx-4 sm:lg:mx-6 lg:mb-6">
+              <div className="px-4 sm:px-6 py-4 lg:p-6">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                  {/* Selection Info */}
+                  <div className="flex items-center space-x-4">
+                    <div className="flex items-center justify-center w-12 h-12 bg-gradient-to-r from-blue-500 to-blue-600 rounded-2xl shadow-lg flex-shrink-0">
+                      <span className="text-white font-bold text-lg">
+                        {selectedUsers.length}
+                      </span>
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <h3 className="text-lg font-semibold text-gray-900 font-['Poppins']">
+                        {selectedUsers.length} user{selectedUsers.length !== 1 ? 's' : ''} selected
+                      </h3>
+                      <p className="text-sm text-gray-600 font-['Roboto'] hidden sm:block">
+                        Choose an action to perform on selected users
+                      </p>
+                    </div>
+                  </div>
+                  
+                  {/* Action Buttons */}
+                  <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 w-full sm:w-auto">
+                    <button
+                      onClick={() => handleBulkAction("activate")}
+                      className="group flex items-center justify-center space-x-2 px-4 py-3 bg-gradient-to-r from-green-600 to-green-700 text-white rounded-xl font-medium hover:shadow-lg transition-all duration-300 hover:transform hover:scale-[1.02] admin-bulk-button touch-manipulation min-h-[48px] flex-1 sm:flex-none"
+                    >
+                      <svg className="w-5 h-5 flex-shrink-0 transition-transform duration-300 group-hover:scale-110" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
+                      </svg>
+                      <span>Activate</span>
+                    </button>
+                    <button
+                      onClick={() => handleBulkAction("deactivate")}
+                      className="group flex items-center justify-center space-x-2 px-4 py-3 bg-gradient-to-r from-red-600 to-red-700 text-white rounded-xl font-medium hover:shadow-lg transition-all duration-300 hover:transform hover:scale-[1.02] admin-bulk-button touch-manipulation min-h-[48px] flex-1 sm:flex-none"
+                    >
+                      <svg className="w-5 h-5 flex-shrink-0 transition-transform duration-300 group-hover:scale-110" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728L5.636 5.636m12.728 12.728L18.364 5.636M5.636 18.364l12.728-12.728" />
+                      </svg>
+                      <span>Deactivate</span>
+                    </button>
+                    <button
+                      onClick={() => setSelectedUsers([])}
+                      className="group flex items-center justify-center space-x-2 px-4 py-3 bg-gradient-to-r from-gray-600 to-gray-700 text-white rounded-xl font-medium hover:shadow-lg transition-all duration-300 hover:transform hover:scale-[1.02] admin-bulk-button touch-manipulation min-h-[48px] flex-1 sm:flex-none"
+                    >
+                      <svg className="w-5 h-5 flex-shrink-0 transition-transform duration-300 group-hover:scale-110" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+                      </svg>
+                      <span>Clear</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Mobile-First Users Display */}
+          <div className={`${selectedUsers.length > 0 ? 'pb-32 lg:pb-6' : 'pb-6'}`}>
+            {/* Desktop Table */}
+            <div className="hidden lg:block bg-white rounded-2xl shadow-sm overflow-hidden">
+              <table className="w-full">
                 <thead className="bg-gray-50">
                   <tr>
                     {activeTab !== "logged" && (
-                      <th className="px-2 sm:px-3 lg:px-6 py-2 sm:py-3 text-left">
+                      <th className="px-6 py-4 text-left">
                         <button
                           onClick={handleSelectAll}
-                          className="flex items-center space-x-1 sm:space-x-2 text-xs font-medium text-[#666666] uppercase tracking-wider hover:text-[#6D9886] transition-colors"
+                          className="flex items-center space-x-2 text-xs font-medium text-[#666666] uppercase tracking-wider hover:text-[#6D9886] transition-colors touch-manipulation min-h-[32px]"
                         >
                           {selectedUsers.length === filteredUsers.length ? (
-                            <CheckSquare className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
+                            <CheckSquare className="h-4 w-4 flex-shrink-0" />
                           ) : (
-                            <Square className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
+                            <Square className="h-4 w-4 flex-shrink-0" />
                           )}
-                          <span className="hidden sm:inline">Select</span>
-                          <span className="sm:hidden">All</span>
+                          <span>Select</span>
                         </button>
                       </th>
                     )}
-                    <th className="px-2 sm:px-3 lg:px-6 py-2 sm:py-3 text-left text-xs font-medium text-[#666666] uppercase tracking-wider">
-                      <span className="hidden sm:inline">User</span>
-                      <span className="sm:hidden">Name</span>
+                    <th className="px-6 py-4 text-left text-xs font-medium text-[#666666] uppercase tracking-wider">
+                      User
                     </th>
-                    <th className="px-2 sm:px-3 lg:px-6 py-2 sm:py-3 text-left text-xs font-medium text-[#666666] uppercase tracking-wider">
+                    <th className="px-6 py-4 text-left text-xs font-medium text-[#666666] uppercase tracking-wider">
                       Role
                     </th>
-                    <th className="px-2 sm:px-3 lg:px-6 py-2 sm:py-3 text-left text-xs font-medium text-[#666666] uppercase tracking-wider">
-                      <span className="hidden sm:inline">Status</span>
-                      <span className="sm:hidden">Stat</span>
+                    <th className="px-6 py-4 text-left text-xs font-medium text-[#666666] uppercase tracking-wider">
+                      Status
                     </th>
-                    <th className="hidden sm:table-cell px-6 py-3 text-left text-xs font-medium text-[#666666] uppercase tracking-wider">
+                    <th className="px-6 py-4 text-left text-xs font-medium text-[#666666] uppercase tracking-wider">
                       Department
                     </th>
-                    <th className="px-2 sm:px-3 lg:px-6 py-2 sm:py-3 text-left text-xs font-medium text-[#666666] uppercase tracking-wider">
-                      <span className="hidden sm:inline">Last Login</span>
-                      <span className="sm:hidden">Login</span>
+                    <th className="px-6 py-4 text-left text-xs font-medium text-[#666666] uppercase tracking-wider">
+                      Last Login
                     </th>
                     {activeTab !== "logged" && (
-                      <th className="px-2 sm:px-3 lg:px-6 py-2 sm:py-3 text-left text-xs font-medium text-[#666666] uppercase tracking-wider">
-                        <span className="hidden sm:inline">Actions</span>
-                        <span className="sm:hidden">Act</span>
+                      <th className="px-6 py-4 text-left text-xs font-medium text-[#666666] uppercase tracking-wider">
+                        Actions
                       </th>
                     )}
                   </tr>
                 </thead>
                 <tbody className="bg-white divide-y divide-gray-200">
                   {filteredUsers.map((user) => (
-                    <tr key={user._id} className="hover:bg-gray-50">
+                    <tr key={user._id} className="hover:bg-gray-50 transition-colors">
                       {activeTab !== "logged" && (
-                        <td className="px-2 sm:px-3 lg:px-6 py-3 sm:py-4 whitespace-nowrap">
+                        <td className="px-6 py-4 whitespace-nowrap">
                           <div className="flex items-center justify-center">
                             <label className="relative inline-flex items-center cursor-pointer">
                               <input
@@ -696,7 +752,7 @@ function UserManagement() {
                                 onChange={() => handleSelectUser(user._id)}
                                 className="sr-only peer"
                               />
-                              <div className="relative w-5 h-5 sm:w-6 sm:h-6 bg-white border-2 border-gray-300 rounded-md peer-checked:bg-[#6D9886] peer-checked:border-[#6D9886] peer-focus:ring-2 peer-focus:ring-[#6D9886] peer-focus:ring-opacity-20 transition-all duration-200">
+                              <div className="relative w-5 h-5 bg-white border-2 border-gray-300 rounded-md peer-checked:bg-[#6D9886] peer-checked:border-[#6D9886] peer-focus:ring-2 peer-focus:ring-[#6D9886] peer-focus:ring-opacity-20 transition-all duration-200">
                                 {selectedUsers.includes(user._id) && (
                                   <svg className="absolute inset-0 w-full h-full text-white" fill="currentColor" viewBox="0 0 20 20">
                                     <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
@@ -707,25 +763,25 @@ function UserManagement() {
                           </div>
                         </td>
                       )}
-                      <td className="px-2 sm:px-3 lg:px-6 py-3 sm:py-4 whitespace-nowrap">
+                      <td className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center">
-                          <div className="flex-shrink-0 h-8 w-8 sm:h-10 sm:w-10">
-                            <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-full bg-[#6D9886] flex items-center justify-center">
-                              <span className="text-white font-medium text-xs sm:text-sm">
+                          <div className="flex-shrink-0 h-10 w-10">
+                            <div className="h-10 w-10 rounded-full bg-[#6D9886] flex items-center justify-center">
+                              <span className="text-white font-medium text-sm">
                                 {user.name?.charAt(0)?.toUpperCase() || user.email?.charAt(0)?.toUpperCase()}
                               </span>
                             </div>
                           </div>
-                          <div className="ml-2 sm:ml-4 min-w-0 flex-1">
+                          <div className="ml-4 min-w-0 flex-1">
                             <div className="text-sm font-medium text-[#1C1C1C] font-['Poppins'] truncate">
                               {user.name || "N/A"}
                             </div>
-                            <div className="text-xs sm:text-sm text-[#666666] font-['Roboto'] flex items-center truncate">
+                            <div className="text-sm text-[#666666] font-['Roboto'] flex items-center truncate">
                               <Mail className="h-3 w-3 mr-1 flex-shrink-0" />
                               <span className="truncate">{user.email}</span>
                             </div>
                             {user.phone && (
-                              <div className="text-xs sm:text-sm text-[#666666] font-['Roboto'] flex items-center truncate">
+                              <div className="text-sm text-[#666666] font-['Roboto'] flex items-center truncate">
                                 <Phone className="h-3 w-3 mr-1 flex-shrink-0" />
                                 <span className="truncate">{user.phone}</span>
                               </div>
@@ -733,23 +789,23 @@ function UserManagement() {
                           </div>
                         </div>
                       </td>
-                      <td className="px-2 sm:px-3 lg:px-6 py-3 sm:py-4 whitespace-nowrap">
+                      <td className="px-6 py-4 whitespace-nowrap">
                         <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getRoleColor(user.role)}`}>
                           {user.role || "user"}
                         </span>
                       </td>
-                      <td className="px-2 sm:px-3 lg:px-6 py-3 sm:py-4 whitespace-nowrap">
+                      <td className="px-6 py-4 whitespace-nowrap">
                         <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getStatusColor(user.status)}`}>
                           {user.status || "Active"}
                         </span>
                       </td>
-                      <td className="hidden sm:table-cell px-6 py-4 whitespace-nowrap text-sm text-[#666666] font-['Roboto']">
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-[#666666] font-['Roboto']">
                         {user.department || "N/A"}
                       </td>
-                      <td className="px-3 sm:px-6 py-4 whitespace-nowrap text-xs sm:text-sm text-[#666666] font-['Roboto']">
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-[#666666] font-['Roboto']">
                         <div className="flex items-center">
-                          <Calendar className="h-3 w-3 mr-1 text-gray-400 flex-shrink-0" />
-                          <div className="truncate">
+                          <Calendar className="h-4 w-4 mr-2 text-gray-400 flex-shrink-0" />
+                          <div>
                             {user.lastLogin 
                                 ? new Date(user.lastLogin).toLocaleString('en-US', {
                                     year: '2-digit',
@@ -765,16 +821,16 @@ function UserManagement() {
                         </div>
                       </td>
                       {activeTab !== "logged" && (
-                        <td className="px-3 sm:px-6 py-4 whitespace-nowrap text-sm font-medium">
-                          <div className="flex items-center space-x-0.5 sm:space-x-1 lg:space-x-2">
+                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                          <div className="flex items-center space-x-2">
                             {/* View button only for staff members */}
                             {(user.role === "admin" || user.role === "superAdmin") && (
                               <button
                                 onClick={() => handleViewClick(user)}
-                                className="p-1 sm:p-1.5 lg:p-2 text-green-600 hover:text-green-900 hover:bg-green-50 rounded-lg transition-all flex-shrink-0"
+                                className="p-2 text-green-600 hover:text-green-900 hover:bg-green-50 rounded-lg transition-all flex-shrink-0"
                                 title="View details"
                               >
-                                <svg className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <svg className="h-4 w-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                                 </svg>
@@ -782,17 +838,17 @@ function UserManagement() {
                             )}
                             <button
                               onClick={() => handleEditClick(user)}
-                              className="p-1 sm:p-1.5 lg:p-2 text-blue-600 hover:text-blue-900 hover:bg-blue-50 rounded-lg transition-all flex-shrink-0"
+                              className="p-2 text-blue-600 hover:text-blue-900 hover:bg-blue-50 rounded-lg transition-all flex-shrink-0"
                               title="Edit user"
                             >
-                              <Edit className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
+                              <Edit className="h-4 w-4 flex-shrink-0" />
                             </button>
                             <button
                               onClick={() => handleDeleteClick(user)}
-                              className="p-1 sm:p-1.5 lg:p-2 text-red-600 hover:text-red-900 hover:bg-red-50 rounded-lg transition-all flex-shrink-0"
+                              className="p-2 text-red-600 hover:text-red-900 hover:bg-red-50 rounded-lg transition-all flex-shrink-0"
                               title="Delete user"
                             >
-                              <Trash2 className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
+                              <Trash2 className="h-4 w-4 flex-shrink-0" />
                             </button>
                           </div>
                         </td>
@@ -803,10 +859,163 @@ function UserManagement() {
               </table>
             </div>
             
+            {/* Responsive Card Layout */}
+            <div className="lg:hidden px-3 sm:px-4 md:px-6">
+              <div className="space-y-3 sm:space-y-4">
+                {filteredUsers.map((user) => (
+                  <div key={user._id} className="group bg-white rounded-xl sm:rounded-2xl p-4 sm:p-5 md:p-6 shadow-sm hover:shadow-lg transition-all duration-300 border border-gray-100 hover:border-[#6D9886] hover:border-opacity-20 mobile-table-card">
+                    <div className="flex items-start justify-between">
+                      <div className="flex items-start space-x-3 sm:space-x-4 flex-1 min-w-0">
+                        {/* Enhanced User Avatar */}
+                        <div className="relative flex-shrink-0">
+                          <div className="h-14 w-14 sm:h-16 sm:w-16 md:h-14 md:w-14 rounded-xl sm:rounded-2xl bg-gradient-to-br from-[#6D9886] to-[#5a8070] flex items-center justify-center shadow-lg group-hover:shadow-xl transition-all duration-300">
+                            <span className="text-white font-bold text-lg sm:text-xl md:text-lg">
+                              {user.name?.charAt(0)?.toUpperCase() || user.email?.charAt(0)?.toUpperCase()}
+                            </span>
+                          </div>
+                          {/* Online Status Indicator */}
+                          {user.lastLogin && new Date(user.lastLogin) > new Date(Date.now() - 24 * 60 * 60 * 1000) && (
+                            <div className="absolute -bottom-1 -right-1 w-4 h-4 sm:w-5 sm:h-5 bg-green-500 border-2 border-white rounded-full animate-pulse"></div>
+                          )}
+                          {/* Selection Checkbox */}
+                          {activeTab !== "logged" && (
+                            <div className="absolute -top-1.5 sm:-top-2 -left-1.5 sm:-left-2">
+                              <label className="relative inline-flex items-center cursor-pointer">
+                                <input
+                                  type="checkbox"
+                                  checked={selectedUsers.includes(user._id)}
+                                  onChange={() => handleSelectUser(user._id)}
+                                  className="sr-only peer"
+                                />
+                                <div className="relative w-5 h-5 sm:w-6 sm:h-6 bg-white border-2 border-gray-300 rounded-md sm:rounded-lg peer-checked:bg-[#6D9886] peer-checked:border-[#6D9886] peer-focus:ring-2 peer-focus:ring-[#6D9886] peer-focus:ring-opacity-30 transition-all duration-200 shadow-lg">
+                                  {selectedUsers.includes(user._id) && (
+                                    <svg className="absolute inset-0 w-full h-full text-white p-0.5 sm:p-1" fill="currentColor" viewBox="0 0 20 20">
+                                      <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                                    </svg>
+                                  )}
+                                </div>
+                              </label>
+                            </div>
+                          )}
+                        </div>
+                      
+                        {/* Enhanced User Info */}
+                        <div className="flex-1 min-w-0 space-y-2.5 sm:space-y-3">
+                          {/* User Details */}
+                          <div>
+                            <h3 className="text-base sm:text-lg font-bold text-[#1C1C1C] font-['Poppins'] truncate group-hover:text-[#6D9886] transition-colors">
+                              {user.name || "N/A"}
+                            </h3>
+                            <div className="flex items-center mt-1.5 sm:mt-2 text-xs sm:text-sm text-[#666666] font-['Roboto']">
+                              <Mail className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2 flex-shrink-0 text-[#6D9886]" />
+                              <span className="truncate">{user.email}</span>
+                            </div>
+                            {user.phone && (
+                              <div className="flex items-center mt-1 text-xs sm:text-sm text-[#666666] font-['Roboto']">
+                                <Phone className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2 flex-shrink-0 text-[#6D9886]" />
+                                <span className="truncate">{user.phone}</span>
+                              </div>
+                            )}
+                          </div>
+                          
+                          {/* Enhanced Status Badges */}
+                          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                            <span className={`inline-flex items-center px-2 sm:px-3 py-1 text-xs sm:text-sm font-semibold rounded-full ${getRoleColor(user.role)} mobile-badge`}>
+                              {user.role || "user"}
+                            </span>
+                            <span className={`inline-flex items-center px-2 sm:px-3 py-1 text-xs sm:text-sm font-semibold rounded-full ${getStatusColor(user.status)} mobile-badge`}>
+                              {user.status || "Active"}
+                            </span>
+                            {user.department && (
+                              <span className="inline-flex items-center px-2 sm:px-3 py-1 text-xs sm:text-sm font-medium rounded-full bg-gradient-to-r from-gray-100 to-gray-200 text-gray-700 mobile-badge">
+                                {user.department}
+                              </span>
+                            )}
+                          </div>
+                          
+                          {/* Enhanced Last Login */}
+                          <div className="flex items-center justify-between pt-2 border-t border-gray-100">
+                            <div className="flex items-center text-xs sm:text-sm text-[#666666] font-['Roboto'] min-w-0 flex-1">
+                              <Calendar className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2 text-[#6D9886] flex-shrink-0" />
+                              <span className="truncate">
+                                {user.lastLogin 
+                                  ? new Date(user.lastLogin).toLocaleString('en-US', {
+                                      year: '2-digit',
+                                      month: 'short',
+                                      day: 'numeric',
+                                      hour: '2-digit',
+                                      minute: '2-digit',
+                                      hour12: true
+                                    })
+                                  : "Never logged in"
+                                }
+                              </span>
+                            </div>
+                            
+                            {/* Quick Actions */}
+                            {activeTab !== "logged" && (
+                              <div className="flex items-center space-x-1 sm:space-x-2 ml-2">
+                                {(user.role === "admin" || user.role === "superAdmin") && (
+                                  <button
+                                    onClick={() => handleViewClick(user)}
+                                    className="p-1.5 sm:p-2 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg sm:rounded-xl transition-all mobile-action-button group/btn flex-shrink-0"
+                                    title="View details"
+                                  >
+                                    <svg className="h-4 w-4 sm:h-5 sm:w-5 transition-transform duration-300 group-hover/btn:scale-110" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 616 0z" />
+                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                    </svg>
+                                  </button>
+                                )}
+                                <button
+                                  onClick={() => handleEditClick(user)}
+                                  className="p-1.5 sm:p-2 text-blue-600 hover:text-blue-700 hover:bg-blue-50 rounded-lg sm:rounded-xl transition-all mobile-action-button group/btn flex-shrink-0"
+                                  title="Edit user"
+                                >
+                                  <Edit className="h-4 w-4 sm:h-5 sm:w-5 transition-transform duration-300 group-hover/btn:scale-110" />
+                                </button>
+                                <button
+                                  onClick={() => handleDeleteClick(user)}
+                                  className="p-1.5 sm:p-2 text-red-600 hover:text-red-700 hover:bg-red-50 rounded-lg sm:rounded-xl transition-all mobile-action-button group/btn flex-shrink-0"
+                                  title="Delete user"
+                                >
+                                  <Trash2 className="h-4 w-4 sm:h-5 sm:w-5 transition-transform duration-300 group-hover/btn:scale-110" />
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+            
+            {/* Enhanced Empty State */}
             {filteredUsers.length === 0 && (
-              <div className="text-center py-12">
-                <Users className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                <p className="text-gray-500 font-['Roboto']">No users found</p>
+              <div className="flex flex-col items-center justify-center py-12 sm:py-16 px-4 sm:px-6">
+                <div className="w-20 h-20 sm:w-24 sm:h-24 md:w-32 md:h-32 bg-gradient-to-br from-gray-100 to-gray-200 rounded-2xl sm:rounded-3xl flex items-center justify-center mb-4 sm:mb-6 shadow-lg">
+                  <Users className="h-10 w-10 sm:h-12 sm:w-12 md:h-16 md:w-16 text-gray-400" />
+                </div>
+                <h3 className="text-lg sm:text-xl md:text-2xl font-bold text-gray-900 mb-2 font-['Poppins'] text-center">
+                  No users found
+                </h3>
+                <p className="text-sm sm:text-base text-gray-600 font-['Roboto'] text-center max-w-sm sm:max-w-md mb-4 sm:mb-6 leading-relaxed">
+                  {searchTerm || statusFilter !== "all" || roleFilter !== "all" 
+                    ? "No users match your current search and filter criteria. Try adjusting your filters or search terms."
+                    : "No users have been added yet. Start by adding your first user to the system."
+                  }
+                </p>
+                {activeTab === "staff" && !searchTerm && statusFilter === "all" && roleFilter === "all" && (
+                  <button
+                    onClick={() => setShowAddModal(true)}
+                    className="bg-gradient-to-r from-[#6D9886] to-[#5a8070] text-white px-4 sm:px-6 py-2.5 sm:py-3 rounded-xl sm:rounded-2xl hover:shadow-lg transition-all duration-300 font-['Roboto'] font-semibold flex items-center space-x-2 hover:transform hover:scale-[1.02] text-sm sm:text-base"
+                  >
+                    <Users className="h-4 w-4 sm:h-5 sm:w-5 flex-shrink-0" />
+                    <span>Add First Staff Member</span>
+                  </button>
+                )}
               </div>
             )}
           </div>
@@ -823,45 +1032,45 @@ function UserManagement() {
 
       {/* Edit User Modal */}
       {editUser && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-2 sm:p-4 z-50">
-          <div className="bg-white rounded-xl p-4 sm:p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between mb-3 sm:mb-4">
-              <h3 className="text-base sm:text-lg font-semibold text-[#1C1C1C] font-['Poppins'] truncate">Edit User</h3>
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-3 sm:p-4 z-50">
+          <div className="bg-white rounded-lg sm:rounded-xl p-4 sm:p-5 md:p-6 w-full max-w-sm sm:max-w-md max-h-[90vh] overflow-y-auto shadow-2xl modal-content mobile-modal">
+            <div className="flex items-center justify-between mb-4 sm:mb-5">
+              <h3 className="text-base sm:text-lg md:text-xl font-semibold text-[#1C1C1C] font-['Poppins']">Edit User</h3>
               <button
                 onClick={() => setEditUser(null)}
-                className="text-[#666666] hover:text-[#1C1C1C] flex-shrink-0 p-1"
+                className="text-[#666666] hover:text-[#1C1C1C] flex-shrink-0 p-1.5 sm:p-2 rounded-lg hover:bg-gray-100 transition-all touch-manipulation min-h-[40px] min-w-[40px]"
               >
                 <X className="h-5 w-5 sm:h-6 sm:w-6" />
               </button>
             </div>
-            <form onSubmit={handleEditSave} className="space-y-3 sm:space-y-4">
+            <form onSubmit={handleEditSave} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-[#1C1C1C] mb-1 font-['Roboto']">Name</label>
+                <label className="block text-sm font-medium text-[#1C1C1C] mb-2 font-['Roboto']">Name</label>
                 <input
                   type="text"
                   name="name"
                   value={editForm.name}
                   onChange={handleEditFormChange}
-                  className="w-full px-2 sm:px-3 py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto'] text-sm sm:text-base"
+                  className="w-full px-4 py-3 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto'] text-base transition-all touch-manipulation"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-[#1C1C1C] mb-1 font-['Roboto']">Email</label>
+                <label className="block text-sm font-medium text-[#1C1C1C] mb-2 font-['Roboto']">Email</label>
                 <input
                   type="email"
                   name="email"
                   value={editForm.email}
                   onChange={handleEditFormChange}
-                  className="w-full px-3 py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto']"
+                  className="w-full px-4 py-3 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto'] text-base transition-all touch-manipulation"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-[#1C1C1C] mb-1 font-['Roboto']">Role</label>
+                <label className="block text-sm font-medium text-[#1C1C1C] mb-2 font-['Roboto']">Role</label>
                 <select
                   name="role"
                   value={editForm.role}
                   onChange={handleEditFormChange}
-                  className="w-full px-3 py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto']"
+                  className="w-full px-4 py-3 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto'] text-base bg-white transition-all touch-manipulation"
                 >
                   {activeTab === "users" ? (
                     // In users tab, admins can promote users to admin
@@ -902,12 +1111,12 @@ function UserManagement() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-[#1C1C1C] mb-1 font-['Roboto']">Status</label>
+                <label className="block text-sm font-medium text-[#1C1C1C] mb-2 font-['Roboto']">Status</label>
                 <select
                   name="status"
                   value={editForm.status}
                   onChange={handleEditFormChange}
-                  className="w-full px-3 py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto']"
+                  className="w-full px-4 py-3 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto'] text-base bg-white transition-all touch-manipulation"
                 >
                   <option value="Active">Active</option>
                   <option value="Inactive">Inactive</option>
@@ -915,26 +1124,26 @@ function UserManagement() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-[#1C1C1C] mb-1 font-['Roboto']">Department</label>
+                <label className="block text-sm font-medium text-[#1C1C1C] mb-2 font-['Roboto']">Department</label>
                 <input
                   type="text"
                   name="department"
                   value={editForm.department}
                   onChange={handleEditFormChange}
-                  className="w-full px-3 py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto']"
+                  className="w-full px-4 py-3 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto'] text-base transition-all touch-manipulation"
                 />
               </div>
-              <div className="flex space-x-3 pt-4">
+              <div className="flex flex-col sm:flex-row gap-3 pt-6">
                 <button
                   type="submit"
-                  className="flex-1 bg-[#6D9886] text-white py-2 rounded-lg hover:bg-[#5a8070] transition-all font-['Roboto']"
+                  className="flex-1 bg-[#6D9886] text-white py-3 rounded-lg hover:bg-[#5a8070] transition-all font-['Roboto'] font-medium text-base touch-manipulation min-h-[48px]"
                 >
                   Save Changes
                 </button>
                 <button
                   type="button"
                   onClick={() => setEditUser(null)}
-                  className="flex-1 bg-gray-300 text-[#1C1C1C] py-2 rounded-lg hover:bg-gray-400 transition-all font-['Roboto']"
+                  className="flex-1 bg-gray-300 text-[#1C1C1C] py-3 rounded-lg hover:bg-gray-400 transition-all font-['Roboto'] font-medium text-base touch-manipulation min-h-[48px]"
                 >
                   Cancel
                 </button>
@@ -946,47 +1155,47 @@ function UserManagement() {
 
       {/* Add Staff Modal */}
       {showAddModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-2 sm:p-4 z-50">
-          <div className="bg-white rounded-xl p-4 sm:p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-semibold text-[#1C1C1C] font-['Poppins']">Add New Staff/Admin</h3>
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-xl p-5 sm:p-6 w-full max-w-md max-h-[90vh] overflow-y-auto shadow-2xl modal-content mobile-modal">
+            <div className="flex items-center justify-between mb-5">
+              <h3 className="text-lg sm:text-xl font-semibold text-[#1C1C1C] font-['Poppins']">Add New Staff/Admin</h3>
               <button
                 onClick={() => setShowAddModal(false)}
-                className="text-[#666666] hover:text-[#1C1C1C]"
+                className="text-[#666666] hover:text-[#1C1C1C] p-2 rounded-lg hover:bg-gray-100 transition-all touch-manipulation"
               >
                 <X className="h-6 w-6" />
               </button>
             </div>
             <form onSubmit={handleAddSubmit} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-[#1C1C1C] mb-1 font-['Roboto']">Name</label>
+                <label className="block text-sm font-medium text-[#1C1C1C] mb-2 font-['Roboto']">Name</label>
                 <input
                   type="text"
                   name="name"
                   value={addForm.name}
                   onChange={handleAddFormChange}
                   required
-                  className="w-full px-3 py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto']"
+                  className="w-full px-4 py-3 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto'] text-base transition-all touch-manipulation"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-[#1C1C1C] mb-1 font-['Roboto']">Email</label>
+                <label className="block text-sm font-medium text-[#1C1C1C] mb-2 font-['Roboto']">Email</label>
                 <input
                   type="email"
                   name="email"
                   value={addForm.email}
                   onChange={handleAddFormChange}
                   required
-                  className="w-full px-3 py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto']"
+                  className="w-full px-4 py-3 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto'] text-base transition-all touch-manipulation"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-[#1C1C1C] mb-1 font-['Roboto']">Role</label>
+                <label className="block text-sm font-medium text-[#1C1C1C] mb-2 font-['Roboto']">Role</label>
                 <select
                   name="role"
                   value={addForm.role}
                   onChange={handleAddFormChange}
-                  className="w-full px-3 py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto']"
+                  className="w-full px-4 py-3 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto'] text-base bg-white transition-all touch-manipulation"
                 >
                   {session?.user?.role === "superAdmin" ? (
                     <>
@@ -999,26 +1208,26 @@ function UserManagement() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-[#1C1C1C] mb-1 font-['Roboto']">Department</label>
+                <label className="block text-sm font-medium text-[#1C1C1C] mb-2 font-['Roboto']">Department</label>
                 <input
                   type="text"
                   name="department"
                   value={addForm.department}
                   onChange={handleAddFormChange}
-                  className="w-full px-3 py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto']"
+                  className="w-full px-4 py-3 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto'] text-base transition-all touch-manipulation"
                 />
               </div>
-              <div className="flex space-x-3 pt-4">
+              <div className="flex flex-col sm:flex-row gap-3 pt-6">
                 <button
                   type="submit"
-                  className="flex-1 bg-[#6D9886] text-white py-2 rounded-lg hover:bg-[#5a8070] transition-all font-['Roboto']"
+                  className="flex-1 bg-[#6D9886] text-white py-3 rounded-lg hover:bg-[#5a8070] transition-all font-['Roboto'] font-medium text-base touch-manipulation min-h-[48px]"
                 >
                   Add Staff
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowAddModal(false)}
-                  className="flex-1 bg-gray-300 text-[#1C1C1C] py-2 rounded-lg hover:bg-gray-400 transition-all font-['Roboto']"
+                  className="flex-1 bg-gray-300 text-[#1C1C1C] py-3 rounded-lg hover:bg-gray-400 transition-all font-['Roboto'] font-medium text-base touch-manipulation min-h-[48px]"
                 >
                   Cancel
                 </button>
@@ -1030,28 +1239,33 @@ function UserManagement() {
 
       {/* Delete Confirmation Modal */}
       {showDeleteModal && deleteUser && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-2 sm:p-4 z-50">
-          <div className="bg-white rounded-lg p-4 sm:p-6 w-full max-w-sm mx-4">
-            <div className="mb-4">
-              <h3 className="text-lg font-medium text-gray-900">Delete User</h3>
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-xl p-5 sm:p-6 w-full max-w-sm shadow-2xl modal-content mobile-modal">
+            <div className="mb-5">
+              <div className="flex items-center justify-center w-12 h-12 mx-auto mb-4 rounded-full bg-red-100">
+                <svg className="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
+                </svg>
+              </div>
+              <h3 className="text-lg sm:text-xl font-semibold text-gray-900 text-center font-['Poppins']">Delete User</h3>
             </div>
             
             <div className="mb-6">
-              <p className="text-gray-600 text-sm">
-                Are you sure you want to delete this user?
+              <p className="text-gray-600 text-base text-center font-['Roboto']">
+                Are you sure you want to delete this user? This action cannot be undone.
               </p>
             </div>
             
-            <div className="flex space-x-3">
+            <div className="flex flex-col sm:flex-row gap-3">
               <button
                 onClick={handleDeleteConfirm}
-                className="flex-1 bg-red-600 text-white py-2 px-4 rounded text-sm hover:bg-red-700"
+                className="flex-1 bg-red-600 text-white py-3 px-4 rounded-lg text-base font-medium hover:bg-red-700 transition-all touch-manipulation min-h-[48px]"
               >
-                Delete
+                Delete User
               </button>
               <button
                 onClick={handleDeleteCancel}
-                className="flex-1 bg-gray-300 text-gray-700 py-2 px-4 rounded text-sm hover:bg-gray-400"
+                className="flex-1 bg-gray-300 text-gray-700 py-3 px-4 rounded-lg text-base font-medium hover:bg-gray-400 transition-all touch-manipulation min-h-[48px]"
               >
                 Cancel
               </button>
@@ -1062,13 +1276,13 @@ function UserManagement() {
 
       {/* View Staff Details Modal */}
       {showViewModal && viewUser && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-2 sm:p-4 z-50">
-          <div className="bg-white rounded-xl p-4 sm:p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto mx-2 sm:mx-4">
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-xl p-5 sm:p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl modal-content mobile-modal">
             <div className="flex items-center justify-between mb-6">
-              <h3 className="text-xl font-semibold text-[#1C1C1C] font-['Poppins']">Staff Details</h3>
+              <h3 className="text-xl sm:text-2xl font-semibold text-[#1C1C1C] font-['Poppins']">Staff Details</h3>
               <button
                 onClick={handleViewClose}
-                className="text-[#666666] hover:text-[#1C1C1C] transition-colors"
+                className="text-[#666666] hover:text-[#1C1C1C] p-2 rounded-lg hover:bg-gray-100 transition-all touch-manipulation"
               >
                 <X className="h-6 w-6" />
               </button>
@@ -1192,23 +1406,23 @@ function UserManagement() {
               </div>
 
               {/* Action Buttons */}
-              <div className="flex flex-col sm:flex-row gap-3 pt-4 border-t border-gray-200">
+              <div className="flex flex-col sm:flex-row gap-3 pt-6 border-t border-gray-200 mt-6">
                 <button
                   onClick={() => {
                     handleViewClose();
                     handleEditClick(viewUser);
                   }}
-                  className="flex items-center justify-center space-x-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-all font-['Roboto']"
+                  className="flex items-center justify-center space-x-2 px-4 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-all font-['Roboto'] font-medium text-base touch-manipulation min-h-[48px] flex-1 sm:flex-none"
                 >
-                  <Edit className="h-4 w-4" />
+                  <Edit className="h-5 w-5" />
                   <span>Edit Staff</span>
                 </button>
                 
                 <button
                   onClick={handleViewClose}
-                  className="flex items-center justify-center space-x-2 px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-all font-['Roboto']"
+                  className="flex items-center justify-center space-x-2 px-4 py-3 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-all font-['Roboto'] font-medium text-base touch-manipulation min-h-[48px] flex-1 sm:flex-none"
                 >
-                  <X className="h-4 w-4" />
+                  <X className="h-5 w-5" />
                   <span>Close</span>
                 </button>
               </div>
