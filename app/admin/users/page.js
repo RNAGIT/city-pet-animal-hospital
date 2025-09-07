@@ -371,9 +371,9 @@ function UserManagement() {
     <div className="min-h-screen bg-[#FAFAFA] flex mobile-optimized">
       {/* Responsive Sidebar */}
       <div
-        className={`fixed inset-y-0 left-0 z-50 w-72 sm:w-80 md:w-72 lg:w-64 xl:w-72 bg-white shadow-xl transform ${sidebarOpen ? "translate-x-0" : "-translate-x-full"} transition-transform duration-300 ease-in-out lg:translate-x-0 lg:static lg:inset-0`}
+        className={`fixed inset-y-0 left-0 z-50 w-72 sm:w-80 md:w-72 lg:w-64 xl:w-72 bg-white shadow-xl transform ${sidebarOpen ? "translate-x-0" : "-translate-x-full"} transition-transform duration-300 ease-in-out lg:translate-x-0 lg:static lg:inset-0 flex flex-col h-screen`}
       >
-        <div className="flex items-center justify-between h-16 sm:h-18 md:h-20 lg:h-16 xl:h-18 px-3 sm:px-4 md:px-6 border-b border-gray-100">
+        <div className="flex items-center justify-between h-16 sm:h-18 md:h-20 lg:h-16 xl:h-18 px-3 sm:px-4 md:px-6 border-b border-gray-100 flex-shrink-0">
           <Link href="/" className="flex items-center space-x-2 sm:space-x-3 min-w-0 flex-1">
             <Heart className="h-7 w-7 sm:h-8 sm:w-8 md:h-10 md:w-10 lg:h-8 lg:w-8 xl:h-9 xl:w-9 text-[#6D9886] flex-shrink-0" />
             <span className="text-lg sm:text-xl md:text-2xl lg:text-xl xl:text-2xl font-bold text-[#1C1C1C] font-['Poppins'] truncate">City Pet Admin</span>
@@ -386,8 +386,8 @@ function UserManagement() {
           </button>
         </div>
 
-        <nav className="flex flex-col h-full pt-4 sm:pt-6">
-          <div className="px-3 sm:px-4 md:px-6 mb-6 sm:mb-8">
+        <nav className="flex flex-col flex-1 overflow-hidden">
+          <div className="px-3 sm:px-4 md:px-6 py-6 sm:py-8 flex-shrink-0">
             <div className="flex items-center space-x-3 sm:space-x-4 p-3 sm:p-4 bg-gradient-to-r from-green-100 to-green-50 rounded-2xl">
               <div className="relative flex-shrink-0">
                 <Image
@@ -409,7 +409,7 @@ function UserManagement() {
             </div>
           </div>
 
-          <ul className="flex-1 space-y-1.5 sm:space-y-2 px-3 sm:px-4">
+          <ul className="flex-1 space-y-1.5 sm:space-y-2 px-3 sm:px-4 overflow-y-auto">
             {sidebarItems.map((item) => {
               const IconComponent = item.icon;
               return (
@@ -435,7 +435,7 @@ function UserManagement() {
             })}
           </ul>
 
-          <div className="p-3 sm:p-4 mt-auto">
+          <div className="p-3 sm:p-4 flex-shrink-0 border-t border-gray-100">
             <button 
               onClick={handleSignOut}
               className="group flex items-center space-x-3 sm:space-x-4 w-full px-3 sm:px-4 py-3 sm:py-4 text-[#666666] hover:bg-red-50 hover:text-red-600 rounded-xl sm:rounded-2xl transition-all duration-300 touch-manipulation min-h-[48px] sm:min-h-[56px] border border-transparent hover:border-red-200 text-sm sm:text-base"

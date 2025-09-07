@@ -336,61 +336,74 @@ function DonationsManagementContent() {
     <div className="min-h-screen bg-[#FAFAFA] flex">
       {/* Sidebar */}
       <div
-        className={`fixed inset-y-0 left-0 z-50 w-64 bg-white shadow-lg transform ${sidebarOpen ? "translate-x-0" : "-translate-x-full"} transition-transform duration-300 ease-in-out lg:translate-x-0 lg:static lg:inset-0`}
+        className={`fixed inset-y-0 left-0 z-50 w-64 bg-white shadow-lg transform ${sidebarOpen ? "translate-x-0" : "-translate-x-full"} transition-transform duration-300 ease-in-out lg:translate-x-0 lg:static lg:inset-0 flex flex-col h-screen`}
       >
-        <div className="flex items-center justify-between h-16 px-6 border-b">
+        <div className="flex items-center justify-between h-16 px-6 border-b flex-shrink-0">
           <Link href="/" className="flex items-center space-x-2">
             <Heart className="h-8 w-8 text-[#6D9886]" />
-            <span className="text-xl font-bold text-[#1C1C1C] font-['Poppins']">City Pet </span>
+            <span className="text-xl font-bold text-[#1C1C1C] font-['Poppins']">City Pet Admin </span>
           </Link>
           <button onClick={() => setSidebarOpen(false)} className="lg:hidden text-[#666666] hover:text-[#6D9886]">
             <X className="h-6 w-6" />
           </button>
         </div>
 
-        <nav className="mt-8">
-          <div className="px-6 mb-6">
-            <div className="flex items-center space-x-3">
-              <Image
-                src="/placeholder.svg?height=40&width=40"
-                alt="Admin Avatar"
-                width={40}
-                height={40}
-                className="rounded-full"
-              />
-              <div>
-                <p className="text-sm font-semibold text-[#1C1C1C] font-['Poppins']">{session?.user?.name || "Admin"}</p>
-                <p className="text-xs text-[#666666] font-['Roboto']">Super Administrator</p>
+        <nav className="flex flex-col flex-1 overflow-hidden">
+          <div className="px-6 py-6 flex-shrink-0">
+            <div className="flex items-center space-x-3 p-3 bg-gradient-to-r from-green-100 to-green-50 rounded-2xl">
+              <div className="relative flex-shrink-0">
+                <Image
+                  src="/placeholder.svg?height=40&width=40"
+                  alt="Admin Avatar"
+                  width={40}
+                  height={40}
+                  className="rounded-full ring-2 ring-green-300 shadow-lg"
+                />
+                <div className="absolute -bottom-1 -right-1 w-3 h-3 bg-green-500 border-2 border-white rounded-full"></div>
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold text-[#1C1C1C] font-['Poppins'] truncate">{session?.user?.name || "Admin"}</p>
+                <p className="text-xs text-[#666666] font-['Roboto'] truncate flex items-center">
+                  <span className="w-2 h-2 bg-[#6D9886] rounded-full mr-2 flex-shrink-0"></span>
+                  <span className="truncate">Super Administrator</span>
+                </p>
               </div>
             </div>
           </div>
 
-          <ul className="space-y-2 px-4">
+          <ul className="flex-1 space-y-2 px-4 overflow-y-auto">
             {sidebarItems.map((item) => {
               const IconComponent = item.icon
               return (
                 <li key={item.name}>
                   <Link
                     href={item.href}
-                    className={`flex items-center space-x-3 px-4 py-3 rounded-xl transition-colors ${
-                      item.active ? "bg-[#6D9886] text-white" : "text-[#666666] hover:bg-[#F6F6F6] hover:text-[#6D9886]"
+                    className={`group flex items-center space-x-3 px-4 py-3 rounded-xl transition-all duration-300 min-h-[48px] relative overflow-hidden ${
+                      item.active 
+                        ? "bg-gradient-to-r from-[#6D9886] to-[#5a8070] text-white shadow-lg transform scale-[1.02]" 
+                        : "text-[#666666] hover:bg-gradient-to-r hover:from-green-100 hover:to-green-50 hover:text-[#6D9886] hover:transform hover:scale-[1.02] transition-all"
                     }`}
                   >
-                    <IconComponent className="h-5 w-5" />
-                    <span className="font-['Roboto']">{item.name}</span>
+                    <IconComponent className={`h-5 w-5 flex-shrink-0 transition-transform duration-300 ${
+                      item.active ? "" : "group-hover:scale-110"
+                    }`} />
+                    <span className="font-['Roboto'] font-medium truncate">{item.name}</span>
+                    {item.active && (
+                      <div className="absolute right-0 top-1/2 transform -translate-y-1/2 w-1 h-6 bg-white rounded-l-full"></div>
+                    )}
                   </Link>
                 </li>
               )
             })}
           </ul>
 
-          <div className="absolute bottom-4 left-4 right-4">
+          <div className="p-4 flex-shrink-0 border-t border-gray-100">
             <button 
               onClick={() => signOut({ callbackUrl: "/" })}
-              className="flex items-center space-x-3 w-full px-4 py-3 text-[#666666] hover:bg-[#F6F6F6] hover:text-red-500 rounded-xl transition-colors"
+              className="group flex items-center space-x-3 w-full px-4 py-3 text-[#666666] hover:bg-red-50 hover:text-red-600 rounded-xl transition-all duration-300 min-h-[48px] border border-transparent hover:border-red-200"
             >
-              <LogOut className="h-5 w-5" />
-              <span className="font-['Roboto']">Sign Out</span>
+              <LogOut className="h-5 w-5 flex-shrink-0 transition-transform duration-300 group-hover:scale-110" />
+              <span className="font-['Roboto'] font-medium">Sign Out</span>
             </button>
           </div>
         </nav>
