@@ -34,7 +34,7 @@ function DonatePage() {
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [receiptFiles, setReceiptFiles] = useState([]);
+  const [receiptFile, setReceiptFile] = useState(null);
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [nonCashItems, setNonCashItems] = useState([""]);
   const [nonCashDescription, setNonCashDescription] = useState("");
@@ -51,12 +51,35 @@ function DonatePage() {
   const effectiveAmount = customAmount ? parseFloat(customAmount) : (donationAmount || 0);
 
   const handleAddReceipt = () => {
+    // If showing confirmation, clear it and start fresh
+    if (showConfirmation) {
+      setShowConfirmation(false);
+      setReceiptFile(null);
+      setSubmittedDonationData(null);
+      setDonationResult(null);
+    }
     fileInputRef.current.click();
   };
 
   const handleFileChange = (e) => {
-    const newFiles = Array.from(e.target.files);
-    setReceiptFiles([...receiptFiles, ...newFiles]);
+    const selectedFile = e.target.files[0];
+    if (selectedFile) {
+      // Validate file type - only allow images
+      const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
+      if (!allowedTypes.includes(selectedFile.type)) {
+        alert('Please upload only image files (JPEG, PNG, GIF, WEBP)');
+        return;
+      }
+      
+      // Validate file size (max 5MB)
+      const maxSize = 5 * 1024 * 1024; // 5MB in bytes
+      if (selectedFile.size > maxSize) {
+        alert('File size must be less than 5MB');
+        return;
+      }
+      
+      setReceiptFile(selectedFile);
+    }
     e.target.value = "";
   };
 
@@ -85,13 +108,19 @@ function DonatePage() {
   }, [status]);
 
   const downloadPDF = async () => {
-    if (!donationResult || !submittedDonationData) return;
+    if (!donationResult || !submittedDonationData) {
+      console.error('Cannot generate PDF: Missing donation result or submitted data');
+      alert('Unable to generate PDF. Please submit a donation first.');
+      return;
+    }
     
     const doc = new jsPDF();
     const pageWidth = doc.internal.pageSize.getWidth();
     const pageHeight = doc.internal.pageSize.getHeight();
     
     // Use the preserved donation data instead of current form state
+    console.log('PDF Generation - submittedDonationData:', submittedDonationData);
+    
     const {
       firstName: submittedFirstName,
       lastName: submittedLastName,
@@ -100,7 +129,7 @@ function DonatePage() {
       donationType: submittedDonationType,
       donationCategory: submittedDonationCategory,
       amount: submittedAmount,
-      receiptFiles: submittedReceiptFiles,
+      receiptFile: submittedReceiptFile,
       submissionDate
     } = submittedDonationData;
     
@@ -194,11 +223,18 @@ function DonatePage() {
     
     yPosition += 45;
     
-    // Payment Slip Section - Use submitted receipt files
-    if (submittedReceiptFiles && submittedReceiptFiles.length > 0) {
+    // Payment Slip Section - Use submitted receipt file
+    if (submittedReceiptFile) {
+      console.log('Adding receipt to PDF:', {
+        fileName: submittedReceiptFile.name,
+        fileType: submittedReceiptFile.type,
+        fileSize: submittedReceiptFile.size,
+        isFile: submittedReceiptFile instanceof File
+      });
+      
       doc.setFontSize(12);
       doc.setFont('helvetica', 'bold');
-      doc.text('Payment Slip', 20, yPosition);
+      doc.text('Payment Receipt', 20, yPosition);
       
       yPosition += 15;
       
@@ -208,10 +244,8 @@ function DonatePage() {
       
       yPosition += 10;
       
-      // Add each receipt image to the PDF
-      for (let i = 0; i < submittedReceiptFiles.length; i++) {
-        const file = submittedReceiptFiles[i];
-        
+      // Add receipt image to the PDF
+      if (submittedReceiptFile instanceof File) {
         try {
           // Convert file to base64 and add to PDF
           const reader = new FileReader();
@@ -226,8 +260,9 @@ function DonatePage() {
                 
                 // Try different image formats
                 let imageFormat = 'JPEG';
-                if (file.type.includes('png')) imageFormat = 'PNG';
-                else if (file.type.includes('gif')) imageFormat = 'GIF';
+                if (submittedReceiptFile.type.includes('png')) imageFormat = 'PNG';
+                else if (submittedReceiptFile.type.includes('gif')) imageFormat = 'GIF';
+                else if (submittedReceiptFile.type.includes('webp')) imageFormat = 'WEBP';
                 
                 doc.addImage(imgData, imageFormat, 20, yPosition, maxWidth, maxHeight);
                 
@@ -237,20 +272,28 @@ function DonatePage() {
                 // Add placeholder text if image fails
                 doc.setFontSize(10);
                 doc.setFont('helvetica', 'normal');
-                doc.text('Payment slip uploaded', 20, yPosition + 15);
-                doc.text(`File: ${file.name}`, 20, yPosition + 25);
+                doc.text('Payment receipt uploaded', 20, yPosition + 15);
+                doc.text(`File: ${submittedReceiptFile.name}`, 20, yPosition + 25);
                 resolve();
               }
             };
             reader.onerror = reject;
-            reader.readAsDataURL(file);
+            reader.readAsDataURL(submittedReceiptFile);
           });
         } catch (error) {
-          console.error('Error processing payment slip:', error);
+          console.error('Error processing payment receipt:', error);
           doc.setFontSize(10);
           doc.setFont('helvetica', 'normal');
-          doc.text('Payment slip uploaded', 20, yPosition + 15);
-          doc.text(`File: ${file.name}`, 20, yPosition + 25);
+          doc.text('Payment receipt uploaded', 20, yPosition + 15);
+          doc.text(`File: ${submittedReceiptFile.name}`, 20, yPosition + 25);
+        }
+      } else {
+        // Fallback for when file is not available
+        doc.setFontSize(10);
+        doc.setFont('helvetica', 'normal');
+        doc.text('Payment receipt was uploaded', 20, yPosition + 15);
+        if (submittedReceiptFile && submittedReceiptFile.name) {
+          doc.text(`File: ${submittedReceiptFile.name}`, 20, yPosition + 25);
         }
       }
       
@@ -326,10 +369,10 @@ function DonatePage() {
         formData.append('deliveryMethod', deliveryMethod);
       }
 
-      // Add files
-      receiptFiles.forEach((file) => {
-        formData.append('files', file);
-      });
+      // Add file (single receipt)
+      if (receiptFile) {
+        formData.append('files', receiptFile);
+      }
 
       // Submit to API
       const response = await fetch('/api/donations', {
@@ -351,7 +394,7 @@ function DonatePage() {
            donationType,
            donationCategory,
            amount: effectiveAmount,
-           receiptFiles: [...receiptFiles], // Create a copy
+           receiptFile: receiptFile, // Store the actual File object
            submissionDate: new Date().toISOString(),
            nonCashItems: donationCategory === 'non-cash' ? [...nonCashItems] : null,
            nonCashDescription: donationCategory === 'non-cash' ? nonCashDescription : null
@@ -362,7 +405,7 @@ function DonatePage() {
          // Refresh donation status
          fetchUserDonationStatus();
          
-         // Clear form
+         // Clear form (but keep receiptFile reference for PDF generation)
          setFirstName("");
          setLastName("");
          setEmail("");
@@ -371,7 +414,8 @@ function DonatePage() {
          setDonationAmount(0);
          setNonCashItems([""]);
          setNonCashDescription("");
-         setReceiptFiles([]);
+         // Don't clear receiptFile immediately to allow PDF generation
+         // It will be cleared when user starts a new donation
        } else {
          setError(result.error || 'Failed to submit donation');
        }
@@ -418,7 +462,16 @@ function DonatePage() {
               <div className="flex space-x-4">
                 <button
                   type="button"
-                  onClick={() => setDonationCategory("cash")}
+                  onClick={() => {
+                    setDonationCategory("cash");
+                    // Clear confirmation state when starting new donation
+                    if (showConfirmation) {
+                      setShowConfirmation(false);
+                      setReceiptFile(null);
+                      setSubmittedDonationData(null);
+                      setDonationResult(null);
+                    }
+                  }}
                   className={`flex-1 py-3 px-4 rounded-xl font-semibold transition-all ${
                     donationCategory === "cash"
                       ? "bg-[#6D9886] text-white"
@@ -429,7 +482,16 @@ function DonatePage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setDonationCategory("non-cash")}
+                  onClick={() => {
+                    setDonationCategory("non-cash");
+                    // Clear confirmation state when starting new donation
+                    if (showConfirmation) {
+                      setShowConfirmation(false);
+                      setReceiptFile(null);
+                      setSubmittedDonationData(null);
+                      setDonationResult(null);
+                    }
+                  }}
                   className={`flex-1 py-3 px-4 rounded-xl font-semibold transition-all ${
                     donationCategory === "non-cash"
                       ? "bg-[#6D9886] text-white"
@@ -588,35 +650,40 @@ function DonatePage() {
                         onClick={handleAddReceipt}
                         className="bg-green-600 text-white py-3 px-4 rounded-xl hover:bg-green-400 transition-all"
                       >
-                        {receiptFiles.length > 0 ? "Add Another Receipt" : "Upload Slip"}
+                        {receiptFile ? "Replace Receipt" : "Upload Receipt"}
                       </button>
                       <input
                         type="file"
                         ref={fileInputRef}
                         style={{ display: "none" }}
                         onChange={handleFileChange}
-                        multiple
+                        accept="image/*"
                       />
-                                             {receiptFiles.length > 0 ? (
+                      {receiptFile ? (
                          <div className="mt-4 space-y-2">
-                           <h4 className="font-semibold">Added Receipts:</h4>
-                           {receiptFiles.map((file, index) => (
-                             <div key={index} className="flex justify-between items-center">
-                               <span className="text-[#666666]">{file.name}</span>
-                               <button
-                                 type="button"
-                                 onClick={() => setReceiptFiles(receiptFiles.filter((_, i) => i !== index))}
-                                 className="text-red-600 hover:text-red-800"
-                               >
-                                 Delete
-                               </button>
+                           <h4 className="font-semibold">Receipt Uploaded:</h4>
+                           <div className="flex justify-between items-center p-3 bg-green-50 border border-green-200 rounded-xl">
+                             <div className="flex items-center space-x-2">
+                               <span className="text-green-600">📷</span>
+                               <span className="text-green-800 font-medium">{receiptFile.name}</span>
+                               <span className="text-green-600 text-sm">({(receiptFile.size / 1024).toFixed(1)} KB)</span>
                              </div>
-                           ))}
+                             <button
+                               type="button"
+                               onClick={() => setReceiptFile(null)}
+                               className="text-red-600 hover:text-red-800 px-2 py-1 rounded hover:bg-red-50 transition-colors"
+                             >
+                               Remove
+                             </button>
+                           </div>
                          </div>
                        ) : (
                          <div className="mt-4 p-3 bg-yellow-50 border border-yellow-200 rounded-xl">
                            <p className="text-yellow-800 text-sm font-['Roboto']">
-                             ⚠️ Please upload your payment slip to proceed with the donation.
+                             ⚠️ Please upload a payment receipt image to proceed with the donation.
+                           </p>
+                           <p className="text-yellow-700 text-xs mt-1 font-['Roboto']">
+                             Accepted formats: JPEG, PNG, GIF, WEBP (Max size: 5MB)
                            </p>
                          </div>
                        )}
@@ -643,9 +710,9 @@ function DonatePage() {
                   </div>
                 </div>
 
-                                 <button
+                 <button
                    type="submit"
-                   disabled={isProcessing || effectiveAmount <= 0 || receiptFiles.length === 0}
+                   disabled={isProcessing || effectiveAmount <= 0 || !receiptFile}
                    className="w-full bg-[#FFB344] text-white py-4 rounded-xl font-semibold hover:bg-[#e09d3a] transition-all transform hover:-translate-y-1 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none flex items-center justify-center"
                  >
                   {isProcessing ? (
@@ -674,16 +741,35 @@ function DonatePage() {
 
                 {showConfirmation && (
                   <div className="mt-6 p-4 bg-green-100 rounded-xl">
-                    <p className="text-green-800 font-['Roboto']">Your payment will be verified by our team.</p>
-                    <button
-                      onClick={downloadPDF}
-                      className="mt-2 bg-[#6D9886] text-white py-2 px-4 rounded-xl font-semibold hover:bg-[#5a7a6b] transition-all flex items-center shadow-lg"
-                    >
-                      <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                      </svg>
-                      Download Professional Receipt
-                    </button>
+                    <p className="text-green-800 font-['Roboto'] mb-3">✅ Your payment will be verified by our team.</p>
+                    <div className="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-3">
+                      <button
+                        onClick={downloadPDF}
+                        className="bg-[#6D9886] text-white py-2 px-4 rounded-xl font-semibold hover:bg-[#5a7a6b] transition-all flex items-center justify-center shadow-lg"
+                      >
+                        <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                        Download Receipt
+                      </button>
+                      <button
+                        onClick={() => {
+                          setShowConfirmation(false);
+                          setReceiptFile(null);
+                          setSubmittedDonationData(null);
+                          setDonationResult(null);
+                          setFirstName("");
+                          setLastName("");
+                          setEmail("");
+                          setPhone("");
+                          setCustomAmount("");
+                          setDonationAmount(0);
+                        }}
+                        className="bg-gray-500 text-white py-2 px-4 rounded-xl font-semibold hover:bg-gray-600 transition-all flex items-center justify-center"
+                      >
+                        Make Another Donation
+                      </button>
+                    </div>
                   </div>
                 )}
               </form>

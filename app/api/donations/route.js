@@ -87,43 +87,60 @@ export async function POST(request) {
       }
     }
 
-    // Handle file uploads (payment slips)
-    const files = formData.getAll('files');
-    let uploadedFiles = [];
+    // Handle single receipt file upload
+    const receiptFile = formData.get('files'); // Get single file
+    let uploadedReceipt = null;
 
-    if (files && files.length > 0) {
-      // Convert files to buffers for Cloudinary upload
-      const fileBuffers = await Promise.all(
-        files.map(async (file) => {
-          const buffer = await file.arrayBuffer();
-          return {
-            buffer: `data:${file.type};base64,${Buffer.from(buffer).toString('base64')}`,
-            originalName: file.name
+    if (receiptFile && receiptFile.name) {
+      // Validate file type - only allow images
+      const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
+      if (!allowedTypes.includes(receiptFile.type)) {
+        return NextResponse.json(
+          { error: 'Only image files are allowed for receipts (JPEG, PNG, GIF, WEBP)' },
+          { status: 400 }
+        );
+      }
+
+      // Validate file size (max 5MB)
+      const maxSize = 5 * 1024 * 1024; // 5MB
+      if (receiptFile.size > maxSize) {
+        return NextResponse.json(
+          { error: 'Receipt file size must be less than 5MB' },
+          { status: 400 }
+        );
+      }
+
+      try {
+        // Convert file to buffer for Cloudinary upload
+        const buffer = await receiptFile.arrayBuffer();
+        const base64Buffer = `data:${receiptFile.type};base64,${Buffer.from(buffer).toString('base64')}`;
+        
+        // Upload single file to Cloudinary
+        const { uploadDonationFile } = await import('@/lib/cloudinary');
+        const uploadResult = await uploadDonationFile(base64Buffer, receiptFile.name, 'petcare/receipts');
+        
+        if (uploadResult.success) {
+          uploadedReceipt = {
+            originalName: uploadResult.originalName,
+            cloudinaryUrl: uploadResult.url,
+            cloudinaryPublicId: uploadResult.publicId,
+            uploadedAt: uploadResult.uploadedAt
           };
-        })
-      );
-
-      // Upload to Cloudinary
-      const uploadResult = await uploadMultipleDonationFiles(fileBuffers);
-      
-      if (uploadResult.success) {
-        uploadedFiles = uploadResult.uploaded.map(upload => ({
-          originalName: upload.originalName,
-          cloudinaryUrl: upload.url,
-          cloudinaryPublicId: upload.publicId,
-          uploadedAt: upload.uploadedAt
-        }));
-      } else {
-        console.error('File upload failed:', uploadResult.error);
-        // Continue with donation creation even if file upload fails
-        // Files can be uploaded later by admin if needed
+        } else {
+          console.error('Receipt upload failed:', uploadResult.error);
+          // Continue with donation creation even if file upload fails
+          // Receipt can be uploaded later by admin if needed
+        }
+      } catch (error) {
+        console.error('Error processing receipt file:', error);
+        // Continue with donation creation
       }
     }
 
     // Create donation in database
     const donation = new Donation({
       ...donationData,
-      paymentSlips: uploadedFiles,
+      receipt: uploadedReceipt,
       status: 'pending'
     });
 
@@ -138,7 +155,7 @@ export async function POST(request) {
         category: donation.category,
         status: donation.status,
         submittedAt: donation.submittedAt,
-        filesUploaded: uploadedFiles.length
+        receiptUploaded: !!uploadedReceipt
       }
     }, { status: 201 });
 

@@ -970,37 +970,45 @@ function DonationsManagementContent() {
                 </div>
               </div>
 
-              {/* Payment Slips */}
-              {selectedDonation.paymentSlips && selectedDonation.paymentSlips.length > 0 && (
+              {/* Receipt Image */}
+              {selectedDonation.receipt && (
                 <div className="mt-6 space-y-4">
                   <h3 className="text-lg font-semibold text-[#1C1C1C] font-['Poppins'] flex items-center space-x-2">
                     <FileText className="h-5 w-5" />
-                    <span>Payment Slips ({selectedDonation.paymentSlips.length})</span>
+                    <span>Payment Receipt</span>
                   </h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {selectedDonation.paymentSlips.map((slip, idx) => (
-                      <div key={idx} className="bg-[#F6F6F6] p-4 rounded-xl">
+                  <div className="bg-[#F6F6F6] p-4 rounded-xl">
+                    <div className="flex items-start space-x-4">
+                      <div className="flex-shrink-0">
+                        <img 
+                          src={selectedDonation.receipt.cloudinaryUrl} 
+                          alt="Payment Receipt"
+                          className="w-24 h-32 object-cover rounded-lg border border-gray-200"
+                          loading="lazy"
+                        />
+                      </div>
+                      <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between">
                           <div>
                             <p className="font-medium text-[#1C1C1C] font-['Roboto'] truncate">
-                              {slip.originalName}
+                              📷 {selectedDonation.receipt.originalName}
                             </p>
-                            <p className="text-xs text-[#666666] font-['Roboto']">
-                              {new Date(slip.uploadedAt).toLocaleString()}
+                            <p className="text-xs text-[#666666] font-['Roboto'] mt-1">
+                              Uploaded: {new Date(selectedDonation.receipt.uploadedAt).toLocaleString()}
                             </p>
                           </div>
                           <a 
-                            href={slip.cloudinaryUrl} 
+                            href={selectedDonation.receipt.cloudinaryUrl} 
                             target="_blank" 
                             rel="noopener noreferrer"
-                            className="p-2 text-[#6D9886] hover:bg-[#6D9886] hover:bg-opacity-10 rounded-lg transition-colors"
-                            title="View File"
+                            className="flex-shrink-0 p-2 text-[#6D9886] hover:bg-[#6D9886] hover:bg-opacity-10 rounded-lg transition-colors ml-2"
+                            title="View Full Image"
                           >
                             <ExternalLink className="h-4 w-4" />
                           </a>
                         </div>
                       </div>
-                    ))}
+                    </div>
                   </div>
                 </div>
               )}
