@@ -9,7 +9,7 @@ import bcrypt from "bcryptjs";
 export async function GET(request) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session || session.user.role !== "superAdmin") {
+    if (!session || (session.user.role !== "superAdmin" && session.user.role !== "admin")) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -26,12 +26,17 @@ export async function GET(request) {
 export async function POST(request) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session || session.user.role !== "superAdmin") {
+    if (!session || (session.user.role !== "superAdmin" && session.user.role !== "admin")) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const { name, email, role, department } = await request.json();
     const { db } = await connectToDatabase();
+
+    // Role-based restrictions for creating users
+    if (session.user.role === "admin" && role === "superAdmin") {
+      return NextResponse.json({ error: "Admins cannot create super admin accounts" }, { status: 403 });
+    }
 
     // Check if user already exists
     const existingUser = await db.collection("users").findOne({ email });
@@ -72,7 +77,7 @@ export async function POST(request) {
 export async function PUT(request) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session || session.user.role !== "superAdmin") {
+    if (!session || (session.user.role !== "superAdmin" && session.user.role !== "admin")) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -113,6 +118,30 @@ export async function PUT(request) {
       return NextResponse.json({ error: "User ID is required" }, { status: 400 });
     }
 
+    // Get the user being updated to check their current role
+    const userToUpdate = await db.collection("users").findOne({ _id: new ObjectId(userId) });
+    if (!userToUpdate) {
+      return NextResponse.json({ error: "User not found" }, { status: 404 });
+    }
+
+    // Role change restrictions
+    if (role !== undefined && role !== userToUpdate.role) {
+      // Admins can only promote users to admin, not to superAdmin
+      if (session.user.role === "admin" && role === "superAdmin") {
+        return NextResponse.json({ error: "Admins cannot promote users to super admin" }, { status: 403 });
+      }
+      
+      // Admins cannot demote other admins or super admins
+      if (session.user.role === "admin" && (userToUpdate.role === "admin" || userToUpdate.role === "superAdmin")) {
+        return NextResponse.json({ error: "Admins cannot modify other admin or super admin accounts" }, { status: 403 });
+      }
+      
+      // Prevent demoting super admins
+      if (userToUpdate.role === "superAdmin" && role !== "superAdmin") {
+        return NextResponse.json({ error: "Cannot demote super admin" }, { status: 403 });
+      }
+    }
+
     const updateFields = {};
     if (name !== undefined) updateFields.name = name;
     if (email !== undefined) updateFields.email = email;
@@ -150,7 +179,7 @@ export async function PUT(request) {
 export async function DELETE(request) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session || session.user.role !== "superAdmin") {
+    if (!session || (session.user.role !== "superAdmin" && session.user.role !== "admin")) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -167,9 +196,14 @@ export async function DELETE(request) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    // Prevent deletion of super admin
+    // Role-based deletion restrictions
     if (user.role === "superAdmin") {
       return NextResponse.json({ error: "Cannot delete super admin" }, { status: 400 });
+    }
+    
+    // Admins cannot delete other admins
+    if (session.user.role === "admin" && user.role === "admin") {
+      return NextResponse.json({ error: "Admins cannot delete other admin accounts" }, { status: 403 });
     }
 
     const result = await db.collection("users").deleteOne({ _id: new ObjectId(userId) });
