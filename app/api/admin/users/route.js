@@ -66,7 +66,7 @@ export async function POST(request) {
     return NextResponse.json({ 
       message: "User created successfully", 
       user: { ...userData, _id: result.insertedId },
-      tempPassword: randomPassword // Only for admin to share with user
+      tempPassword: randomPassword // Only for admin to share with new user
     }, { status: 201 });
   } catch (error) {
     console.error("POST /api/admin/users error:", error);
