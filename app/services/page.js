@@ -443,17 +443,17 @@ function ServicesPage() {
             Book an appointment today and give your pet the care they deserve
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <button className="bg-white text-[#6D9886] px-8 py-4 rounded-xl text-lg font-semibold hover:bg-gray-100 transition-all transform hover:-translate-y-1 hover:shadow-lg flex items-center justify-center">
-              <Calendar className="mr-2 h-5 w-5" />
-              Schedule Appointment
-            </button>
-            <a href="tel:5551234568">
-            <button className="bg-[#FFB344] text-white px-8 py-4 rounded-xl text-lg font-semibold hover:bg-[#e09d3a] transition-all transform hover:-translate-y-1 hover:shadow-lg flex items-center justify-center">
-              <Phone className="mr-2 h-5 w-5" />
-              Call Now: 0777901213
-            </button>
-            </a>
-          </div>
+      <Link href="/Appointment" className="bg-white text-[#6D9886] px-8 py-4 rounded-xl text-lg font-semibold hover:bg-gray-100 transition-all transform hover:-translate-y-1 hover:shadow-lg flex items-center justify-center">
+        <Calendar className="mr-2 h-5 w-5" />
+        Schedule Appointment
+      </Link>
+      <a href="tel:0777901213">
+        <button className="bg-[#FFB344] text-white px-8 py-4 rounded-xl text-lg font-semibold hover:bg-[#e09d3a] transition-all transform hover:-translate-y-1 hover:shadow-lg flex items-center justify-center">
+          <Phone className="mr-2 h-5 w-5" />
+          Call Now: 0777901213
+        </button>
+      </a>
+    </div>
         </div>
       </section>
 
