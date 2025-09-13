@@ -1,4 +1,3 @@
-// app/signup/page.js
 "use client";
 import { SessionProvider } from "next-auth/react";
 import { useState } from "react";
@@ -14,7 +13,6 @@ export default function SignupPageWrapper() {
       <Head>
         <title>Sign Up - City Pet Animal Hospital</title>
         <meta name="description" content="Create your account at City Pet Animal Hospital to adopt pets, make donations, and access exclusive services." />
-        <meta name="keywords" content="sign up, create account, pet adoption account, veterinary registration" />
       </Head>
       <SignupPage />
     </SessionProvider>
@@ -35,6 +33,7 @@ function SignupPage() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errors, setErrors] = useState({});
+  const [successMessage, setSuccessMessage] = useState("");
   const router = useRouter();
 
   const passwordRequirements = [
@@ -65,8 +64,11 @@ function SignupPage() {
     }
     if (!formData.email) {
       newErrors.email = "Email is required";
-    } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
+    } else if (!/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(formData.email)) {
       newErrors.email = "Please enter a valid email";
+    }
+    if (formData.phone && !/^(\+\d{1,3}[- ]?)?\d{10}$/.test(formData.phone)) {
+      newErrors.phone = "Please enter a valid phone number (e.g., +1234567890 or 1234567890)";
     }
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -111,6 +113,7 @@ function SignupPage() {
     if (!validateStep2()) return;
 
     setIsLoading(true);
+    setSuccessMessage("");
     try {
       const response = await fetch("/api/users", {
         method: "POST",
@@ -123,13 +126,29 @@ function SignupPage() {
         }),
       });
       const data = await response.json();
+      console.log("Signup API response:", data, "Status:", response.status);
       if (!response.ok) {
+        console.error("Signup API error:", data);
         setErrors({ general: data.error || "Failed to create account" });
         setIsLoading(false);
         return;
       }
-      setCurrentStep(3);
+      setErrors({});
+      setSuccessMessage(`Account created! Please check your email (${formData.email}) to verify your account within 5 minutes.`);
+      setFormData({
+        fullName: "",
+        email: "",
+        phone: "",
+        password: "",
+        confirmPassword: "",
+        agreeToTerms: false,
+      });
+      setTimeout(() => {
+        console.log("Redirecting to /verify with email:", formData.email);
+        router.push(`/verify?email=${encodeURIComponent(formData.email)}`);
+      }, 2000);
     } catch (err) {
+      console.error("Signup fetch error:", err);
       setErrors({ general: "An error occurred. Please try again." });
     } finally {
       setIsLoading(false);
@@ -144,38 +163,6 @@ function SignupPage() {
     if (passedRequirements <= 4) return { strength: 75, label: "Good", color: "bg-blue-500" };
     return { strength: 100, label: "Strong", color: "bg-green-500" };
   };
-
-  if (currentStep === 3) {
-    return (
-      <div className="min-h-screen bg-[#F9F7F4] flex items-center justify-center p-8">
-        <div className="max-w-md w-full text-center">
-          <div className="bg-white p-8 rounded-2xl shadow-lg">
-            <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
-              <Check className="h-10 w-10 text-green-500" />
-            </div>
-            <h1 className="text-3xl font-bold text-[#1C1C1C] mb-4 font-['Poppins']">Welcome to City Pet Animal Hospital!</h1>
-            <p className="text-[#666666] mb-6 font-['Roboto']">
-              Your account has been created successfully. We've sent a verification email to {formData.email}.
-            </p>
-            <div className="space-y-4">
-              <Link
-                href="/login"
-                className="block w-full bg-[#6D9886] text-white py-3 rounded-xl font-semibold hover:bg-[#5a8070] transition-all"
-              >
-                Sign In to Your Account
-              </Link>
-              <Link
-                href="/"
-                className="block w-full border-2 border-[#6D9886] text-[#6D9886] py-3 rounded-xl font-semibold hover:bg-[#6D9886] hover:text-white transition-all"
-              >
-                Continue to Homepage
-              </Link>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="min-h-screen bg-[#F9F7F4] flex">
@@ -218,6 +205,20 @@ function SignupPage() {
                 : "Set up your password and preferences"}
             </p>
           </div>
+          {successMessage && (
+            <div className="mb-6 text-center">
+              <p className="text-green-500 font-['Roboto']">{successMessage}</p>
+              <p className="text-[#666666] mt-2 font-['Roboto']">
+                Didn’t receive the email?{" "}
+                <Link
+                  href={`/verify?email=${encodeURIComponent(formData.email)}`}
+                  className="text-[#6D9886] hover:text-[#5a8070] font-semibold"
+                >
+                  Go to verification page
+                </Link>
+              </p>
+            </div>
+          )}
           {currentStep === 1 && (
             <form
               onSubmit={(e) => {
@@ -286,10 +287,17 @@ function SignupPage() {
                     name="phone"
                     value={formData.phone}
                     onChange={handleInputChange}
-                    className="w-full pl-12 pr-4 py-3 border border-[#E5E5E5] rounded-xl focus:outline-none focus:border-[#6D9886] focus:ring-2 focus:ring-[#6D9886] focus:ring-opacity-20 transition-all font-['Roboto']"
+                    className={`w-full pl-12 pr-4 py-3 border rounded-xl focus:outline-none transition-all font-['Roboto'] ${
+                      errors.phone
+                        ? "border-red-500 focus:border-red-500 focus:ring-2 focus:ring-red-200"
+                        : "border-[#E5E5E5] focus:border-[#6D9886] focus:ring-2 focus:ring-[#6D9886] focus:ring-opacity-20"
+                    }`}
                     placeholder="Enter your phone number"
                   />
                 </div>
+                {errors.phone && (
+                  <p className="mt-1 text-sm text-red-500 animate-fade-in font-['Roboto']">{errors.phone}</p>
+                )}
               </div>
               <button
                 type="submit"
@@ -484,16 +492,6 @@ function SignupPage() {
             <p className="text-xl mb-8 font-['Roboto']">
               Create an account to adopt pets, schedule appointments, and be part of our mission to save lives.
             </p>
-            <div className="grid grid-cols-2 gap-8 text-center">
-              <div>
-                <div className="text-3xl font-bold mb-2 font-['Poppins']">Easy</div>
-                <div className="text-sm font-['Roboto']">Adoption Process</div>
-              </div>
-              <div>
-                <div className="text-3xl font-bold mb-2 font-['Poppins']">24/7</div>
-                <div className="text-sm font-['Roboto']">Support</div>
-              </div>
-            </div>
           </div>
         </div>
       </div>

@@ -30,6 +30,10 @@ export const authOptions = {
             throw new Error("No user found with this email");
           }
 
+          if (!user.isVerified) {
+            throw new Error("Please verify your email before logging in");
+          }
+
           const isValid = await bcrypt.compare(credentials.password, user.password);
           if (!isValid) {
             throw new Error("Invalid password");
@@ -52,6 +56,14 @@ export const authOptions = {
     }),
   ],
   callbacks: {
+    async signIn({ user }) {
+      const { db } = await connectToDatabase();
+      const dbUser = await db.collection("users").findOne({ email: user.email });
+      if (!dbUser.isVerified) {
+        throw new Error("Please verify your email before logging in");
+      }
+      return true;
+    },
     async jwt({ token, user, trigger }) {
       if (user) {
         token.role = user.role;
@@ -78,7 +90,7 @@ export const authOptions = {
         session.user.id = token.id;
         session.user.role = token.role;
         
-        // Also update lastLogin on session refresh (every time user accesses the app)
+        // Also update lastLogin on session refresh
         if (token.id) {
           try {
             const { db } = await connectToDatabase();
