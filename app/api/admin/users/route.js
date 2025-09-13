@@ -124,23 +124,18 @@ export async function PUT(request) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    // Role change restrictions
-    if (role !== undefined && role !== userToUpdate.role) {
-      // Admins can only promote users to admin, not to superAdmin
-      if (session.user.role === "admin" && role === "superAdmin") {
-        return NextResponse.json({ error: "Admins cannot promote users to super admin" }, { status: 403 });
-      }
-      
-      // Admins cannot demote other admins or super admins
-      if (session.user.role === "admin" && (userToUpdate.role === "admin" || userToUpdate.role === "superAdmin")) {
+    // Permission restrictions
+    if (session.user.role === "admin") {
+      // Admins cannot modify other admins or super admins at all
+      if (userToUpdate.role === "admin" || userToUpdate.role === "superAdmin") {
         return NextResponse.json({ error: "Admins cannot modify other admin or super admin accounts" }, { status: 403 });
       }
-      
-      // Prevent demoting super admins
-      if (userToUpdate.role === "superAdmin" && role !== "superAdmin") {
-        return NextResponse.json({ error: "Cannot demote super admin" }, { status: 403 });
+      // Additional check for role promotion
+      if (role !== undefined && role === "superAdmin") {
+        return NextResponse.json({ error: "Admins cannot promote users to super admin" }, { status: 403 });
       }
     }
+    // Note: Super admins can modify anyone including other super admins
 
     const updateFields = {};
     if (name !== undefined) updateFields.name = name;
@@ -196,9 +191,9 @@ export async function DELETE(request) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    // Role-based deletion restrictions
-    if (user.role === "superAdmin") {
-      return NextResponse.json({ error: "Cannot delete super admin" }, { status: 400 });
+    // Role-based deletion restrictions - only super admins can delete other super admins
+    if (user.role === "superAdmin" && session.user.role !== "superAdmin") {
+      return NextResponse.json({ error: "Only super admins can delete super admin accounts" }, { status: 403 });
     }
     
     // Admins cannot delete other admins
