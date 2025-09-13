@@ -907,10 +907,11 @@ function PetsPage() {
                     <button
                       onClick={() => {
                         if (status !== "authenticated") {
-                          router.push("/login?redirect=/pets");
+                          router.push(`/login?redirect=/adopt/${selectedPet._id || selectedPet.id}`);
                           return;
                         }
-                        // ...proceed with adoption or scheduling logic...
+                        // Navigate to adoption application form
+                        router.push(`/adopt/${selectedPet._id || selectedPet.id}`);
                       }}
                       className="flex-1 bg-[#6D9886] text-white py-3 rounded-xl font-semibold hover:bg-[#5a8070] transition-all transform hover:-translate-y-0.5"
                     >
@@ -922,7 +923,8 @@ function PetsPage() {
                           router.push("/login?redirect=/pets");
                           return;
                         }
-                        // ...proceed with adoption or scheduling logic...
+                        // Navigate to appointment scheduling (to be implemented)
+                        router.push("/Appointment");
                       }}
                       className="flex-1 border-2 border-[#6D9886] text-[#6D9886] py-3 rounded-xl font-semibold hover:bg-[#6D9886] hover:text-white transition-all"
                     >
