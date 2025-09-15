@@ -317,7 +317,9 @@ function RecordsManagementContent() {
                 <p className="text-xs sm:text-sm font-semibold text-[#1C1C1C] font-['Poppins'] truncate">{session?.user?.name || "Admin"}</p>
                 <p className="text-xs text-[#666666] font-['Roboto'] truncate flex items-center">
                   <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-[#6D9886] rounded-full mr-1.5 sm:mr-2 flex-shrink-0"></span>
-                  <span className="truncate">Super Administrator</span>
+                  <span className="truncate capitalize">
+                    {session?.user?.role === "superAdmin" ? "Super Administrator" : "Administrator"}
+                  </span>
                 </p>
               </div>
             </div>

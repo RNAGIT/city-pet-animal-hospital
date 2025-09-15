@@ -60,6 +60,7 @@ function UserManagement() {
     { name: "Settings", href: "/admin/settings", icon: Settings },
   ]
 
+  // Sign out function
   const handleSignOut = () => {
     signOut({ callbackUrl: "/" });
   };
@@ -70,7 +71,7 @@ function UserManagement() {
     fetchUsers();
   }, [session, status, router]);
 
-
+//users from api
   const fetchUsers = async () => {
     try {
       const response = await fetch("/api/admin/users");
@@ -85,6 +86,7 @@ function UserManagement() {
     }
   };
 
+  //user edits
   const handleEditClick = (user) => {
     setEditUser(user);
     setEditForm({
@@ -97,6 +99,7 @@ function UserManagement() {
     setEditFormErrors({});
   };
 
+  // user (update edit form)
   const handleEditFormChange = (e) => {
     setEditForm({
       ...editForm,
@@ -104,6 +107,7 @@ function UserManagement() {
     });
   };
 
+  // user (send updates to api)
   const handleEditSave = async (e) => {
     e.preventDefault();
     try {
@@ -125,12 +129,13 @@ function UserManagement() {
     }
   };
 
-
+  // user (open delete user)
   const handleDeleteClick = (user) => {
     setDeleteUser(user);
     setShowDeleteModal(true);
   };
 
+//user (delete send api)
   const handleDeleteConfirm = async () => {
     if (!deleteUser) return;
     
@@ -155,6 +160,7 @@ function UserManagement() {
     }
   };
 
+  //cancel delete
   const handleDeleteCancel = () => {
     setShowDeleteModal(false);
     setDeleteUser(null);
@@ -305,6 +311,7 @@ function UserManagement() {
     }
   };
 
+  //filtering users and staff
   const getFilteredUsers = () => {
     return users.filter(user => {
       const matchesSearch = user.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -401,9 +408,11 @@ function UserManagement() {
               </div>
               <div className="min-w-0 flex-1">
                 <p className="text-base sm:text-lg font-semibold text-[#1C1C1C] font-['Poppins'] truncate">{session?.user?.name || "Admin"}</p>
-                <p className="text-xs sm:text-sm text-[#666666] font-['Roboto'] truncate flex items-center">
+                <p className="text-xs text-[#666666] font-['Roboto'] truncate flex items-center">
                   <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-[#6D9886] rounded-full mr-1.5 sm:mr-2 flex-shrink-0"></span>
-                  <span className="truncate">Super Administrator</span>
+                  <span className="truncate capitalize">
+                    {session?.user?.role === "superAdmin" ? "Super Administrator" : "Administrator"}
+                  </span>
                 </p>
               </div>
             </div>
@@ -611,6 +620,7 @@ function UserManagement() {
             </div>
           </div>
 
+              {/*add staff*/}
           {/* Responsive Action Buttons - Staff Tab Only */}
           {activeTab === "staff" && (
             <div className="bg-white border-b border-gray-200">
@@ -694,7 +704,9 @@ function UserManagement() {
               </div>
             </div>
           )}
+          
 
+          {/* user */}
           {/* Mobile-First Users Display */}
           <div className={`${selectedUsers.length > 0 ? 'pb-32 lg:pb-6' : 'pb-6'}`}>
             {/* Desktop Table */}
@@ -823,7 +835,7 @@ function UserManagement() {
                       {activeTab !== "logged" && (
                         <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                           <div className="flex items-center space-x-2">
-                            {/* View button only for staff members */}
+                            {/* View button - admins can view all staff members including super admins */}
                             {(user.role === "admin" || user.role === "superAdmin") && (
                               <button
                                 onClick={() => handleViewClick(user)}
@@ -831,25 +843,34 @@ function UserManagement() {
                                 title="View details"
                               >
                                 <svg className="h-4 w-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 616 0z" />
                                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                                 </svg>
                               </button>
                             )}
-                            <button
-                              onClick={() => handleEditClick(user)}
-                              className="p-2 text-blue-600 hover:text-blue-900 hover:bg-blue-50 rounded-lg transition-all flex-shrink-0"
-                              title="Edit user"
-                            >
-                              <Edit className="h-4 w-4 flex-shrink-0" />
-                            </button>
-                            <button
-                              onClick={() => handleDeleteClick(user)}
-                              className="p-2 text-red-600 hover:text-red-900 hover:bg-red-50 rounded-lg transition-all flex-shrink-0"
-                              title="Delete user"
-                            >
-                              <Trash2 className="h-4 w-4 flex-shrink-0" />
-                            </button>
+                            {/* Edit button - restricted based on roles */}
+                            {(session?.user?.role === "superAdmin" || 
+                              (session?.user?.role === "admin" && user.role !== "admin" && user.role !== "superAdmin")) && (
+                              <button
+                                onClick={() => handleEditClick(user)}
+                                className="p-2 text-blue-600 hover:text-blue-900 hover:bg-blue-50 rounded-lg transition-all flex-shrink-0"
+                                title="Edit user"
+                              >
+                                <Edit className="h-4 w-4 flex-shrink-0" />
+                              </button>
+                            )}
+                            
+                            {/* Delete button - restricted based on roles */}
+                            {(session?.user?.role === "superAdmin" || 
+                              (session?.user?.role === "admin" && user.role !== "admin" && user.role !== "superAdmin")) && (
+                              <button
+                                onClick={() => handleDeleteClick(user)}
+                                className="p-2 text-red-600 hover:text-red-900 hover:bg-red-50 rounded-lg transition-all flex-shrink-0"
+                                title="Delete user"
+                              >
+                                <Trash2 className="h-4 w-4 flex-shrink-0" />
+                              </button>
+                            )}
                           </div>
                         </td>
                       )}
@@ -967,20 +988,29 @@ function UserManagement() {
                                     </svg>
                                   </button>
                                 )}
-                                <button
-                                  onClick={() => handleEditClick(user)}
-                                  className="p-1.5 sm:p-2 text-blue-600 hover:text-blue-700 hover:bg-blue-50 rounded-lg sm:rounded-xl transition-all mobile-action-button group/btn flex-shrink-0"
-                                  title="Edit user"
-                                >
-                                  <Edit className="h-4 w-4 sm:h-5 sm:w-5 transition-transform duration-300 group-hover/btn:scale-110" />
-                                </button>
-                                <button
-                                  onClick={() => handleDeleteClick(user)}
-                                  className="p-1.5 sm:p-2 text-red-600 hover:text-red-700 hover:bg-red-50 rounded-lg sm:rounded-xl transition-all mobile-action-button group/btn flex-shrink-0"
-                                  title="Delete user"
-                                >
-                                  <Trash2 className="h-4 w-4 sm:h-5 sm:w-5 transition-transform duration-300 group-hover/btn:scale-110" />
-                                </button>
+                                {/* Edit button - restricted based on roles */}
+                                {(session?.user?.role === "superAdmin" || 
+                                  (session?.user?.role === "admin" && user.role !== "admin" && user.role !== "superAdmin")) && (
+                                  <button
+                                    onClick={() => handleEditClick(user)}
+                                    className="p-1.5 sm:p-2 text-blue-600 hover:text-blue-700 hover:bg-blue-50 rounded-lg sm:rounded-xl transition-all mobile-action-button group/btn flex-shrink-0"
+                                    title="Edit user"
+                                  >
+                                    <Edit className="h-4 w-4 sm:h-5 sm:w-5 transition-transform duration-300 group-hover/btn:scale-110" />
+                                  </button>
+                                )}
+                                
+                                {/* Delete button - restricted based on roles */}
+                                {(session?.user?.role === "superAdmin" || 
+                                  (session?.user?.role === "admin" && user.role !== "admin" && user.role !== "superAdmin")) && (
+                                  <button
+                                    onClick={() => handleDeleteClick(user)}
+                                    className="p-1.5 sm:p-2 text-red-600 hover:text-red-700 hover:bg-red-50 rounded-lg sm:rounded-xl transition-all mobile-action-button group/btn flex-shrink-0"
+                                    title="Delete user"
+                                  >
+                                    <Trash2 className="h-4 w-4 sm:h-5 sm:w-5 transition-transform duration-300 group-hover/btn:scale-110" />
+                                  </button>
+                                )}
                               </div>
                             )}
                           </div>
@@ -1072,40 +1102,29 @@ function UserManagement() {
                   onChange={handleEditFormChange}
                   className="w-full px-4 py-3 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto'] text-base bg-white transition-all touch-manipulation"
                 >
-                  {activeTab === "users" ? (
-                    // In users tab, admins can promote users to admin
-                    session?.user?.role === "superAdmin" ? (
-                      <>
-                        <option value="user">User</option>
-                        <option value="admin">Admin</option>
-                        <option value="superAdmin">Super Admin</option>
-                      </>
-                    ) : (
-                      <>
-                        <option value="user">User</option>
-                        <option value="admin">Admin</option>
-                      </>
-                    )
-                  ) : activeTab === "staff" ? (
-                    // In staff tab, super admins can demote admins to users
-                    session?.user?.role === "superAdmin" ? (
-                      <>
-                        <option value="user">User</option>
-                        <option value="admin">Admin</option>
-                        <option value="superAdmin">Super Admin</option>
-                      </>
-                    ) : (
-                      <>
-                        <option value="admin">Admin</option>
-                        <option value="superAdmin">Super Admin</option>
-                      </>
-                    )
-                  ) : (
-                    // Default options for other tabs
+                  {/* Role options based on current user's role and user being edited */}
+                  {session?.user?.role === "superAdmin" ? (
+                    // Super admins can assign any role
                     <>
-                  <option value="user">User</option>
-                  <option value="admin">Admin</option>
-                  <option value="superAdmin">Super Admin</option>
+                      <option value="user">User</option>
+                      <option value="admin">Admin</option>
+                      <option value="superAdmin">Super Admin</option>
+                    </>
+                  ) : (
+                    // Regular admins can only manage regular users
+                    <>
+                      <option value="user">User</option>
+                      {/* Only allow admin selection if it's not editing an existing admin/superAdmin */}
+                      {editUser?.role !== "admin" && editUser?.role !== "superAdmin" && (
+                        <option value="admin">Admin</option>
+                      )}
+                      {/* Show current role even if it can't be changed */}
+                      {editUser?.role === "admin" && (
+                        <option value="admin" disabled>Admin (Cannot modify)</option>
+                      )}
+                      {editUser?.role === "superAdmin" && (
+                        <option value="superAdmin" disabled>Super Admin (Cannot modify)</option>
+                      )}
                     </>
                   )}
                 </select>

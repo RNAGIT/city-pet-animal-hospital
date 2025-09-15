@@ -93,10 +93,17 @@ export const authOptions = {
       }
       return session;
     },
-    async redirect({ url, baseUrl }) {
-      // If the URL is for admin routes, ensure user is super admin
-      if (url.includes("/admin") && !url.includes("/login")) {
-        return url.startsWith("/") ? `${baseUrl}${url}` : url;
+    async redirect({ url, baseUrl, token }) {
+      // If user is signing in and has admin role, redirect to admin dashboard
+      if (token && (token.role === "admin" || token.role === "superAdmin")) {
+        // If they're trying to access a specific admin route, allow it
+        if (url.includes("/admin")) {
+          return url.startsWith("/") ? `${baseUrl}${url}` : url;
+        }
+        // If they're signing in from login page, redirect to admin dashboard
+        if (url === `${baseUrl}/` || url === baseUrl) {
+          return `${baseUrl}/admin/dashboard`;
+        }
       }
       
       // For non-admin routes, allow normal navigation

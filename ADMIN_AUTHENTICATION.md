@@ -9,19 +9,34 @@ The admin panel is protected by a comprehensive authentication system that ensur
 ## Features
 
 ### 1. Role-Based Access Control
-- **superAdmin**: Full access to all admin functions
-- **admin**: Limited admin access (if needed in future)
+- **superAdmin**: Full access to all admin functions, can manage other super admins and admins
+- **admin**: Limited admin access, can manage regular users but cannot modify other admins or super admins
 - **user**: Regular user access only
 
 ### 2. Protected Routes
 All admin routes (`/admin/*`) are protected and require:
 - Valid authentication session
-- Super admin role
+- Admin or super admin role
 
 ### 3. Automatic Redirects
 - Unauthenticated users → `/login`
 - Non-admin users trying to access admin routes → `/` (home)
-- Super admins logging in → `/admin/dashboard`
+- **Admins and super admins logging in → `/admin/dashboard`**
+- Regular users logging in → `/` (home)
+
+### 4. Role-Based Permissions
+- **Super Admins can:**
+  - Access all admin functions
+  - Create, edit, and delete any user account
+  - Promote users to admin or super admin
+  - Manage other super admins and admins
+  
+- **Regular Admins can:**
+  - Access most admin functions
+  - Create, edit, and delete regular user accounts
+  - Promote regular users to admin (but not super admin)
+  - **Cannot** modify other admin or super admin accounts
+  - **Cannot** create super admin accounts
 
 ## Components
 
@@ -78,8 +93,13 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "../auth/[...nextauth]/route";
 
 const session = await getServerSession(authOptions);
-if (!session || session.user.role !== "superAdmin") {
+if (!session || (session.user.role !== "superAdmin" && session.user.role !== "admin")) {
   return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+}
+
+// For operations requiring super admin privileges only:
+if (session.user.role !== "superAdmin") {
+  return NextResponse.json({ error: "Super admin access required" }, { status: 403 });
 }
 ```
 

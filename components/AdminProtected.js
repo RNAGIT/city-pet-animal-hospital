@@ -15,7 +15,7 @@ export default function AdminProtected({ children }) {
       return;
     }
 
-    if (session.user.role !== "superAdmin") {
+    if (session.user.role !== "superAdmin" && session.user.role !== "admin") {
       router.push("/");
       return;
     }
@@ -32,7 +32,7 @@ export default function AdminProtected({ children }) {
     );
   }
 
-  if (!session || session.user.role !== "superAdmin") {
+  if (!session || (session.user.role !== "superAdmin" && session.user.role !== "admin")) {
     return null;
   }
 

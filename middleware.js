@@ -13,8 +13,8 @@ export default withAuth(
 
     // If user is trying to access admin routes
     if (pathname.startsWith("/admin")) {
-      // If user is not super admin, redirect to home
-      if (token.role !== "superAdmin") {
+      // If user is not admin or super admin, redirect to home
+      if (token.role !== "superAdmin" && token.role !== "admin") {
         return NextResponse.redirect(new URL("/", req.url));
       }
     }

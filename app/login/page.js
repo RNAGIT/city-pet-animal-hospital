@@ -61,7 +61,8 @@ function LoginPage() {
   // Handle redirect after successful login
   useEffect(() => {
     if (loginSuccess && session) {
-      if (session.user.role === "superAdmin") {
+      // Redirect both admin and superAdmin to admin dashboard
+      if (session.user.role === "superAdmin" || session.user.role === "admin") {
         router.push("/admin/dashboard");
       } else {
         router.push(redirect);
