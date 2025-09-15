@@ -72,27 +72,19 @@ function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [errors, setErrors] = useState({});
   const [error, setError] = useState("");
-  const [loginSuccess, setLoginSuccess] = useState(false);
 
-  // Handle redirect after successful login or if already logged in
+  // Handle redirect if user is already authenticated
   useEffect(() => {
     if (status === "authenticated" && session) {
-      // Redirect both admin and superAdmin to admin dashboard
-      if (session.user.role === "superAdmin" || session.user.role === "admin") {
-        router.push("/admin/dashboard");
-      } else {
-        router.push(redirect);
-      }
+      // Only redirect if not in loading state and user is already logged in
+      const targetUrl = (session.user.role === "superAdmin" || session.user.role === "admin") 
+        ? "/admin/dashboard" 
+        : redirect === '/' ? '/' : redirect;
+      
+      // Use window.location.replace to avoid back button issues
+      window.location.replace(targetUrl);
     }
-  }, [status, session, router, redirect]);
-
-  useEffect(() => {
-    if (loginSuccess && session) {
-      setLoginSuccess(false);
-      // Force a page refresh to ensure session is properly loaded
-      window.location.href = session.user.role === "superAdmin" || session.user.role === "admin" ? "/admin/dashboard" : redirect;
-    }
-  }, [loginSuccess, session, redirect]);
+  }, [status, session, redirect]);
 
   const handleInputChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -132,10 +124,16 @@ function LoginPage() {
     }
 
     try {
+      // Use NextAuth's built-in redirect for better handling
+      const callbackUrl = typeof window !== 'undefined' 
+        ? `${window.location.origin}/admin/dashboard`
+        : '/admin/dashboard';
+        
       const result = await signIn("credentials", {
         email: formData.email,
         password: formData.password,
-        redirect: false,
+        callbackUrl: callbackUrl,
+        redirect: false, // We'll handle redirect manually for better error handling
       });
 
       console.log("signIn result:", result);
@@ -146,10 +144,17 @@ function LoginPage() {
             ? "Unable to connect to the database. Please try again later or contact support."
             : result.error 
         });
+      } else if (result?.ok && result?.url) {
+        // NextAuth provides the redirect URL, use it
+        console.log("Redirecting to NextAuth URL:", result.url);
+        window.location.href = result.url;
       } else if (result?.ok) {
-        setLoginSuccess(true);
-        // Small delay to ensure session is updated
-        await new Promise(resolve => setTimeout(resolve, 500));
+        // Fallback: redirect manually
+        const redirectUrl = typeof window !== 'undefined' 
+          ? `${window.location.origin}/admin/dashboard`
+          : '/admin/dashboard';
+        console.log("Redirecting to fallback URL:", redirectUrl);
+        window.location.href = redirectUrl;
       }
     } catch (error) {
       console.error("Login error:", error);

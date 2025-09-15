@@ -85,20 +85,32 @@ export const authOptions = {
       return session;
     },
     async redirect({ url, baseUrl, token }) {
-      // If user is signing in and has admin role, redirect to admin dashboard
+      console.log("Redirect callback:", { url, baseUrl, tokenRole: token?.role });
+      
+      // Ensure baseUrl is correct for the environment
+      const correctBaseUrl = process.env.NODE_ENV === 'production' 
+        ? 'https://citypet.vercel.app' 
+        : baseUrl;
+      
+      // Always redirect to admin dashboard for admin users after successful sign in
       if (token && (token.role === "admin" || token.role === "superAdmin")) {
-        // If they're trying to access a specific admin route, allow it
-        if (url.includes("/admin")) {
-          return url.startsWith("/") ? `${baseUrl}${url}` : url;
-        }
-        // If they're signing in from login page, redirect to admin dashboard
-        if (url === `${baseUrl}/` || url === baseUrl) {
-          return `${baseUrl}/admin/dashboard`;
-        }
+        const adminUrl = `${correctBaseUrl}/admin/dashboard`;
+        console.log("Redirecting admin to:", adminUrl);
+        return adminUrl;
       }
       
-      // For non-admin routes, allow normal navigation
-      return url.startsWith("/") ? `${baseUrl}${url}` : url;
+      // Handle relative URLs
+      if (url.startsWith("/")) {
+        return `${correctBaseUrl}${url}`;
+      }
+      
+      // Handle absolute URLs on the same domain
+      if (url.startsWith(baseUrl) || url.startsWith(correctBaseUrl)) {
+        return url;
+      }
+      
+      // Default fallback to home page
+      return correctBaseUrl;
     },
   },
   session: {
