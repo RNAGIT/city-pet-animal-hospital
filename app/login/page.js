@@ -73,18 +73,38 @@ function LoginPage() {
   const [errors, setErrors] = useState({});
   const [error, setError] = useState("");
 
-  // Handle redirect if user is already authenticated
+  // Handle redirect after authentication
   useEffect(() => {
     if (status === "authenticated" && session) {
-      // Only redirect if not in loading state and user is already logged in
-      const targetUrl = (session.user.role === "superAdmin" || session.user.role === "admin") 
-        ? "/admin/dashboard" 
-        : redirect === '/' ? '/' : redirect;
+      console.log("User authenticated, role:", session.user.role);
       
-      // Use window.location.replace to avoid back button issues
-      window.location.replace(targetUrl);
+      // Small delay to ensure session is fully loaded
+      const redirectTimer = setTimeout(() => {
+        // Redirect admin users to dashboard
+        if (session.user.role === "admin" || session.user.role === "superAdmin") {
+          console.log("Redirecting admin to dashboard");
+          window.location.href = "/admin/dashboard";
+        } else {
+          console.log("Redirecting user to home");
+          window.location.href = redirect !== "/" ? redirect : "/";
+        }
+      }, 100);
+
+      return () => clearTimeout(redirectTimer);
     }
   }, [status, session, redirect]);
+
+  // Fallback: Clear loading state if redirect doesn't happen
+  useEffect(() => {
+    if (isLoading) {
+      const fallbackTimer = setTimeout(() => {
+        console.log("Fallback: clearing loading state");
+        setIsLoading(false);
+      }, 5000); // 5 second timeout
+
+      return () => clearTimeout(fallbackTimer);
+    }
+  }, [isLoading]);
 
   const handleInputChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -124,16 +144,11 @@ function LoginPage() {
     }
 
     try {
-      // Use NextAuth's built-in redirect for better handling
-      const callbackUrl = typeof window !== 'undefined' 
-        ? `${window.location.origin}/admin/dashboard`
-        : '/admin/dashboard';
-        
+      // Use redirect: false so we can handle the response
       const result = await signIn("credentials", {
         email: formData.email,
         password: formData.password,
-        callbackUrl: callbackUrl,
-        redirect: false, // We'll handle redirect manually for better error handling
+        redirect: false,
       });
 
       console.log("signIn result:", result);
@@ -144,22 +159,15 @@ function LoginPage() {
             ? "Unable to connect to the database. Please try again later or contact support."
             : result.error 
         });
-      } else if (result?.ok && result?.url) {
-        // NextAuth provides the redirect URL, use it
-        console.log("Redirecting to NextAuth URL:", result.url);
-        window.location.href = result.url;
+        setIsLoading(false);
       } else if (result?.ok) {
-        // Fallback: redirect manually
-        const redirectUrl = typeof window !== 'undefined' 
-          ? `${window.location.origin}/admin/dashboard`
-          : '/admin/dashboard';
-        console.log("Redirecting to fallback URL:", redirectUrl);
-        window.location.href = redirectUrl;
+        // Login successful, the useEffect will handle the redirect
+        console.log("Login successful, waiting for session update");
+        // Keep loading state until redirect happens
       }
     } catch (error) {
       console.error("Login error:", error);
       setError("An error occurred. Please try again.");
-    } finally {
       setIsLoading(false);
     }
   };

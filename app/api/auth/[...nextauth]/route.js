@@ -84,33 +84,19 @@ export const authOptions = {
       }
       return session;
     },
-    async redirect({ url, baseUrl, token }) {
-      console.log("Redirect callback:", { url, baseUrl, tokenRole: token?.role });
+    async redirect({ url, baseUrl }) {
+      console.log("[NextAuth Redirect]", { url, baseUrl });
       
-      // Ensure baseUrl is correct for the environment
-      const correctBaseUrl = process.env.NODE_ENV === 'production' 
-        ? 'https://citypet.vercel.app' 
-        : baseUrl;
-      
-      // Always redirect to admin dashboard for admin users after successful sign in
-      if (token && (token.role === "admin" || token.role === "superAdmin")) {
-        const adminUrl = `${correctBaseUrl}/admin/dashboard`;
-        console.log("Redirecting admin to:", adminUrl);
-        return adminUrl;
-      }
-      
-      // Handle relative URLs
+      // Just ensure the URL is safe and absolute
       if (url.startsWith("/")) {
-        return `${correctBaseUrl}${url}`;
+        return `${baseUrl}${url}`;
       }
       
-      // Handle absolute URLs on the same domain
-      if (url.startsWith(baseUrl) || url.startsWith(correctBaseUrl)) {
+      if (url.startsWith(baseUrl)) {
         return url;
       }
       
-      // Default fallback to home page
-      return correctBaseUrl;
+      return baseUrl;
     },
   },
   session: {
