@@ -13,15 +13,9 @@ export default withAuth(
       id: token?.id
     });
 
-    // If user is trying to access admin routes
-    if (pathname.startsWith("/admin")) {
-      // Check if user has admin privileges
-      if (!token || (token.role !== "superAdmin" && token.role !== "admin")) {
-        console.log("Unauthorized admin access, token:", token);
-        return NextResponse.redirect(new URL("/login", req.url));
-      }
-      console.log("Admin access granted for:", token.email, "role:", token.role);
-    }
+    // The authorization is already handled by the authorized callback below
+    // This middleware function just logs and passes through
+    console.log("Admin access granted for:", token?.email, "role:", token?.role);
 
     return NextResponse.next();
   },
@@ -34,13 +28,26 @@ export default withAuth(
           pathname,
           hasToken: !!token,
           tokenRole: token?.role,
-          tokenEmail: token?.email
+          tokenEmail: token?.email,
+          tokenSub: token?.sub,
+          tokenExp: token?.exp
         });
         
         // For admin routes, require a valid token with admin role
         if (pathname.startsWith("/admin")) {
-          const isAuthorized = !!token && (token.role === "admin" || token.role === "superAdmin");
-          console.log("Admin route authorization:", isAuthorized);
+          // Check if token exists and has the right role
+          const hasValidToken = !!token;
+          const hasAdminRole = token?.role === "admin" || token?.role === "superAdmin";
+          const isAuthorized = hasValidToken && hasAdminRole;
+          
+          console.log("Admin route authorization check:", {
+            hasValidToken,
+            hasAdminRole,
+            actualRole: token?.role,
+            isAuthorized,
+            tokenKeys: token ? Object.keys(token) : []
+          });
+          
           return isAuthorized;
         }
         

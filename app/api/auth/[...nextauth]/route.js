@@ -52,13 +52,14 @@ export const authOptions = {
     }),
   ],
   callbacks: {
-    async jwt({ token, user, trigger }) {
+    async jwt({ token, user, trigger, session }) {
       console.log("JWT Callback:", {
         hasUser: !!user,
         hasToken: !!token,
         trigger,
         userRole: user?.role,
-        tokenRole: token?.role
+        tokenRole: token?.role,
+        tokenKeys: token ? Object.keys(token) : []
       });
       
       if (user) {
@@ -68,7 +69,7 @@ export const authOptions = {
         token.email = user.email;
         token.name = user.name;
         
-        console.log("JWT - Setting token data:", {
+        console.log("JWT - Setting token data from user:", {
           role: token.role,
           email: token.email,
           id: token.id
@@ -89,10 +90,28 @@ export const authOptions = {
         }
       }
       
-      console.log("JWT - Returning token:", {
+      // Ensure role is always present in token (in case it gets lost)
+      if (!token.role && token.email) {
+        try {
+          const { db } = await connectToDatabase();
+          const user = await db.collection("users").findOne({ email: token.email });
+          if (user) {
+            token.role = user.role || "user";
+            token.id = user._id.toString();
+            console.log("JWT - Refreshed token role from DB:", token.role);
+          }
+        } catch (error) {
+          console.error("Error refreshing token role:", error);
+        }
+      }
+      
+      console.log("JWT - Final token before return:", {
         role: token.role,
         email: token.email,
-        id: token.id
+        id: token.id,
+        sub: token.sub,
+        iat: token.iat,
+        exp: token.exp
       });
       
       return token;
@@ -103,7 +122,9 @@ export const authOptions = {
         hasToken: !!token,
         tokenRole: token?.role,
         tokenEmail: token?.email,
-        sessionUserRole: session?.user?.role
+        sessionUserRole: session?.user?.role,
+        tokenKeys: token ? Object.keys(token) : [],
+        sessionKeys: session?.user ? Object.keys(session.user) : []
       });
       
       if (token) {
@@ -117,6 +138,8 @@ export const authOptions = {
           email: session.user.email,
           id: session.user.id
         });
+      } else {
+        console.warn("Session callback called without token!");
       }
       
       return session;
