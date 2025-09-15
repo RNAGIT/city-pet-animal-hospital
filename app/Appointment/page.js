@@ -3,6 +3,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Calendar, Clock, PawPrint, Trash2, Edit, FileText, Plus, X, ChevronLeft, ChevronRight, Heart, Star, Shield, Activity } from 'lucide-react';
 import Image from 'next/image';
 import { useSession } from 'next-auth/react';
+import jsPDF from 'jspdf';
 
 export default function AppointmentPage() {
   const { data: session } = useSession();
@@ -364,11 +365,219 @@ export default function AppointmentPage() {
     }
   ];
 
-  const generateReport = () => {
-    // Create a new window for printing
+  const generateReport = async () => {
+  try {
+    // Create a new jsPDF instance
+    const pdf = new jsPDF();
+    const pageWidth = pdf.internal.pageSize.getWidth();
+    const margin = 20;
+    let currentY = margin;
+
+    // Header with Clinic Information
+    pdf.setFontSize(20);
+    pdf.setFont('helvetica', 'bold');
+    pdf.text('City Pet Animal Hospital', pageWidth / 2, currentY, { align: 'center' });
+    
+    pdf.setFontSize(12);
+    pdf.setFont('helvetica', 'normal');
+    currentY += 10;
+    pdf.text('123 Pet Care Lane, Kottawa', pageWidth / 2, currentY, { align: 'center' });
+    currentY += 6;
+    pdf.text('Phone: (011) 234-5678 | Email: info@citypetkottawa.com', pageWidth / 2, currentY, { align: 'center' });
+    
+    currentY += 15;
+    
+    // Report Title
+    pdf.setFontSize(16);
+    pdf.setFont('helvetica', 'bold');
+    pdf.text('Appointment Report', pageWidth / 2, currentY, { align: 'center' });
+    
+    pdf.setFontSize(10);
+    pdf.setFont('helvetica', 'normal');
+    currentY += 8;
+    pdf.text(`Generated on: ${new Date().toLocaleDateString()}`, pageWidth / 2, currentY, { align: 'center' });
+    currentY += 6;
+    pdf.text(`Total appointments: ${appointments.length}`, pageWidth / 2, currentY, { align: 'center' });
+    
+    currentY += 15;
+    
+    // Calculate column widths based on content
+    const calculateColumnWidths = () => {
+      // Set minimum and maximum widths for columns
+      const minWidths = [30, 40, 50, 25, 30];
+      const maxWidths = [40, 60, 80, 35, 40];
+      
+      // Measure content to determine optimal widths
+      pdf.setFontSize(10);
+      pdf.setFont('helvetica', 'normal');
+      
+      // Get maximum text width for each column
+      const contentWidths = [0, 0, 0, 0, 0];
+      
+      // Check header widths first
+      const headers = ['Date', 'Pet Name', 'Service', 'Time', 'Status'];
+      headers.forEach((header, i) => {
+        const width = pdf.getTextWidth(header) + 10;
+        if (width > contentWidths[i]) contentWidths[i] = width;
+      });
+      
+      // Check content widths
+      appointments.forEach((appt) => {
+        const appointmentDate = appt.date ? new Date(appt.date).toLocaleDateString() : 'N/A';
+        const rowData = [
+          appointmentDate,
+          appt.petName || 'N/A',
+          appt.serviceType ? appt.serviceType.replace(/-/g, ' ') : 'N/A',
+          appt.time || 'N/A',
+          appt.status || 'N/A'
+        ];
+        
+        rowData.forEach((data, i) => {
+          const width = pdf.getTextWidth(data) + 10;
+          if (width > contentWidths[i]) contentWidths[i] = width;
+        });
+      });
+      
+      // Apply min and max constraints
+      const totalAvailableWidth = pageWidth - (margin * 2);
+      let totalRequestedWidth = 0;
+      
+      const finalWidths = contentWidths.map((width, i) => {
+        const constrained = Math.max(minWidths[i], Math.min(maxWidths[i], width));
+        totalRequestedWidth += constrained;
+        return constrained;
+      });
+      
+      // If total width exceeds available space, scale proportionally
+      if (totalRequestedWidth > totalAvailableWidth) {
+        const scaleFactor = totalAvailableWidth / totalRequestedWidth;
+        return finalWidths.map(width => Math.floor(width * scaleFactor));
+      }
+      
+      return finalWidths;
+    };
+    
+    const columnWidths = calculateColumnWidths();
+    const headers = ['Date', 'Pet Name', 'Service', 'Time', 'Status'];
+    
+    // Draw table headers with better alignment
+    pdf.setFontSize(12);
+    pdf.setFont('helvetica', 'bold');
+    
+    let xPosition = margin;
+    headers.forEach((header, index) => {
+      // Center text in column with proper padding
+      const textWidth = pdf.getTextWidth(header);
+      const colCenter = xPosition + (columnWidths[index] / 2);
+      pdf.text(header, colCenter, currentY, { align: 'center' });
+      xPosition += columnWidths[index];
+    });
+    
+    // Draw line under headers
+    currentY += 6;
+    pdf.line(margin, currentY, pageWidth - margin, currentY);
+    currentY += 4;
+    
+    // Table Rows
+    pdf.setFontSize(10);
+    pdf.setFont('helvetica', 'normal');
+    
+    appointments.forEach((appt) => {
+      // Check if we need a new page
+      if (currentY > pdf.internal.pageSize.getHeight() - 30) {
+        pdf.addPage();
+        currentY = margin;
+        
+        // Redraw headers on new page
+        pdf.setFontSize(12);
+        pdf.setFont('helvetica', 'bold');
+        let headerX = margin;
+        headers.forEach((header, index) => {
+          const colCenter = headerX + (columnWidths[index] / 2);
+          pdf.text(header, colCenter, currentY, { align: 'center' });
+          headerX += columnWidths[index];
+        });
+        
+        currentY += 10;
+        pdf.line(margin, currentY, pageWidth - margin, currentY);
+        currentY += 4;
+        pdf.setFontSize(10);
+        pdf.setFont('helvetica', 'normal');
+      }
+      
+      const appointmentDate = appt.date ? new Date(appt.date).toLocaleDateString() : 'N/A';
+      const rowData = [
+        appointmentDate,
+        appt.petName || 'N/A',
+        appt.serviceType ? appt.serviceType.replace(/-/g, ' ') : 'N/A',
+        appt.time || 'N/A',
+        appt.status || 'N/A'
+      ];
+      
+      // Calculate row height needed for this record
+      let maxLines = 1;
+      const cellTexts = [];
+      
+      rowData.forEach((data, index) => {
+        const lines = pdf.splitTextToSize(data, columnWidths[index] - 8);
+        cellTexts.push(lines);
+        if (lines.length > maxLines) maxLines = lines.length;
+      });
+      
+      // Draw cell content
+      xPosition = margin;
+      cellTexts.forEach((lines, index) => {
+        const cellHeight = maxLines * 5;
+        const cellWidth = columnWidths[index];
+        
+        // Draw vertical lines for cells
+        pdf.line(xPosition, currentY - 2, xPosition, currentY + cellHeight);
+        
+        // Add text with proper padding
+        lines.forEach((line, lineIndex) => {
+          pdf.text(line, xPosition + 4, currentY + (lineIndex * 5) + 4);
+        });
+        
+        xPosition += cellWidth;
+      });
+      
+      // Draw right border of table
+      pdf.line(xPosition, currentY - 2, xPosition, currentY + (maxLines * 5));
+      
+      // Draw horizontal line at bottom of row
+      currentY += (maxLines * 5);
+      pdf.line(margin, currentY, pageWidth - margin, currentY);
+      
+      currentY += 2;
+    });
+    
+    // Draw the top line of the table and vertical lines between headers
+    pdf.line(margin, currentY - (appointments.length * 7) - 10, pageWidth - margin, currentY - (appointments.length * 7) - 10);
+    
+    let verticalX = margin;
+    for (let i = 0; i < columnWidths.length; i++) {
+      if (i > 0) {
+        pdf.line(verticalX, currentY - (appointments.length * 7) - 10, verticalX, currentY);
+      }
+      verticalX += columnWidths[i];
+    }
+    
+    // Footer
+    currentY += 10;
+    pdf.setFontSize(10);
+    pdf.setFont('helvetica', 'italic');
+    pdf.text('Thank you for choosing City Pet Animal Hospital', pageWidth / 2, currentY, { align: 'center' });
+    
+    // Save the PDF
+    const fileName = `Appointment_Report_${new Date().toISOString().split('T')[0]}.pdf`;
+    pdf.save(fileName);
+    
+  } catch (error) {
+    console.error('Error generating PDF:', error);
+    // Fallback to print if PDF generation fails
     const printWindow = window.open('', '_blank');
     
-    // Generate HTML content for the report
+    // Generate HTML content for the report (fallback)
     const reportContent = `
       <!DOCTYPE html>
       <html>
@@ -437,7 +646,8 @@ export default function AppointmentPage() {
     printWindow.focus();
     printWindow.print();
     printWindow.close();
-  };
+  }
+};
     return (
     <div className="min-h-screen bg-[#F9F7F4]">
 
@@ -550,15 +760,15 @@ export default function AppointmentPage() {
                 My Appointments
               </button>
               <button
-                onClick={() => generateReport()}
-                className={`px-6 py-3 rounded-lg font-medium transition-all ${
-                  currentView === 'report' 
-                    ? 'bg-yellow-500 text-black shadow-md hover:bg-yellow-600' 
-                    : 'bg-white text-yellow-600 border border-yellow-500 hover:bg-yellow-50'
-                } hover:scale-105`}
-              >
-                Generate Report
-              </button>
+  onClick={() => generateReport()}
+  className={`px-6 py-3 rounded-lg font-medium transition-all ${
+    currentView === 'report' 
+      ? 'bg-yellow-500 text-black shadow-md hover:bg-yellow-600' 
+      : 'bg-white text-yellow-600 border border-yellow-500 hover:bg-yellow-50'
+  } hover:scale-105`}
+>
+  Generate Report
+</button>
             </div>
             
             {currentView === 'list' && (

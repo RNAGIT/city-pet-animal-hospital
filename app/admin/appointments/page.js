@@ -5,6 +5,7 @@ import { useSession, signOut } from "next-auth/react"
 import Link from "next/link"
 import Image from "next/image"
 import AdminProtected from "@/components/AdminProtected"
+import jsPDF from "jspdf"
 
 import {
   Heart,
@@ -31,7 +32,8 @@ import {
   AlertCircle,
   Download,
   Edit,
-  Trash2
+  Trash2,
+  PawPrint
 } from "lucide-react"
 
 export default function AppointmentSystem() {
@@ -63,7 +65,7 @@ function AppointmentSystemContent() {
     ownerName: "",
     ownerEmail: "",
     ownerPhone: "",
-    serviceType: "",
+    serviceType: "checkup",
     date: new Date().toISOString().split('T')[0],
     time: "09:00",
     duration: 30,
@@ -161,7 +163,7 @@ function AppointmentSystemContent() {
           ownerName: "",
           ownerEmail: "",
           ownerPhone: "",
-          serviceType: "",
+          serviceType: "checkup",
           date: new Date().toISOString().split('T')[0],
           time: "09:00",
           duration: 30,
@@ -201,7 +203,7 @@ function AppointmentSystemContent() {
           ownerName: "",
           ownerEmail: "",
           ownerPhone: "",
-          serviceType: "",
+          serviceType: "checkup",
           date: new Date().toISOString().split('T')[0],
           time: "09:00",
           duration: 30,
@@ -241,102 +243,289 @@ function AppointmentSystemContent() {
     }
   }
 
-  // Generate PDF report using browser's print functionality
-  const generatePDFReport = () => {
-    // Create a printable version of the appointments
-    const printContent = document.createElement('div');
-    printContent.style.padding = '20px';
-    printContent.style.fontFamily = 'Arial, sans-serif';
-    
-    // Add title
-    const title = document.createElement('h1');
-    title.textContent = 'Appointments Report';
-    title.style.textAlign = 'center';
-    title.style.marginBottom = '20px';
-    printContent.appendChild(title);
-    
-    // Add date
-    const date = document.createElement('p');
-    date.textContent = `Generated on: ${new Date().toLocaleDateString()}`;
-    date.style.textAlign = 'center';
-    date.style.marginBottom = '30px';
-    printContent.appendChild(date);
-    
-    // Filter appointments based on current filter
-    const dataToExport = statusFilter === "all" 
-      ? appointments 
-      : appointments.filter(apt => apt.status === statusFilter);
-    
-    // Create table
-    const table = document.createElement('table');
-    table.style.width = '100%';
-    table.style.borderCollapse = 'collapse';
-    table.style.marginTop = '20px';
-    
-    // Create table header
-    const thead = document.createElement('thead');
-    const headerRow = document.createElement('tr');
-    headerRow.style.backgroundColor = '#6D9886';
-    headerRow.style.color = 'white';
-    
-    ['Pet Name', 'Owner Name', 'Service', 'Date', 'Time', 'Status'].forEach(text => {
-      const th = document.createElement('th');
-      th.textContent = text;
-      th.style.padding = '10px';
-      th.style.border = '1px solid #ddd';
-      headerRow.appendChild(th);
-    });
-    
-    thead.appendChild(headerRow);
-    table.appendChild(thead);
-    
-    // Create table body
-    const tbody = document.createElement('tbody');
-    
-    dataToExport.forEach(apt => {
-      const row = document.createElement('tr');
+  // Generate PDF report using jsPDF
+  const generatePDFReport = async () => {
+    try {
+      // Create a new jsPDF instance
+      const pdf = new jsPDF();
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const margin = 20;
+      let currentY = margin;
+
+      // Header with Clinic Information
+      pdf.setFontSize(20);
+      pdf.setFont('helvetica', 'bold');
+      pdf.text('City Pet Animal Hospital', pageWidth / 2, currentY, { align: 'center' });
       
-      [apt.petName, apt.ownerName, apt.serviceType, 
-       new Date(apt.date).toLocaleDateString(), apt.time, 
-       apt.status.charAt(0).toUpperCase() + apt.status.slice(1)].forEach(text => {
-        const td = document.createElement('td');
-        td.textContent = text;
-        td.style.padding = '10px';
-        td.style.border = '1px solid #ddd';
-        row.appendChild(td);
+      pdf.setFontSize(12);
+      pdf.setFont('helvetica', 'normal');
+      currentY += 10;
+      pdf.text('123 Pet Care Lane, Kottawa', pageWidth / 2, currentY, { align: 'center' });
+      currentY += 6;
+      pdf.text('Phone: (011) 234-5678 | Email: info@citypetkottawa.com', pageWidth / 2, currentY, { align: 'center' });
+      
+      currentY += 15;
+      
+      // Report Title
+      pdf.setFontSize(16);
+      pdf.setFont('helvetica', 'bold');
+      pdf.text('Appointment Report', pageWidth / 2, currentY, { align: 'center' });
+      
+      pdf.setFontSize(10);
+      pdf.setFont('helvetica', 'normal');
+      currentY += 8;
+      pdf.text(`Generated on: ${new Date().toLocaleDateString()}`, pageWidth / 2, currentY, { align: 'center' });
+      currentY += 6;
+      pdf.text(`Total appointments: ${appointments.length}`, pageWidth / 2, currentY, { align: 'center' });
+      
+      currentY += 15;
+      
+      // Calculate column widths based on content
+      const calculateColumnWidths = () => {
+        // Set minimum and maximum widths for columns
+        const minWidths = [30, 40, 50, 25, 30];
+        const maxWidths = [40, 60, 80, 35, 40];
+        
+        // Measure content to determine optimal widths
+        pdf.setFontSize(10);
+        pdf.setFont('helvetica', 'normal');
+        
+        // Get maximum text width for each column
+        const contentWidths = [0, 0, 0, 0, 0];
+        
+        // Check header widths first
+        const headers = ['Date', 'Pet Name', 'Service', 'Time', 'Status'];
+        headers.forEach((header, i) => {
+          const width = pdf.getTextWidth(header) + 10;
+          if (width > contentWidths[i]) contentWidths[i] = width;
+        });
+        
+        // Check content widths
+        appointments.forEach((appt) => {
+          const appointmentDate = appt.date ? new Date(appt.date).toLocaleDateString() : 'N/A';
+          const rowData = [
+            appointmentDate,
+            appt.petName || 'N/A',
+            appt.serviceType ? appt.serviceType.replace(/-/g, ' ') : 'N/A',
+            appt.time || 'N/A',
+            appt.status || 'N/A'
+          ];
+          
+          rowData.forEach((data, i) => {
+            const width = pdf.getTextWidth(data) + 10;
+            if (width > contentWidths[i]) contentWidths[i] = width;
+          });
+        });
+        
+        // Apply min and max constraints
+        const totalAvailableWidth = pageWidth - (margin * 2);
+        let totalRequestedWidth = 0;
+        
+        const finalWidths = contentWidths.map((width, i) => {
+          const constrained = Math.max(minWidths[i], Math.min(maxWidths[i], width));
+          totalRequestedWidth += constrained;
+          return constrained;
+        });
+        
+        // If total width exceeds available space, scale proportionally
+        if (totalRequestedWidth > totalAvailableWidth) {
+          const scaleFactor = totalAvailableWidth / totalRequestedWidth;
+          return finalWidths.map(width => Math.floor(width * scaleFactor));
+        }
+        
+        return finalWidths;
+      };
+      
+      const columnWidths = calculateColumnWidths();
+      const headers = ['Date', 'Pet Name', 'Service', 'Time', 'Status'];
+      
+      // Draw table headers with better alignment
+      pdf.setFontSize(12);
+      pdf.setFont('helvetica', 'bold');
+      
+      let xPosition = margin;
+      headers.forEach((header, index) => {
+        // Center text in column with proper padding
+        const textWidth = pdf.getTextWidth(header);
+        const colCenter = xPosition + (columnWidths[index] / 2);
+        pdf.text(header, colCenter, currentY, { align: 'center' });
+        xPosition += columnWidths[index];
       });
       
-      tbody.appendChild(row);
-    });
-    
-    table.appendChild(tbody);
-    printContent.appendChild(table);
-    
-    // Create a new window for printing
-    const printWindow = window.open('', '_blank');
-    printWindow.document.write(`
-      <html>
+      // Draw line under headers
+      currentY += 6;
+      pdf.line(margin, currentY, pageWidth - margin, currentY);
+      currentY += 4;
+      
+      // Table Rows
+      pdf.setFontSize(10);
+      pdf.setFont('helvetica', 'normal');
+      
+      appointments.forEach((appt) => {
+        // Check if we need a new page
+        if (currentY > pdf.internal.pageSize.getHeight() - 30) {
+          pdf.addPage();
+          currentY = margin;
+          
+          // Redraw headers on new page
+          pdf.setFontSize(12);
+          pdf.setFont('helvetica', 'bold');
+          let headerX = margin;
+          headers.forEach((header, index) => {
+            const colCenter = headerX + (columnWidths[index] / 2);
+            pdf.text(header, colCenter, currentY, { align: 'center' });
+            headerX += columnWidths[index];
+          });
+          
+          currentY += 10;
+          pdf.line(margin, currentY, pageWidth - margin, currentY);
+          currentY += 4;
+          pdf.setFontSize(10);
+          pdf.setFont('helvetica', 'normal');
+        }
+        
+        const appointmentDate = appt.date ? new Date(appt.date).toLocaleDateString() : 'N/A';
+        const rowData = [
+          appointmentDate,
+          appt.petName || 'N/A',
+          appt.serviceType ? appt.serviceType.replace(/-/g, ' ') : 'N/A',
+          appt.time || 'N/A',
+          appt.status || 'N/A'
+        ];
+        
+        // Calculate row height needed for this record
+        let maxLines = 1;
+        const cellTexts = [];
+        
+        rowData.forEach((data, index) => {
+          const lines = pdf.splitTextToSize(data, columnWidths[index] - 8);
+          cellTexts.push(lines);
+          if (lines.length > maxLines) maxLines = lines.length;
+        });
+        
+        // Draw cell content
+        xPosition = margin;
+        cellTexts.forEach((lines, index) => {
+          const cellHeight = maxLines * 5;
+          const cellWidth = columnWidths[index];
+          
+          // Draw vertical lines for cells
+          pdf.line(xPosition, currentY - 2, xPosition, currentY + cellHeight);
+          
+          // Add text with proper padding
+          lines.forEach((line, lineIndex) => {
+            pdf.text(line, xPosition + 4, currentY + (lineIndex * 5) + 4);
+          });
+          
+          xPosition += cellWidth;
+        });
+        
+        // Draw right border of table
+        pdf.line(xPosition, currentY - 2, xPosition, currentY + (maxLines * 5));
+        
+        // Draw horizontal line at bottom of row
+        currentY += (maxLines * 5);
+        pdf.line(margin, currentY, pageWidth - margin, currentY);
+        
+        currentY += 2;
+      });
+      
+      // Draw the top line of the table and vertical lines between headers
+      pdf.line(margin, currentY - (appointments.length * 7) - 10, pageWidth - margin, currentY - (appointments.length * 7) - 10);
+      
+      let verticalX = margin;
+      for (let i = 0; i < columnWidths.length; i++) {
+        if (i > 0) {
+          pdf.line(verticalX, currentY - (appointments.length * 7) - 10, verticalX, currentY);
+        }
+        verticalX += columnWidths[i];
+      }
+      
+      // Footer
+      currentY += 10;
+      pdf.setFontSize(10);
+      pdf.setFont('helvetica', 'italic');
+      pdf.text('Thank you for choosing City Pet Animal Hospital', pageWidth / 2, currentY, { align: 'center' });
+      
+      // Save the PDF
+      const fileName = `Appointment_Report_${new Date().toISOString().split('T')[0]}.pdf`;
+      pdf.save(fileName);
+      
+    } catch (error) {
+      console.error('Error generating PDF:', error);
+      // Fallback to print if PDF generation fails
+      const printWindow = window.open('', '_blank');
+      
+      // Generate HTML content for the report (fallback)
+      const reportContent = `
+        <!DOCTYPE html>
+        <html>
         <head>
-          <title>Appointments Report</title>
+          <title>Appointment Report - City Pet Animal Hospital</title>
           <style>
-            body { font-family: Arial, sans-serif; }
-            @media print {
-              body { margin: 0; padding: 20px; }
-            }
+            body { font-family: Arial, sans-serif; margin: 20px; }
+            .header { text-align: center; margin-bottom: 20px; }
+            .clinic-name { font-size: 24px; font-weight: bold; margin-bottom: 10px; }
+            .report-date { margin-bottom: 20px; }
+            table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+            th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+            th { background-color: #f2f2f2; }
+            .footer { margin-top: 30px; text-align: center; font-size: 14px; color: #666; }
           </style>
         </head>
         <body>
-          ${printContent.innerHTML}
+          <div class="header">
+            <div class="clinic-name">City Pet Animal Hospital</div>
+            <div>123 Pet Care Lane, Kottawa</div>
+            <div>Phone: (011) 234-5678 | Email: info@citypetkottawa.com</div>
+          </div>
+          
+          <div class="report-date">
+            <h2>Appointment Report</h2>
+            <p>Generated on: ${new Date().toLocaleDateString()}</p>
+            <p>Total appointments: ${appointments.length}</p>
+          </div>
+          
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Pet Name</th>
+                <th>Service</th>
+                <th>Time</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${appointments.map((appt) => {
+                const appointmentDate = appt.date ? new Date(appt.date).toLocaleDateString() : 'N/A';
+                return `
+                  <tr>
+                    <td>${appointmentDate}</td>
+                    <td>${appt.petName || 'N/A'}</td>
+                                        <td>${appt.serviceType ? appt.serviceType.replace(/-/g, ' ') : 'N/A'}</td>
+                    <td>${appt.time || 'N/A'}</td>
+                    <td>${appt.status || 'N/A'}</td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+          
+          <div class="footer">
+            <p>Thank you for choosing City Pet Animal Hospital</p>
+          </div>
         </body>
-      </html>
-    `);
-    printWindow.document.close();
-    
-    // Print the document
-    setTimeout(() => {
+        </html>
+      `;
+      
+      // Write the content to the new window and trigger print
+      printWindow.document.write(reportContent);
+      printWindow.document.close();
+      printWindow.focus();
       printWindow.print();
-      // printWindow.close(); // Uncomment if you want to automatically close after printing
-    }, 250);
+      printWindow.close();
+    }
   }
 
   // Setup form for editing
@@ -439,6 +628,24 @@ function AppointmentSystemContent() {
     
     setCurrentDate(newDate);
   }
+
+  // Generate time slots for the week view
+  const generateTimeSlots = () => {
+    const slots = [];
+    const startHour = 8; // 8 AM
+    const endHour = 17; // 5 PM
+    
+    for (let hour = startHour; hour <= endHour; hour++) {
+      for (let minute = 0; minute < 60; minute += 30) {
+        const timeString = `${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}`;
+        slots.push(timeString);
+      }
+    }
+    
+    return slots;
+  };
+
+  const timeSlots = generateTimeSlots();
 
   // Day View Component
   const DayView = () => {
@@ -549,13 +756,6 @@ function AppointmentSystemContent() {
     );
   };
 
-  const timeSlots = [
-    "08:00", "08:30", "09:00", "09:30", "10:00", "10:30", 
-    "11:00", "11:30", "12:00", "12:30", "13:00", "13:30", 
-    "14:00", "14:30", "15:00", "15:30", "16:00", "16:30", 
-    "17:00", "17:30"
-  ]
-
   const sidebarItems = [
     { name: "Dashboard", href: "/admin/dashboard", icon: BarChart3 },
     { name: "Pet Management", href: "/admin/pets", icon: Heart },
@@ -649,30 +849,7 @@ function AppointmentSystemContent() {
               <Download className="h-4 w-4" />
               <span className="font-['Roboto']">Generate Report</span>
             </button>
-            <button 
-              onClick={() => {
-                setEditingAppointment(null);
-                setFormData({
-                  petName: "",
-                  ownerName: "",
-                  ownerEmail: "",
-                  ownerPhone: "",
-                  serviceType: "",
-                  date: new Date().toISOString().split('T')[0],
-                  time: "09:00",
-                  duration: 30,
-                  veterinarian: "",
-                  room: "",
-                  notes: "",
-                  status: "pending"
-                });
-                setShowCreateModal(true);
-              }}
-              className="bg-[#6D9886] text-white px-4 py-2 rounded-lg hover:bg-[#5a8070] transition-all flex items-center space-x-2"
-            >
-              <Plus className="h-4 w-4" />
-              <span className="font-['Roboto']">New Appointment</span>
-            </button>
+            
           </div>
         </header>
 
@@ -1037,20 +1214,7 @@ function AppointmentSystemContent() {
 
               {/* Actions */}
               <div className="flex space-x-4 pt-4 border-t">
-                <button 
-                  onClick={() => setupEditForm(selectedAppointment)}
-                  className="flex-1 bg-[#6D9886] text-white py-3 rounded-xl font-semibold hover:bg-[#5a8070] transition-all flex items-center justify-center gap-2"
-                >
-                  <Edit className="h-4 w-4" />
-                  Edit Appointment
-                </button>
-                <button 
-                  onClick={() => deleteAppointment(selectedAppointment._id)}
-                  className="flex-1 bg-red-500 text-white py-3 rounded-xl font-semibold hover:bg-red-600 transition-all flex items-center justify-center gap-2"
-                >
-                  <Trash2 className="h-4 w-4" />
-                  Cancel Appointment
-                </button>
+                
               </div>
             </div>
           </div>
@@ -1131,37 +1295,59 @@ function AppointmentSystemContent() {
                   <label className="block text-sm font-medium text-[#666666] mb-2 font-['Roboto']">
                     Service Type
                   </label>
-                  <input
-                    type="text"
-                    required
+                  <select
+                    name="serviceType"
                     value={formData.serviceType}
                     onChange={(e) => setFormData({...formData, serviceType: e.target.value})}
                     className="w-full p-3 border border-[#E5E5E5] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#6D9886]"
-                  />
+                    required
+                  >
+                    <option value="checkup">Regular Checkup</option>
+                    <option value="vaccination">Vaccination</option>
+                    <option value="grooming">Grooming</option>
+                    <option value="dental">Dental Care</option>
+                    <option value="surgery">Surgery</option>
+                    <option value="emergency">Emergency</option>
+                  </select>
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-[#666666] mb-2 font-['Roboto']">
                     Date
                   </label>
-                  <input
-                    type="date"
-                    required
-                    value={formData.date}
-                    onChange={(e) => setFormData({...formData, date: e.target.value})}
-                    className="w-full p-3 border border-[#E5E5E5] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#6D9886]"
-                  />
+                  <div className="relative">
+                    <input
+                      type="date"
+                      name="date"
+                      value={formData.date}
+                      onChange={(e) => setFormData({...formData, date: e.target.value})}
+                      min={new Date().toISOString().split('T')[0]}
+                      className="w-full p-3 border border-[#E5E5E5] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#6D9886]"
+                      required
+                    />
+                    <Calendar className="absolute right-3 top-3.5 text-gray-400" />
+                  </div>
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-[#666666] mb-2 font-['Roboto']">
                     Time
                   </label>
-                  <input
-                    type="time"
-                    required
-                    value={formData.time}
-                    onChange={(e) => setFormData({...formData, time: e.target.value})}
-                    className="w-full p-3 border border-[#E5E5E5] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#6D9886]"
-                  />
+                  <div className="relative">
+                    <select
+                      name="time"
+                      value={formData.time}
+                      onChange={(e) => setFormData({...formData, time: e.target.value})}
+                      className="w-full p-3 border border-[#E5E5E5] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#6D9886] appearance-none"
+                      required
+                    >
+                      <option value="">Select a time</option>
+                      {timeSlots.map((time) => (
+                        <option key={time} value={time}>
+                          {time}
+                        </option>
+                      ))}
+                    </select>
+                    <Clock className="absolute right-3 top-3.5 text-gray-400 pointer-events-none" />
+                  </div>
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-[#666666] mb-2 font-['Roboto']">
