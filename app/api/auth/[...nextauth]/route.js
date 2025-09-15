@@ -52,14 +52,29 @@ export const authOptions = {
     }),
   ],
   callbacks: {
-    async jwt({ token, user, trigger, session }) {
+    async jwt({ token, user, trigger }) {
+      console.log("JWT Callback:", {
+        hasUser: !!user,
+        hasToken: !!token,
+        trigger,
+        userRole: user?.role,
+        tokenRole: token?.role
+      });
+      
       if (user) {
+        // This is a sign-in, populate the token
         token.role = user.role;
         token.id = user.id;
         token.email = user.email;
         token.name = user.name;
         
-        // Update lastLogin only when user signs in (not on token refresh)
+        console.log("JWT - Setting token data:", {
+          role: token.role,
+          email: token.email,
+          id: token.id
+        });
+        
+        // Update lastLogin only when user signs in
         if (trigger === "signIn") {
           try {
             const { db } = await connectToDatabase();
@@ -73,15 +88,37 @@ export const authOptions = {
           }
         }
       }
+      
+      console.log("JWT - Returning token:", {
+        role: token.role,
+        email: token.email,
+        id: token.id
+      });
+      
       return token;
     },
     async session({ session, token }) {
+      console.log("Session Callback:", {
+        hasSession: !!session,
+        hasToken: !!token,
+        tokenRole: token?.role,
+        tokenEmail: token?.email,
+        sessionUserRole: session?.user?.role
+      });
+      
       if (token) {
         session.user.id = token.id;
         session.user.role = token.role;
         session.user.email = token.email;
         session.user.name = token.name;
+        
+        console.log("Session - Updated session user:", {
+          role: session.user.role,
+          email: session.user.email,
+          id: session.user.id
+        });
       }
+      
       return session;
     },
     async redirect({ url, baseUrl }) {
