@@ -75,24 +75,27 @@ function LoginPage() {
 
   // Handle redirect after authentication
   useEffect(() => {
-    if (status === "authenticated" && session) {
+    if (status === "authenticated" && session?.user) {
       console.log("User authenticated, role:", session.user.role);
+      console.log("Current URL params:", { redirect });
       
-      // Small delay to ensure session is fully loaded
-      const redirectTimer = setTimeout(() => {
-        // Redirect admin users to dashboard
+      // Immediate redirect for authenticated users
+      const performRedirect = () => {
+        // Always redirect admin users to dashboard, ignoring callback URLs
         if (session.user.role === "admin" || session.user.role === "superAdmin") {
-          console.log("Redirecting admin to dashboard");
-          window.location.href = "/admin/dashboard";
+          console.log("Redirecting admin directly to dashboard");
+          router.replace("/admin/dashboard");
         } else {
-          console.log("Redirecting user to home");
-          window.location.href = redirect !== "/" ? redirect : "/";
+          console.log("Redirecting regular user to:", redirect);
+          router.replace(redirect !== "/" ? redirect : "/");
         }
-      }, 100);
-
+      };
+      
+      // Small delay to ensure DOM is ready
+      const redirectTimer = setTimeout(performRedirect, 50);
       return () => clearTimeout(redirectTimer);
     }
-  }, [status, session, redirect]);
+  }, [status, session, redirect, router]);
 
   // Fallback: Clear loading state if redirect doesn't happen
   useEffect(() => {
