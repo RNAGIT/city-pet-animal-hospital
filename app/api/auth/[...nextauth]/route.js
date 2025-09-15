@@ -52,12 +52,14 @@ export const authOptions = {
     }),
   ],
   callbacks: {
-    async jwt({ token, user, trigger }) {
+    async jwt({ token, user, trigger, session }) {
       if (user) {
         token.role = user.role;
         token.id = user.id;
+        token.email = user.email;
+        token.name = user.name;
         
-        // Update lastLogin when user signs in
+        // Update lastLogin only when user signs in (not on token refresh)
         if (trigger === "signIn") {
           try {
             const { db } = await connectToDatabase();
@@ -77,19 +79,8 @@ export const authOptions = {
       if (token) {
         session.user.id = token.id;
         session.user.role = token.role;
-        
-        // Also update lastLogin on session refresh (every time user accesses the app)
-        if (token.id) {
-          try {
-            const { db } = await connectToDatabase();
-            await db.collection("users").updateOne(
-              { _id: new ObjectId(token.id) },
-              { $set: { lastLogin: new Date() } }
-            );
-          } catch (error) {
-            console.error("Error updating lastLogin on session refresh:", error);
-          }
-        }
+        session.user.email = token.email;
+        session.user.name = token.name;
       }
       return session;
     },
@@ -113,12 +104,45 @@ export const authOptions = {
   session: {
     strategy: "jwt",
     maxAge: 30 * 24 * 60 * 60, // 30 days
+    updateAge: 24 * 60 * 60, // 24 hours
+  },
+  cookies: {
+    sessionToken: {
+      name: `next-auth.session-token`,
+      options: {
+        httpOnly: true,
+        sameSite: 'lax',
+        path: '/',
+        secure: process.env.NODE_ENV === 'production'
+      }
+    },
+    callbackUrl: {
+      name: `next-auth.callback-url`,
+      options: {
+        sameSite: 'lax',
+        path: '/',
+        secure: process.env.NODE_ENV === 'production'
+      }
+    },
+    csrfToken: {
+      name: `next-auth.csrf-token`,
+      options: {
+        httpOnly: true,
+        sameSite: 'lax',
+        path: '/',
+        secure: process.env.NODE_ENV === 'production'
+      }
+    }
   },
   pages: {
     signIn: "/login",
     error: "/login",
   },
   secret: process.env.NEXTAUTH_SECRET,
+  jwt: {
+    secret: process.env.NEXTAUTH_JWT_SECRET || process.env.NEXTAUTH_SECRET,
+    maxAge: 30 * 24 * 60 * 60, // 30 days
+  },
   debug: process.env.NODE_ENV === "development",
 };
 
