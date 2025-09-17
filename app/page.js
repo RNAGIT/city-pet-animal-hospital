@@ -84,7 +84,7 @@ function HomePage() {
       <section className="relative bg-gradient-to-br from-[#6D9886] to-[#5a8070] text-white overflow-hidden">
         <div className="absolute inset-0 bg-black ">
         <Image
-            src="/home1.jpeg?height=400&width=1200"
+            src="/CityPet.jpg?height=400&width=1200"
             alt="PetCare Hub Facility"
             fill
             className="object-cover"
