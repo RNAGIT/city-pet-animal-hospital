@@ -38,30 +38,30 @@ function ServicesPage() {
         {
           name: "Routine Care",
           description: "Regular checkups, vaccinations, and preventive care",
-          price: "Starting at $75",
+          price: "Starting at LKR 1000",
           features: ["Annual wellness exams", "Vaccination schedules", "Dental cleanings", "Parasite prevention"],
-          image: "/placeholder.svg?height=300&width=400",
+          image: "/r.jpg?height=300&width=400",
         },
         {
           name: "Surgical Services",
           description: "Expert surgical procedures in our modern facility",
           price: "Varies by procedure",
           features: ["Spay/neuter procedures", "Soft tissue surgery", "Orthopedic surgery", "Emergency surgery"],
-          image: "/placeholder.svg?height=300&width=400",
+          image: "/s.jpg?height=300&width=400",
         },
         {
           name: "Diagnostic Services",
           description: "Advanced diagnostic tools for accurate diagnosis",
-          price: "Starting at $150",
+          price: "Starting at LKR 1500",
           features: ["Digital X-rays", "Blood work analysis", "Ultrasound imaging", "ECG monitoring"],
-          image: "/placeholder.svg?height=300&width=400",
+          image: "/d.jpg?height=300&width=400",
         },
         {
           name: "Specialized Care",
           description: "Specialized treatments for complex conditions",
           price: "Consultation required",
           features: ["Cardiology services", "Dermatology treatment", "Oncology care", "Behavioral therapy"],
-          image: "/placeholder.svg?height=300&width=400",
+          image: "/sc.jpg?height=300&width=400",
         },
       ],
     },
@@ -76,14 +76,14 @@ function ServicesPage() {
           description: "Professional compatibility assessment for successful adoptions",
           price: "Included with adoption",
           features: ["Lifestyle assessment", "Pet personality evaluation", "Family compatibility", "Follow-up support"],
-          image: "/placeholder.svg?height=300&width=400",
+          image: "/pm.jpg?height=300&width=400",
         },
         {
           name: "Adoption Process",
           description: "Streamlined adoption process with ongoing support",
           price: "Adoption fees vary",
           features: ["Application review", "Meet and greet sessions", "Home visit (if needed)", "Adoption contract"],
-          image: "/placeholder.svg?height=300&width=400",
+          image: "/pa.jpg?height=300&width=400",
         },
         {
           name: "Post-Adoption Support",
@@ -95,7 +95,7 @@ function ServicesPage() {
             "Health check follow-ups",
             "24/7 support hotline",
           ],
-          image: "/placeholder.svg?height=300&width=400",
+          image: "/pps.jpg?height=300&width=400",
         },
       ],
     },
@@ -108,23 +108,23 @@ function ServicesPage() {
         {
           name: "Pet Grooming",
           description: "Professional grooming services for all breeds",
-          price: "Starting at $45",
+          price: "Starting at LKR500",
           features: ["Full-service baths", "Haircuts and styling", "Nail trimming", "Ear cleaning"],
-          image: "/placeholder.svg?height=300&width=400",
+          image: "/pg.jpg?height=300&width=400",
         },
         {
           name: "Pet Boarding",
           description: "Safe and comfortable boarding for your pets",
-          price: "$35/night",
+          price: "LKR 2500/night",
           features: ["Climate-controlled rooms", "Daily exercise", "Medication administration", "Webcam monitoring"],
-          image: "/placeholder.svg?height=300&width=400",
+          image: "/pb.jpg?height=300&width=400",
         },
         {
           name: "Training Classes",
           description: "Professional training for pets of all ages",
-          price: "Starting at $120/course",
+          price: "Starting at LKR 10000/course",
           features: ["Puppy socialization", "Basic obedience", "Advanced training", "Behavioral modification"],
-          image: "/placeholder.svg?height=300&width=400",
+          image: "/pt.jpg?height=300&width=400",
         },
       ],
     },
@@ -139,14 +139,14 @@ function ServicesPage() {
           description: "Round-the-clock emergency medical services",
           price: "Emergency fee applies",
           features: ["Immediate triage", "Critical care monitoring", "Emergency surgery", "Intensive care unit"],
-          image: "/placeholder.svg?height=300&width=400",
+          image: "/e.jpg?height=300&width=400",
         },
         {
           name: "Urgent Care",
           description: "Same-day appointments for urgent but non-critical issues",
-          price: "Starting at $125",
+          price: "Starting at LKR 2000",
           features: ["Same-day appointments", "Minor injury treatment", "Illness evaluation", "Pain management"],
-          image: "/placeholder.svg?height=300&width=400",
+          image: "/u.jpg?height=300&width=400",
         },
       ],
     },
@@ -201,10 +201,10 @@ function ServicesPage() {
       </div>
 
       {/* Hero Section */}
-      <section className="relative py-20 bg-gradient-to-r from-[#6D9886] to-[#5a8070] text-white">
-        <div className="absolute inset-0 opacity-20">
+      <section className="relative py-20 bg-gradient-to-r  text-white">
+        <div className="absolute inset-0 ">
           <Image
-            src="/placeholder.svg?height=400&width=1200"
+            src="/services.jpg?height=400&width=1200"
             alt="PetCare Hub Services"
             fill
             className="object-cover"
@@ -383,9 +383,9 @@ function ServicesPage() {
                 </tr>
                 <tr>
                   <td className="px-6 py-4 font-semibold">Price</td>
-                  <td className="px-6 py-4 text-center font-bold text-[#6D9886]">$75</td>
-                  <td className="px-6 py-4 text-center font-bold text-[#6D9886]">$150</td>
-                  <td className="px-6 py-4 text-center font-bold text-[#6D9886]">$250</td>
+                  <td className="px-6 py-4 text-center font-bold text-[#6D9886]">LKR 7500</td>
+                  <td className="px-6 py-4 text-center font-bold text-[#6D9886]">LKR 15000</td>
+                  <td className="px-6 py-4 text-center font-bold text-[#6D9886]">LKR 25000</td>
                 </tr>
               </tbody>
             </table>

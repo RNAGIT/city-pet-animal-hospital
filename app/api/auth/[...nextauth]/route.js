@@ -52,12 +52,30 @@ export const authOptions = {
     }),
   ],
   callbacks: {
-    async jwt({ token, user, trigger }) {
+    async jwt({ token, user, trigger, session }) {
+      console.log("JWT Callback:", {
+        hasUser: !!user,
+        hasToken: !!token,
+        trigger,
+        userRole: user?.role,
+        tokenRole: token?.role,
+        tokenKeys: token ? Object.keys(token) : []
+      });
+      
       if (user) {
+        // This is a sign-in, populate the token
         token.role = user.role;
         token.id = user.id;
+        token.email = user.email;
+        token.name = user.name;
         
-        // Update lastLogin when user signs in
+        console.log("JWT - Setting token data from user:", {
+          role: token.role,
+          email: token.email,
+          id: token.id
+        });
+        
+        // Update lastLogin only when user signs in
         if (trigger === "signIn") {
           try {
             const { db } = await connectToDatabase();
@@ -71,47 +89,118 @@ export const authOptions = {
           }
         }
       }
+      
+      // Ensure role is always present in token (in case it gets lost)
+      if (!token.role && token.email) {
+        try {
+          const { db } = await connectToDatabase();
+          const user = await db.collection("users").findOne({ email: token.email });
+          if (user) {
+            token.role = user.role || "user";
+            token.id = user._id.toString();
+            console.log("JWT - Refreshed token role from DB:", token.role);
+          }
+        } catch (error) {
+          console.error("Error refreshing token role:", error);
+        }
+      }
+      
+      console.log("JWT - Final token before return:", {
+        role: token.role,
+        email: token.email,
+        id: token.id,
+        sub: token.sub,
+        iat: token.iat,
+        exp: token.exp
+      });
+      
       return token;
     },
     async session({ session, token }) {
+      console.log("Session Callback:", {
+        hasSession: !!session,
+        hasToken: !!token,
+        tokenRole: token?.role,
+        tokenEmail: token?.email,
+        sessionUserRole: session?.user?.role,
+        tokenKeys: token ? Object.keys(token) : [],
+        sessionKeys: session?.user ? Object.keys(session.user) : []
+      });
+      
       if (token) {
         session.user.id = token.id;
         session.user.role = token.role;
+        session.user.email = token.email;
+        session.user.name = token.name;
         
-        // Also update lastLogin on session refresh (every time user accesses the app)
-        if (token.id) {
-          try {
-            const { db } = await connectToDatabase();
-            await db.collection("users").updateOne(
-              { _id: new ObjectId(token.id) },
-              { $set: { lastLogin: new Date() } }
-            );
-          } catch (error) {
-            console.error("Error updating lastLogin on session refresh:", error);
-          }
-        }
+        console.log("Session - Updated session user:", {
+          role: session.user.role,
+          email: session.user.email,
+          id: session.user.id
+        });
+      } else {
+        console.warn("Session callback called without token!");
       }
+      
       return session;
     },
     async redirect({ url, baseUrl }) {
-      // If the URL is for admin routes, ensure user is super admin
-      if (url.includes("/admin") && !url.includes("/login")) {
-        return url.startsWith("/") ? `${baseUrl}${url}` : url;
+      console.log("[NextAuth Redirect]", { url, baseUrl });
+      
+      // Just ensure the URL is safe and absolute
+      if (url.startsWith("/")) {
+        return `${baseUrl}${url}`;
       }
       
-      // For non-admin routes, allow normal navigation
-      return url.startsWith("/") ? `${baseUrl}${url}` : url;
+      if (url.startsWith(baseUrl)) {
+        return url;
+      }
+      
+      return baseUrl;
     },
   },
   session: {
     strategy: "jwt",
     maxAge: 30 * 24 * 60 * 60, // 30 days
+    updateAge: 24 * 60 * 60, // 24 hours
+  },
+  cookies: {
+    sessionToken: {
+      name: `next-auth.session-token`,
+      options: {
+        httpOnly: true,
+        sameSite: 'lax',
+        path: '/',
+        secure: process.env.NODE_ENV === 'production'
+      }
+    },
+    callbackUrl: {
+      name: `next-auth.callback-url`,
+      options: {
+        sameSite: 'lax',
+        path: '/',
+        secure: process.env.NODE_ENV === 'production'
+      }
+    },
+    csrfToken: {
+      name: `next-auth.csrf-token`,
+      options: {
+        httpOnly: true,
+        sameSite: 'lax',
+        path: '/',
+        secure: process.env.NODE_ENV === 'production'
+      }
+    }
   },
   pages: {
     signIn: "/login",
     error: "/login",
   },
   secret: process.env.NEXTAUTH_SECRET,
+  jwt: {
+    secret: process.env.NEXTAUTH_JWT_SECRET || process.env.NEXTAUTH_SECRET,
+    maxAge: 30 * 24 * 60 * 60, // 30 days
+  },
   debug: process.env.NODE_ENV === "development",
 };
 

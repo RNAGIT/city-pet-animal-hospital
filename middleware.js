@@ -1,35 +1,17 @@
-import { withAuth } from "next-auth/middleware";
 import { NextResponse } from "next/server";
 
-export default withAuth(
-  function middleware(req) {
-    const { pathname } = req.nextUrl;
-    const { token } = req.nextauth;
-
-    // If user is not authenticated, redirect to login
-    if (!token) {
-      return NextResponse.redirect(new URL("/login", req.url));
-    }
-
-    // If user is trying to access admin routes
-    if (pathname.startsWith("/admin")) {
-      // If user is not super admin, redirect to home
-      if (token.role !== "superAdmin") {
-        return NextResponse.redirect(new URL("/", req.url));
-      }
-    }
-
-    return NextResponse.next();
-  },
-  {
-    callbacks: {
-      authorized: ({ token }) => !!token,
-    },
-  }
-);
+// Simple middleware that lets all requests through
+// Auth protection is handled at the page level by AdminProtected component
+export function middleware(req) {
+  const { pathname } = req.nextUrl;
+  
+  console.log("Middleware - allowing access to:", pathname);
+  
+  return NextResponse.next();
+}
 
 export const config = {
   matcher: [
     "/admin/:path*",
   ],
-}; 
+};

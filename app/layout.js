@@ -3,7 +3,7 @@ import { SessionProvider } from "next-auth/react";
 import { useSession, signOut } from "next-auth/react";
 import Link from "next/link";
 import { Heart, User, LogOut, Menu, X } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { usePathname } from "next/navigation";
 import "../styles/globals.css";
 import { Poppins, Roboto } from "next/font/google";
@@ -49,12 +49,23 @@ export default function RootLayout({ children }) {
         <link rel="apple-touch-icon" href="/placeholder-logo.png" />
       </head>
       <body className={`bg-[#F9F7F4] font-['Roboto'] ${poppins.variable} ${roboto.variable}`}>
-        <SessionProvider>
-          <ConditionalNavBar  />
-          <main>{children}</main>
+        <SessionProvider 
+          refetchInterval={5 * 60} // Refetch session every 5 minutes
+          refetchOnWindowFocus={true} // Refetch session when window gets focus
+        >
+          <AppContent>{children}</AppContent>
         </SessionProvider>
       </body>
     </html>
+  );
+}
+
+function AppContent({ children }) {
+  return (
+    <>
+      <ConditionalNavBar />
+      <main>{children}</main>
+    </>
   );
 }
 
@@ -70,9 +81,32 @@ function ConditionalNavBar() {
 }
 
 function NavBar() {
-  const { data: session, status } = useSession();
+  const { data: session, status, update } = useSession();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const pathname = usePathname();
+
+  // Auto-refresh session on focus and visibility changes
+  useEffect(() => {
+    const handleFocus = () => {
+      if (session) {
+        update();
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (!document.hidden && session) {
+        update();
+      }
+    };
+
+    window.addEventListener('focus', handleFocus);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      window.removeEventListener('focus', handleFocus);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [session, update]);
 
   const handleSignOut = () => {
     signOut({ callbackUrl: "/" });

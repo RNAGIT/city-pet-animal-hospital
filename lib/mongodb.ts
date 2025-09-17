@@ -67,6 +67,7 @@ export async function connectToDatabase() {
     const pets = db.collection("pets");
     const donations = db.collection("donations");
     const adoptions = db.collection("adoptions");
+    const adoptionApplications = db.collection("adoption_applications");
     const medicalRecords = db.collection("medical_records");
 
     // Seed super admin user if not exists
@@ -94,7 +95,7 @@ export async function connectToDatabase() {
       console.log("Super admin password updated and verified.");
     }
 
-    return { client, db, users, pets, donations, adoptions, medicalRecords };
+    return { client, db, users, pets, donations, adoptions, adoptionApplications, medicalRecords };
   } catch (error) {
     console.error("Failed to connect to database:", error.message);
     console.error("Full error object:", error);

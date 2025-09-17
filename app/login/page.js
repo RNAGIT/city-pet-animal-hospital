@@ -2,6 +2,7 @@
 import { SessionProvider } from "next-auth/react";
 import { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { Heart, Eye, EyeOff, Mail, Lock } from "lucide-react";
 import { signIn, useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
@@ -32,9 +33,24 @@ function LoginPageSkeleton() {
           <div className="h-64 bg-gray-300 rounded"></div>
         </div>
       </div>
-      <div className="hidden lg:flex lg:w-3/5 bg-[#6D9886] items-center justify-center">
-        <div className="animate-pulse">
-          <div className="h-96 bg-gray-300 rounded w-96"></div>
+      <div className="hidden lg:block lg:w-3/5 relative">
+        {/* Background Image */}
+        <div 
+          className="absolute inset-0 bg-cover bg-center bg-no-repeat animate-pulse bg-gray-300"
+        ></div>
+        {/* Gradient Overlay */}
+        <div className="absolute inset-0 bg-gradient-to-r from-[#6D9886] to-[#5a8070] opacity-80"></div>
+        {/* Loading Content */}
+        <div className="absolute inset-0 flex items-center justify-center">
+          <div className="animate-pulse text-center">
+            <div className="h-8 bg-white bg-opacity-30 rounded w-64 mb-4 mx-auto"></div>
+            <div className="h-4 bg-white bg-opacity-20 rounded w-48 mb-8 mx-auto"></div>
+            <div className="grid grid-cols-3 gap-8">
+              <div className="h-16 bg-white bg-opacity-20 rounded"></div>
+              <div className="h-16 bg-white bg-opacity-20 rounded"></div>
+              <div className="h-16 bg-white bg-opacity-20 rounded"></div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -56,19 +72,42 @@ function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [errors, setErrors] = useState({});
   const [error, setError] = useState("");
-  const [loginSuccess, setLoginSuccess] = useState(false);
 
-  // Handle redirect after successful login
+  // Handle redirect after authentication
   useEffect(() => {
-    if (loginSuccess && session) {
-      if (session.user.role === "superAdmin") {
-        router.push("/admin/dashboard");
-      } else {
-        router.push(redirect);
-      }
-      setLoginSuccess(false);
+    if (status === "authenticated" && session?.user) {
+      console.log("User authenticated, role:", session.user.role);
+      console.log("Current URL params:", { redirect });
+      
+      // Immediate redirect for authenticated users
+      const performRedirect = () => {
+        // Always redirect admin users to dashboard, ignoring callback URLs
+        if (session.user.role === "admin" || session.user.role === "superAdmin") {
+          console.log("Redirecting admin directly to dashboard");
+          router.replace("/admin/dashboard");
+        } else {
+          console.log("Redirecting regular user to:", redirect);
+          router.replace(redirect !== "/" ? redirect : "/");
+        }
+      };
+      
+      // Small delay to ensure DOM is ready
+      const redirectTimer = setTimeout(performRedirect, 50);
+      return () => clearTimeout(redirectTimer);
     }
-  }, [loginSuccess, session, router, redirect]);
+  }, [status, session, redirect, router]);
+
+  // Fallback: Clear loading state if redirect doesn't happen
+  useEffect(() => {
+    if (isLoading) {
+      const fallbackTimer = setTimeout(() => {
+        console.log("Fallback: clearing loading state");
+        setIsLoading(false);
+      }, 5000); // 5 second timeout
+
+      return () => clearTimeout(fallbackTimer);
+    }
+  }, [isLoading]);
 
   const handleInputChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -102,7 +141,13 @@ function LoginPage() {
     setIsLoading(true);
     setError("");
 
+    if (!validateForm()) {
+      setIsLoading(false);
+      return;
+    }
+
     try {
+      // Use redirect: false so we can handle the response
       const result = await signIn("credentials", {
         email: formData.email,
         password: formData.password,
@@ -117,12 +162,15 @@ function LoginPage() {
             ? "Unable to connect to the database. Please try again later or contact support."
             : result.error 
         });
-      } else {
-        setLoginSuccess(true);
+        setIsLoading(false);
+      } else if (result?.ok) {
+        // Login successful, the useEffect will handle the redirect
+        console.log("Login successful, waiting for session update");
+        // Keep loading state until redirect happens
       }
     } catch (error) {
+      console.error("Login error:", error);
       setError("An error occurred. Please try again.");
-    } finally {
       setIsLoading(false);
     }
   };
@@ -256,8 +304,21 @@ function LoginPage() {
         </div>
       </div>
       <div className="hidden lg:block lg:w-3/5 relative">
+        {/* Background Image using Next.js Image for optimization */}
+        <div className="absolute inset-0">
+          <Image
+            src="/login.png"
+            alt="Pet care login background"
+            fill
+            className="object-cover"
+            priority
+            sizes="(max-width: 1024px) 0px, 60vw"
+          />
+        </div>
+        {/* Gradient Overlay */}
         <div className="absolute inset-0 bg-gradient-to-r from-[#6D9886] to-[#5a8070] opacity-80"></div>
-        <div className="absolute inset-0 flex items-center justify-center text-white text-center p-12">
+        {/* Content Overlay */}
+        <div className="absolute inset-0 flex items-center justify-center text-white text-center p-12 z-10">
           <div>
             <h2 className="text-4xl font-bold mb-6 font-['Poppins']">Welcome to PetCare Hub</h2>
             <p className="text-xl mb-8 font-['Roboto']">
