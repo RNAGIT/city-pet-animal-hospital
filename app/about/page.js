@@ -28,41 +28,41 @@ function AboutPage() {
       year: "2010",
       title: "Foundation",
       description: "PetCare Hub was founded with a mission to connect loving families with pets in need.",
-      image: "/placeholder.svg?height=200&width=300",
+      image: "/about4.jpg?height=200&width=300",
     },
     {
       year: "2015",
       title: "Expansion",
       description: "Opened our state-of-the-art veterinary clinic to provide comprehensive medical care.",
-      image: "/placeholder.svg?height=200&width=300",
+      image: "/about2.jpg?height=200&width=300",
     },
     {
       year: "2018",
       title: "Recognition",
       description: "Received the Community Service Award for outstanding contribution to animal welfare.",
-      image: "/placeholder.svg?height=200&width=300",
+      image: "/about7.jpg?height=200&width=300",
     },
     {
       year: "2020",
       title: "Digital Innovation",
       description: "Launched our online platform to make pet adoption more accessible during the pandemic.",
-      image: "/placeholder.svg?height=200&width=300",
+      image: "/about5.jpg?height=200&width=300",
     },
     {
       year: "2024",
       title: "Today",
       description: "Continuing to grow and serve our community with over 500 successful adoptions.",
-      image: "/placeholder.svg?height=200&width=300",
+      image: "/about8.jpg?height=200&width=300",
     },
   ]
 
   const teamMembers = [
     {
       id: 1,
-      name: "Dr. Sarah Mitchell",
+      name: "Dr. Sugath Pemachandra",
       title: "Chief Veterinarian",
       specialization: "Small Animal Surgery",
-      image: "/placeholder.svg?height=300&width=300",
+      image: "/doc1.jpg?height=300&width=300",
       bio: "Dr. Mitchell has over 15 years of experience in veterinary medicine with a specialization in small animal surgery. She graduated from Cornell University College of Veterinary Medicine and has been with PetCare Hub since 2012.",
       contact: "sarah.mitchell@petcarehub.com",
       social: {
@@ -72,10 +72,10 @@ function AboutPage() {
     },
     {
       id: 2,
-      name: "Dr. Michael Chen",
-      title: "Emergency Veterinarian",
+      name: "Dr. Pavithra Eshwara",
+      title: "Veterinary Surgeon",
       specialization: "Emergency & Critical Care",
-      image: "/placeholder.svg?height=300&width=300",
+      image: "/doc2.jpg?height=300&width=300",
       bio: "Dr. Chen specializes in emergency and critical care medicine. He completed his residency at UC Davis and has been providing 24/7 emergency services at PetCare Hub for over 8 years.",
       contact: "michael.chen@petcarehub.com",
       social: {
@@ -85,10 +85,10 @@ function AboutPage() {
     },
     {
       id: 3,
-      name: "Emily Rodriguez",
-      title: "Adoption Coordinator",
+      name: "Dr. Sugandhika Gothami",
+      title: "Veterinary Surgeon",
       specialization: "Pet Matching & Counseling",
-      image: "/placeholder.svg?height=300&width=300",
+      image: "/doc3.jpg?height=300&width=300",
       bio: "Emily has been helping families find their perfect companions for over 6 years. She has a degree in Animal Behavior and is passionate about ensuring successful adoptions.",
       contact: "emily.rodriguez@petcarehub.com",
       social: {
@@ -96,66 +96,29 @@ function AboutPage() {
         facebook: "#",
       },
     },
-    {
-      id: 4,
-      name: "James Thompson",
-      title: "Facility Manager",
-      specialization: "Operations & Volunteer Coordination",
-      image: "/placeholder.svg?height=300&width=300",
-      bio: "James oversees daily operations and coordinates our amazing volunteer program. He has been with PetCare Hub for 10 years and ensures our facility runs smoothly.",
-      contact: "james.thompson@petcarehub.com",
-      social: {
-        linkedin: "#",
-      },
-    },
-    {
-      id: 5,
-      name: "Dr. Lisa Park",
-      title: "Veterinary Technician",
-      specialization: "Dental Care & Diagnostics",
-      image: "/placeholder.svg?height=300&width=300",
-      bio: "Dr. Park is our lead veterinary technician with expertise in dental care and diagnostic procedures. She has been providing exceptional care to our patients for 7 years.",
-      contact: "lisa.park@petcarehub.com",
-      social: {
-        instagram: "#",
-        twitter: "#",
-      },
-    },
-    {
-      id: 6,
-      name: "Robert Wilson",
-      title: "Volunteer Coordinator",
-      specialization: "Community Outreach",
-      image: "/placeholder.svg?height=300&width=300",
-      bio: "Robert manages our volunteer program and community outreach initiatives. He has helped coordinate over 200 volunteers and numerous community events.",
-      contact: "robert.wilson@petcarehub.com",
-      social: {
-        facebook: "#",
-        linkedin: "#",
-      },
-    },
+   
   ]
 
   const awards = [
     {
       title: "Best Animal Shelter 2023",
       organization: "City Animal Welfare Association",
-      image: "/placeholder.svg?height=100&width=100",
+      image: "/place2.jpg?height=100&width=100",
     },
     {
       title: "Community Service Excellence",
       organization: "State Veterinary Board",
-      image: "/placeholder.svg?height=100&width=100",
+      image: "/place3.jpg?height=100&width=100",
     },
     {
       title: "Outstanding Adoption Program",
       organization: "National Pet Adoption Council",
-      image: "/placeholder.svg?height=100&width=100",
+      image: "/about8.jpg?height=100&width=100",
     },
     {
       title: "Veterinary Care Innovation",
       organization: "Regional Veterinary Association",
-      image: "/placeholder.svg?height=100&width=100",
+      image: "/about2.jpg?height=100&width=100",
     },
   ]
 
@@ -180,7 +143,7 @@ function AboutPage() {
       <section className="relative py-20 bg-gradient-to-r from-[#6D9886] to-[#5a8070] text-white">
         <div className="absolute inset-0 opacity-20">
           <Image
-            src="/placeholder.svg?height=400&width=1200"
+            src="/city.jpg?height=400&width=1200"
             alt="PetCare Hub Facility"
             fill
             className="object-cover"
@@ -258,7 +221,7 @@ function AboutPage() {
 
                 <div className="w-full lg:w-1/2 mt-6 lg:mt-0">
                   <Image
-                    src={item.image || "/placeholder.svg"}
+                    src={item.image || "/city.jpg"}
                     alt={item.title}
                     width={400}
                     height={250}
@@ -430,10 +393,10 @@ function AboutPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             {[
-              { name: "Reception Area", image: "/placeholder.svg?height=250&width=300" },
-              { name: "Medical Wing", image: "/placeholder.svg?height=250&width=300" },
-              { name: "Adoption Areas", image: "/placeholder.svg?height=250&width=300" },
-              { name: "Play Yards", image: "/placeholder.svg?height=250&width=300" },
+              { name: "Reception Area", image: "/res.jpg?height=250&width=300" },
+              { name: "Medical Wing", image: "/place1.jpg?height=250&width=300" },
+              { name: "Adoption Areas", image: "/place5.jpg?height=250&width=300" },
+              { name: "Play Yards", image: "/play.jpg?height=250&width=300" },
             ].map((area, index) => (
               <div
                 key={index}
@@ -441,7 +404,7 @@ function AboutPage() {
                 style={{ animationDelay: `${index * 0.1}s` }}
               >
                 <Image
-                  src={area.image || "/placeholder.svg"}
+                  src={area.image || "/place1.jpg"}
                   alt={area.name}
                   width={300}
                   height={250}
