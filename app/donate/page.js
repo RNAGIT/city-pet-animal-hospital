@@ -9,14 +9,17 @@ import { Heart, DollarSign, CreditCard, Gift, Users, Star, ChevronRight, Loader2
 import Head from "next/head";
 import jsPDF from "jspdf";
 
-export default function DonationsManagement() {
+export default function DonatePageWrapper() {
   return (
     <SessionProvider>
-      <AdminProtected>
-        <DonationsManagementContent />
-      </AdminProtected>
+      <Head>
+        <title>Donate - Support City Pet Animal Hospital</title>
+        <meta name="description" content="Support our mission to help animals in need. Your donation helps provide medical care, food, shelter, and love to pets waiting for adoption." />
+        <meta name="keywords" content="donate, pet charity, animal welfare, pet shelter donation, veterinary care donation, help animals" />
+      </Head>
+      <DonatePage />
     </SessionProvider>
-  )
+  );
 }
 
 function DonatePage() {
@@ -101,16 +104,12 @@ function DonatePage() {
       const result = await response.json();
       
       if (result.success) {
-        setDonations(result.donations)
-        await fetchUserBanStatuses(result.donations)
-      } else {
-        setError(result.error || 'Failed to fetch donations')
+        setUserDonationStatus(result.data);
       }
     } catch (error) {
-      console.error('Fetch donations error:', error)
-      setError('Failed to load donations')
+      console.error('Error fetching donation status:', error);
     } finally {
-      setLoading(false)
+      setLoadingStatus(false);
     }
   };
 
@@ -127,10 +126,11 @@ function DonatePage() {
     }
   };
 
-  // Load donations on component mount and filter changes
   useEffect(() => {
-    fetchDonations()
-  }, [statusFilter, categoryFilter])
+    if (status === "authenticated") {
+      fetchUserDonationStatus();
+    }
+  }, [status]);
 
   // Page loading effect
   useEffect(() => {
@@ -603,32 +603,12 @@ function DonatePage() {
          setError(result.error || 'Failed to submit donation');
        }
     } catch (error) {
-      console.error('Export error:', error)
-      setError('Failed to export donations report')
+      console.error('Donation submission error:', error);
+      setError('An error occurred while submitting your donation. Please try again.');
     } finally {
-      setExporting(false)
+      setIsProcessing(false);
     }
-  }
-
-  // Filter donations based on search term
-  const filteredDonations = donations.filter(donation =>
-    donation.firstName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    donation.lastName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    donation.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    (donation.items && donation.items.some(item => 
-      item.name.toLowerCase().includes(searchTerm.toLowerCase())
-    ))
-  )
-
-  const sidebarItems = [
-    { name: "Dashboard", href: "/admin/dashboard", icon: BarChart3 },
-    { name: "Pet Management", href: "/admin/pets", icon: Heart },
-    { name: "Appointments", href: "/admin/appointments", icon: Calendar },
-    { name: "Records", href: "/admin/records", icon: Activity },
-    { name: "Donations", href: "/admin/donations", icon: DollarSign, active: true },
-    { name: "Users & Staff", href: "/admin/users", icon: Users },
-    { name: "Settings", href: "/admin/settings", icon: Settings },
-  ]
+  };
 
   // Loading screen component
   if (isPageLoading) {
@@ -1075,10 +1055,7 @@ function DonatePage() {
                     />
                   </div>
                 </div>
-              </div>
-            </div>
-            <div className="bg-white rounded-2xl shadow-lg p-4 sm:p-6 sm:col-span-2 lg:col-span-1">
-              <div className="flex items-center justify-between">
+
                 <div>
                   <label className="block text-sm font-semibold text-[#1C1C1C] mb-2 font-['Poppins']">
                     Email Address
@@ -1391,40 +1368,15 @@ function DonatePage() {
                     <span className="text-[#666666] font-['Roboto']">Category:</span>
                     <span className="font-bold text-[#1C1C1C] font-['Poppins'] ml-2">Non-Cash Donation</span>
                   </div>
-                </div>
-              )}
-
-              {/* Action Buttons */}
-              {selectedDonation.status === 'pending' && (
-                <div className="mt-6 space-y-4">
-                  <h3 className="text-lg font-semibold text-[#1C1C1C] font-['Poppins']">Quick Actions</h3>
-                  <div className="flex flex-col sm:flex-row space-y-3 sm:space-y-0 sm:space-x-4">
-                    <button
-                      onClick={() => setShowConfirmAccept(true)}
-                      className="flex-1 flex items-center justify-center space-x-2 bg-green-600 text-white py-3 px-6 rounded-lg hover:bg-green-700 transition-colors font-['Roboto'] font-medium"
-                    >
-                      <Check className="h-5 w-5" />
-                      <span>Accept Donation</span>
-                    </button>
-                    <button
-                      onClick={() => setShowConfirmReject(true)}
-                      className="flex-1 flex items-center justify-center space-x-2 bg-red-600 text-white py-3 px-6 rounded-lg hover:bg-red-700 transition-colors font-['Roboto'] font-medium"
-                    >
-                      <XCircle className="h-5 w-5" />
-                      <span>Reject Donation</span>
-                    </button>
-                  </div>
-                  <div className="text-center">
-                    <button
-                      onClick={() => {
-                        setShowDetailsModal(false)
-                        setSelectedDonation(selectedDonation)
-                        setShowUpdateModal(true)
-                      }}
-                      className="text-[#6D9886] hover:text-[#5a8070] font-['Roboto'] text-sm underline"
-                    >
-                      Need to add notes? Use detailed update instead
-                    </button>
+                  <div className="mb-2">
+                    <span className="text-[#666666] font-['Roboto']">Items:</span>
+                    <div className="mt-1 space-y-1">
+                      {nonCashItems.filter(item => item.trim()).map((item, index) => (
+                        <div key={index} className="text-sm text-[#1C1C1C] font-['Roboto'] bg-white px-2 py-1 rounded">
+                          • {item}
+                        </div>
+                      ))}
+                    </div>
                   </div>
                   <div className="text-lg font-bold text-yellow-600 pt-2 border-t border-yellow-300">
                     <span className="font-['Poppins']">Thank you for your generous donation!</span>
@@ -1570,30 +1522,8 @@ function DonatePage() {
                     <strong>Note:</strong> All non-cash donations are reviewed by our team to ensure they meet our current needs and safety standards. You'll receive a confirmation once your donation has been processed.
                   </p>
                 </div>
-              </div>
-
-              {/* Donation Details */}
-              <div className="bg-[#F6F6F6] p-4 rounded-xl mb-6">
-                <p className="font-medium text-[#1C1C1C] font-['Poppins'] mb-1">
-                  {selectedDonation.firstName} {selectedDonation.lastName}
-                </p>
-                <p className="text-sm text-[#666666] font-['Roboto'] mb-2">
-                  {selectedDonation.email}
-                </p>
-                <div className="flex items-center space-x-2">
-                  {selectedDonation.category === 'cash' ? (
-                    <DollarSign className="h-4 w-4 text-green-600" />
-                  ) : (
-                    <Gift className="h-4 w-4 text-blue-600" />
-                  )}
-                  <span className="font-medium text-[#1C1C1C] font-['Roboto']">
-                    {selectedDonation.category === 'cash' 
-                      ? `${selectedDonation.currency} ${selectedDonation.amount?.toLocaleString()}`
-                      : `${selectedDonation.items?.length || 0} items`
-                    }
-                  </span>
-                </div>
-              </div>
+              )}
+            </div>
 
             {/* Donation Status Section - Only show for authenticated users */}
             {status === "authenticated" && (
@@ -1775,5 +1705,3 @@ function DonatePage() {
     </div>
   )
 }
-
-
