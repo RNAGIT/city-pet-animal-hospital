@@ -6,8 +6,12 @@ import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Heart, DollarSign, CreditCard, Gift, Users, Star, ChevronRight, Loader2, PawPrint, Coins, HandHeart, Cat, Dog, Bird, Fish } from "lucide-react";
-import Head from "next/head";
 import jsPDF from "jspdf";
+import AdminProtected from "@/components/AdminProtected";
+
+function DonationsManagementContent() {
+  return <DonatePage />;
+}
 
 export default function DonationsManagement() {
   return (
@@ -46,6 +50,12 @@ function DonatePage() {
   const [currentDonatorIndex, setCurrentDonatorIndex] = useState(0);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [fallingIcons, setFallingIcons] = useState([]);
+  const [donations, setDonations] = useState([]);
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [categoryFilter, setCategoryFilter] = useState('all');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [exporting, setExporting] = useState(false);
   
   const heroImages = [
     '/donate.jpg',
@@ -127,10 +137,32 @@ function DonatePage() {
     }
   };
 
+  const fetchDonations = async () => {
+    setLoading(true);
+    try {
+      const response = await fetch('/api/donations');
+      const result = await response.json();
+      if (result.success) {
+        setDonations(result.donations);
+      } else {
+        setError(result.error || 'Failed to fetch donations');
+      }
+    } catch (error) {
+      console.error('Fetch donations error:', error);
+      setError('Failed to load donations');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchUserBanStatuses = async (donations) => {
+    // Placeholder function
+  };
+
   // Load donations on component mount and filter changes
   useEffect(() => {
-    fetchDonations()
-  }, [statusFilter, categoryFilter])
+    fetchDonations();
+  }, [statusFilter, categoryFilter]);
 
   // Page loading effect
   useEffect(() => {
@@ -1053,31 +1085,33 @@ function DonatePage() {
                 </div>
 
                 {/* Donor Information */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-semibold text-[#1C1C1C] mb-2 font-['Poppins']">First Name</label>
-                    <input
-                      type="text"
-                      required
-                      value={firstName}
-                      onChange={(e) => setFirstName(e.target.value)}
-                      className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-gray-200 rounded-lg sm:rounded-xl focus:outline-none focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400 focus:ring-opacity-20 font-['Roboto'] bg-white hover:bg-yellow-50 donation-input-focus text-sm sm:text-base"
-                    />
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                  <div className="bg-white rounded-2xl shadow-lg p-4 sm:p-6 lg:col-span-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-semibold text-[#1C1C1C] mb-2 font-['Poppins']">First Name</label>
+                        <input
+                          type="text"
+                          required
+                          value={firstName}
+                          onChange={(e) => setFirstName(e.target.value)}
+                          className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-gray-200 rounded-lg sm:rounded-xl focus:outline-none focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400 focus:ring-opacity-20 font-['Roboto'] bg-white hover:bg-yellow-50 donation-input-focus text-sm sm:text-base"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-semibold text-[#1C1C1C] mb-2 font-['Poppins']">Last Name</label>
+                        <input
+                          type="text"
+                          required
+                          value={lastName}
+                          onChange={(e) => setLastName(e.target.value)}
+                          className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-gray-200 rounded-lg sm:rounded-xl focus:outline-none focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400 focus:ring-opacity-20 font-['Roboto'] bg-white hover:bg-yellow-50 donation-input-focus text-sm sm:text-base"
+                        />
+                      </div>
+                    </div>
                   </div>
-                  <div>
-                    <label className="block text-sm font-semibold text-[#1C1C1C] mb-2 font-['Poppins']">Last Name</label>
-                    <input
-                      type="text"
-                      required
-                      value={lastName}
-                      onChange={(e) => setLastName(e.target.value)}
-                      className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-gray-200 rounded-lg sm:rounded-xl focus:outline-none focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400 focus:ring-opacity-20 font-['Roboto'] bg-white hover:bg-yellow-50 donation-input-focus text-sm sm:text-base"
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div className="bg-white rounded-2xl shadow-lg p-4 sm:p-6 sm:col-span-2 lg:col-span-1">
+
+                  <div className="bg-white rounded-2xl shadow-lg p-4 sm:p-6 lg:col-span-1">
               <div className="flex items-center justify-between">
                 <div>
                   <label className="block text-sm font-semibold text-[#1C1C1C] mb-2 font-['Poppins']">
@@ -1106,7 +1140,7 @@ function DonatePage() {
                       <p className="text-[#666666] text-xs sm:text-sm">Account Name: City Pet Animal Hospital</p>
                     </div>
                     <div>
-                      <label className="block text-sm font-semibold text-[#1C1C1C] mb-1 sm:mb-2 font-['Poppins']">Upload Payment Slip</label>
+                <label className="block text-sm font-semibold text-[#1C1C1C] mb-1 sm:mb-2 font-['Poppins']">Upload Payment Slip</label>
                       <button
                         type="button"
                         onClick={handleAddReceipt}
@@ -1150,6 +1184,7 @@ function DonatePage() {
                          </div>
                        )}
                     </div>
+                  </div>
                   </div>
                 </div>
 
@@ -1237,6 +1272,8 @@ function DonatePage() {
                     </div>
                   </div>
                 )}
+                </div>
+                </div>
               </form>
             )}
 
@@ -1392,44 +1429,6 @@ function DonatePage() {
                     <span className="font-bold text-[#1C1C1C] font-['Poppins'] ml-2">Non-Cash Donation</span>
                   </div>
                 </div>
-              )}
-
-              {/* Action Buttons */}
-              {selectedDonation.status === 'pending' && (
-                <div className="mt-6 space-y-4">
-                  <h3 className="text-lg font-semibold text-[#1C1C1C] font-['Poppins']">Quick Actions</h3>
-                  <div className="flex flex-col sm:flex-row space-y-3 sm:space-y-0 sm:space-x-4">
-                    <button
-                      onClick={() => setShowConfirmAccept(true)}
-                      className="flex-1 flex items-center justify-center space-x-2 bg-green-600 text-white py-3 px-6 rounded-lg hover:bg-green-700 transition-colors font-['Roboto'] font-medium"
-                    >
-                      <Check className="h-5 w-5" />
-                      <span>Accept Donation</span>
-                    </button>
-                    <button
-                      onClick={() => setShowConfirmReject(true)}
-                      className="flex-1 flex items-center justify-center space-x-2 bg-red-600 text-white py-3 px-6 rounded-lg hover:bg-red-700 transition-colors font-['Roboto'] font-medium"
-                    >
-                      <XCircle className="h-5 w-5" />
-                      <span>Reject Donation</span>
-                    </button>
-                  </div>
-                  <div className="text-center">
-                    <button
-                      onClick={() => {
-                        setShowDetailsModal(false)
-                        setSelectedDonation(selectedDonation)
-                        setShowUpdateModal(true)
-                      }}
-                      className="text-[#6D9886] hover:text-[#5a8070] font-['Roboto'] text-sm underline"
-                    >
-                      Need to add notes? Use detailed update instead
-                    </button>
-                  </div>
-                  <div className="text-lg font-bold text-yellow-600 pt-2 border-t border-yellow-300">
-                    <span className="font-['Poppins']">Thank you for your generous donation!</span>
-                  </div>
-                </div>
 
                 <button
                   type="submit"
@@ -1470,7 +1469,7 @@ function DonatePage() {
                 )}
               </form>
             )}
-                     </div>
+          </div>
 
            {/* Impact Information */}
            <div className="space-y-6 sm:space-y-8">
@@ -1570,29 +1569,7 @@ function DonatePage() {
                     <strong>Note:</strong> All non-cash donations are reviewed by our team to ensure they meet our current needs and safety standards. You'll receive a confirmation once your donation has been processed.
                   </p>
                 </div>
-              </div>
-
-              {/* Donation Details */}
-              <div className="bg-[#F6F6F6] p-4 rounded-xl mb-6">
-                <p className="font-medium text-[#1C1C1C] font-['Poppins'] mb-1">
-                  {selectedDonation.firstName} {selectedDonation.lastName}
-                </p>
-                <p className="text-sm text-[#666666] font-['Roboto'] mb-2">
-                  {selectedDonation.email}
-                </p>
-                <div className="flex items-center space-x-2">
-                  {selectedDonation.category === 'cash' ? (
-                    <DollarSign className="h-4 w-4 text-green-600" />
-                  ) : (
-                    <Gift className="h-4 w-4 text-blue-600" />
-                  )}
-                  <span className="font-medium text-[#1C1C1C] font-['Roboto']">
-                    {selectedDonation.category === 'cash' 
-                      ? `${selectedDonation.currency} ${selectedDonation.amount?.toLocaleString()}`
-                      : `${selectedDonation.items?.length || 0} items`
-                    }
-                  </span>
-                </div>
+              )}
               </div>
 
             {/* Donation Status Section - Only show for authenticated users */}
@@ -1775,5 +1752,3 @@ function DonatePage() {
     </div>
   )
 }
-
-
