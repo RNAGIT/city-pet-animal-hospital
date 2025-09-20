@@ -47,11 +47,23 @@ function RecordsManagementContent() {
   const [searchTerm, setSearchTerm] = useState("")
   const [dateFilter, setDateFilter] = useState("all")
   const [adoptionApplications, setAdoptionApplications] = useState([])
+  const [medicalRecords, setMedicalRecords] = useState([])
   const [loading, setLoading] = useState(false)
   const [selectedApplication, setSelectedApplication] = useState(null)
+  const [selectedMedicalRecord, setSelectedMedicalRecord] = useState(null)
   const [showModal, setShowModal] = useState(false)
+  const [showMedicalModal, setShowMedicalModal] = useState(false)
   const [modalMode, setModalMode] = useState('view') // 'view' or 'update'
+  const [medicalModalMode, setMedicalModalMode] = useState('view') // 'view', 'update', or 'delete'
   const [updating, setUpdating] = useState(false)
+  const [medicalFormData, setMedicalFormData] = useState({
+    vaccinations: '',
+    medicalConditions: '',
+    medications: '',
+    lastVetVisit: '',
+    veterinarian: '',
+    medicalInfo: ''
+  })
   const { data: session } = useSession()
 
   // Load adoption applications from API
@@ -73,10 +85,52 @@ function RecordsManagementContent() {
     }
   }
 
-  // Load data when tab changes to adoption
+  // Load medical records from pets
+  const loadMedicalRecords = async () => {
+    try {
+      setLoading(true)
+      const response = await fetch('/api/pets?adminOnly=true')
+      const result = await response.json()
+      
+      if (result.success) {
+        // Transform pets data into medical records format
+        const records = result.data
+          .filter(pet => pet.medicalInfo || pet.vaccinations || pet.medicalConditions || pet.medications)
+          .map(pet => ({
+            id: pet._id,
+            petName: pet.name,
+            petId: pet._id,
+            type: pet.type,
+            breed: pet.breed,
+            age: pet.age,
+            gender: pet.gender,
+            status: pet.status,
+            vaccinations: pet.vaccinations || '',
+            medicalConditions: pet.medicalConditions || '',
+            medications: pet.medications || '',
+            lastVetVisit: pet.lastVetVisit || '',
+            veterinarian: pet.veterinarian || '',
+            medicalInfo: pet.medicalInfo || '',
+            createdAt: pet.createdAt,
+            updatedAt: pet.updatedAt
+          }))
+        setMedicalRecords(records)
+      } else {
+        console.error('Failed to load medical records:', result.error)
+      }
+    } catch (error) {
+      console.error('Error loading medical records:', error)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  // Load data when tab changes
   useEffect(() => {
     if (activeTab === "adoption") {
       loadAdoptionApplications()
+    } else if (activeTab === "medical") {
+      loadMedicalRecords()
     }
   }, [activeTab])
 
@@ -147,39 +201,111 @@ function RecordsManagementContent() {
     }
   }
 
-  // Mock data for different record types
-  const medicalRecords = [
-    {
-      id: 1,
-      petName: "Buddy",
-      ownerName: "John Smith",
-      recordType: "Vaccination",
-      date: "2024-02-10",
-      veterinarian: "Dr. Sarah Mitchell",
-      description: "Annual rabies vaccination",
-      status: "Completed",
-    },
-    {
-      id: 2,
-      petName: "Luna",
-      ownerName: "Emily Davis",
-      recordType: "Surgery",
-      date: "2024-02-08",
-      veterinarian: "Dr. Michael Chen",
-      description: "Spay surgery - successful",
-      status: "Completed",
-    },
-    {
-      id: 3,
-      petName: "Max",
-      ownerName: "Robert Wilson",
-      recordType: "Checkup",
-      date: "2024-02-12",
-      veterinarian: "Dr. Sarah Mitchell",
-      description: "Routine wellness examination",
-      status: "Scheduled",
-    },
-  ]
+  // Medical Record CRUD Functions
+  const handleViewMedicalRecord = (record) => {
+    setSelectedMedicalRecord(record)
+    setMedicalModalMode('view')
+    setShowMedicalModal(true)
+  }
+
+  const handleEditMedicalRecord = (record) => {
+    setSelectedMedicalRecord(record)
+    setMedicalFormData({
+      vaccinations: record.vaccinations || '',
+      medicalConditions: record.medicalConditions || '',
+      medications: record.medications || '',
+      lastVetVisit: record.lastVetVisit || '',
+      veterinarian: record.veterinarian || '',
+      medicalInfo: record.medicalInfo || ''
+    })
+    setMedicalModalMode('update')
+    setShowMedicalModal(true)
+  }
+
+  const handleDeleteMedicalRecord = (record) => {
+    setSelectedMedicalRecord(record)
+    setMedicalModalMode('delete')
+    setShowMedicalModal(true)
+  }
+
+  const updateMedicalRecord = async () => {
+    if (!selectedMedicalRecord) return
+
+    try {
+      setUpdating(true)
+      console.log('Updating medical record for pet:', selectedMedicalRecord.petId)
+      console.log('Medical form data:', medicalFormData)
+      
+      const response = await fetch(`/api/pets/${selectedMedicalRecord.petId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(medicalFormData)
+      })
+
+      const result = await response.json()
+      console.log('Update response:', result)
+      
+      if (result.success) {
+        // Refresh the medical records list
+        await loadMedicalRecords()
+        setShowMedicalModal(false)
+        setSelectedMedicalRecord(null)
+        alert('Medical record updated successfully')
+      } else {
+        console.error('Failed to update medical record:', result.error)
+        console.error('Validation details:', result.details)
+        alert(`Failed to update medical record: ${result.error}${result.details ? '\nDetails: ' + result.details.join(', ') : ''}`)
+      }
+    } catch (error) {
+      console.error('Error updating medical record:', error)
+      alert('Error updating medical record: ' + error.message)
+    } finally {
+      setUpdating(false)
+    }
+  }
+
+  const deleteMedicalRecord = async () => {
+    if (!selectedMedicalRecord) return
+
+    try {
+      setUpdating(true)
+      const response = await fetch(`/api/pets/${selectedMedicalRecord.petId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          vaccinations: '',
+          medicalConditions: '',
+          medications: '',
+          lastVetVisit: '',
+          veterinarian: '',
+          medicalInfo: ''
+        })
+      })
+
+      const result = await response.json()
+      
+      if (result.success) {
+        // Refresh the medical records list
+        await loadMedicalRecords()
+        setShowMedicalModal(false)
+        setSelectedMedicalRecord(null)
+        alert('Medical record deleted successfully')
+      } else {
+        console.error('Failed to delete medical record:', result.error)
+        alert('Failed to delete medical record')
+      }
+    } catch (error) {
+      console.error('Error deleting medical record:', error)
+      alert('Error deleting medical record')
+    } finally {
+      setUpdating(false)
+    }
+  }
+
 
   const adoptionRecords = [
     {
@@ -507,19 +633,19 @@ function RecordsManagementContent() {
                       {activeTab === "medical" && (
                         <>
                           <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs lg:text-sm font-semibold text-[#1C1C1C] font-['Poppins']">
-                            Pet & Owner
+                            Pet Information
                           </th>
                           <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs lg:text-sm font-semibold text-[#1C1C1C] font-['Poppins']">
-                            Record Type
+                            Vaccinations
                           </th>
                           <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs lg:text-sm font-semibold text-[#1C1C1C] font-['Poppins']">
-                            Date
+                            Medical Conditions
+                          </th>
+                          <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs lg:text-sm font-semibold text-[#1C1C1C] font-['Poppins']">
+                            Last Vet Visit
                           </th>
                           <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs lg:text-sm font-semibold text-[#1C1C1C] font-['Poppins']">
                             Veterinarian
-                          </th>
-                          <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs lg:text-sm font-semibold text-[#1C1C1C] font-['Poppins']">
-                            Status
                           </th>
                           <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs lg:text-sm font-semibold text-[#1C1C1C] font-['Poppins']">
                             Actions
@@ -551,12 +677,26 @@ function RecordsManagementContent() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#E5E5E5]">
-                    {activeTab === "adoption" && loading ? (
+                    {loading ? (
+                      <tr>
+                        <td colSpan={activeTab === "medical" ? "6" : "6"} className="px-4 lg:px-6 py-8 lg:py-12 text-center">
+                          <div className="flex flex-col items-center space-y-4">
+                            <div className="animate-spin rounded-full h-6 lg:h-8 w-6 lg:w-8 border-b-2 border-[#6D9886]"></div>
+                            <p className="text-[#666666] font-['Roboto'] text-sm lg:text-base">
+                              {activeTab === "medical" ? "Loading medical records..." : "Loading adoption applications..."}
+                            </p>
+                          </div>
+                        </td>
+                      </tr>
+                    ) : (activeTab === "medical" && medicalRecords.length === 0) ? (
                       <tr>
                         <td colSpan="6" className="px-4 lg:px-6 py-8 lg:py-12 text-center">
                           <div className="flex flex-col items-center space-y-4">
-                            <div className="animate-spin rounded-full h-6 lg:h-8 w-6 lg:w-8 border-b-2 border-[#6D9886]"></div>
-                            <p className="text-[#666666] font-['Roboto'] text-sm lg:text-base">Loading adoption applications...</p>
+                            <Activity className="h-8 lg:h-12 w-8 lg:w-12 text-[#E5E5E5]" />
+                            <div>
+                              <h3 className="text-base lg:text-lg font-semibold text-[#1C1C1C] font-['Poppins']">No medical records yet</h3>
+                              <p className="text-[#666666] font-['Roboto'] mt-1 text-sm lg:text-base">Medical records will appear here when pets are added with medical information.</p>
+                            </div>
                           </div>
                         </td>
                       </tr>
@@ -586,34 +726,60 @@ function RecordsManagementContent() {
                             <td className="px-4 lg:px-6 py-3 lg:py-4">
                               <div>
                                 <p className="font-semibold text-[#1C1C1C] font-['Poppins'] text-sm lg:text-base">{record.petName}</p>
-                                <p className="text-xs lg:text-sm text-[#666666] font-['Roboto']">{record.ownerName}</p>
+                                <p className="text-xs lg:text-sm text-[#666666] font-['Roboto']">{record.type} • {record.breed}</p>
+                                <p className="text-xs lg:text-sm text-[#666666] font-['Roboto']">{record.age} years • {record.gender}</p>
+                                <span
+                                  className={`inline-flex px-2 py-1 rounded-full text-xs font-semibold mt-1 ${getStatusColor(record.status)}`}
+                                >
+                                  {record.status}
+                                </span>
                               </div>
                             </td>
                             <td className="px-4 lg:px-6 py-3 lg:py-4">
-                              <span className="text-[#333333] font-['Roboto'] text-xs lg:text-sm">{record.recordType}</span>
+                              <div className="max-w-xs">
+                                <span className="text-[#333333] font-['Roboto'] text-xs lg:text-sm">
+                                  {record.vaccinations || 'No vaccinations recorded'}
+                                </span>
+                              </div>
                             </td>
                             <td className="px-4 lg:px-6 py-3 lg:py-4">
-                              <span className="text-[#333333] font-['Roboto'] text-xs lg:text-sm">{record.date}</span>
+                              <div className="max-w-xs">
+                                <span className="text-[#333333] font-['Roboto'] text-xs lg:text-sm">
+                                  {record.medicalConditions || 'No conditions recorded'}
+                                </span>
+                              </div>
                             </td>
                             <td className="px-4 lg:px-6 py-3 lg:py-4">
-                              <span className="text-[#333333] font-['Roboto'] text-xs lg:text-sm">{record.veterinarian}</span>
+                              <span className="text-[#333333] font-['Roboto'] text-xs lg:text-sm">
+                                {record.lastVetVisit ? new Date(record.lastVetVisit).toLocaleDateString() : 'Not recorded'}
+                              </span>
                             </td>
                             <td className="px-4 lg:px-6 py-3 lg:py-4">
-                              <span
-                                className={`inline-flex px-2 lg:px-3 py-1 rounded-full text-xs font-semibold ${getStatusColor(record.status)}`}
-                              >
-                                {record.status}
+                              <span className="text-[#333333] font-['Roboto'] text-xs lg:text-sm">
+                                {record.veterinarian || 'Not specified'}
                               </span>
                             </td>
                             <td className="px-4 lg:px-6 py-3 lg:py-4">
                               <div className="flex items-center space-x-1 lg:space-x-2">
-                                <button className="p-1.5 lg:p-2 text-[#6D9886] hover:bg-[#6D9886] hover:bg-opacity-10 rounded-lg transition-colors">
+                                <button 
+                                  onClick={() => handleViewMedicalRecord(record)}
+                                  className="p-1.5 lg:p-2 text-[#6D9886] hover:bg-[#6D9886] hover:bg-opacity-10 rounded-lg transition-colors"
+                                  title="View Medical Record"
+                                >
                                   <Eye className="h-3.5 w-3.5 lg:h-4 lg:w-4" />
                                 </button>
-                                <button className="p-1.5 lg:p-2 text-blue-500 hover:bg-blue-50 rounded-lg transition-colors">
+                                <button 
+                                  onClick={() => handleEditMedicalRecord(record)}
+                                  className="p-1.5 lg:p-2 text-blue-500 hover:bg-blue-50 rounded-lg transition-colors"
+                                  title="Edit Medical Record"
+                                >
                                   <Edit className="h-3.5 w-3.5 lg:h-4 lg:w-4" />
                                 </button>
-                                <button className="p-1.5 lg:p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors">
+                                <button 
+                                  onClick={() => handleDeleteMedicalRecord(record)}
+                                  className="p-1.5 lg:p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                                  title="Delete Medical Record"
+                                >
                                   <Trash2 className="h-3.5 w-3.5 lg:h-4 lg:w-4" />
                                 </button>
                               </div>
@@ -708,11 +874,23 @@ function RecordsManagementContent() {
             
             {/* Mobile Card View - Visible only on mobile */}
             <div className="md:hidden">
-              {activeTab === "adoption" && loading ? (
+              {loading ? (
                 <div className="p-6 text-center">
                   <div className="flex flex-col items-center space-y-4">
                     <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#6D9886]"></div>
-                    <p className="text-[#666666] font-['Roboto']">Loading adoption applications...</p>
+                    <p className="text-[#666666] font-['Roboto']">
+                      {activeTab === "medical" ? "Loading medical records..." : "Loading adoption applications..."}
+                    </p>
+                  </div>
+                </div>
+              ) : (activeTab === "medical" && medicalRecords.length === 0) ? (
+                <div className="p-6 text-center">
+                  <div className="flex flex-col items-center space-y-4">
+                    <Activity className="h-12 w-12 text-[#E5E5E5]" />
+                    <div>
+                      <h3 className="text-lg font-semibold text-[#1C1C1C] font-['Poppins']">No medical records yet</h3>
+                      <p className="text-[#666666] font-['Roboto'] mt-1">Medical records will appear here when pets are added with medical information.</p>
+                    </div>
                   </div>
                 </div>
               ) : (activeTab === "adoption" && adoptionApplications.length === 0) ? (
@@ -737,7 +915,8 @@ function RecordsManagementContent() {
                           <div className="flex justify-between items-start">
                             <div className="flex-1">
                               <h3 className="font-semibold text-[#1C1C1C] font-['Poppins']">{record.petName}</h3>
-                              <p className="text-sm text-[#666666] font-['Roboto']">{record.ownerName}</p>
+                              <p className="text-sm text-[#666666] font-['Roboto']">{record.type} • {record.breed}</p>
+                              <p className="text-sm text-[#666666] font-['Roboto']">{record.age} years • {record.gender}</p>
                             </div>
                             <span
                               className={`inline-flex px-2 py-1 rounded-full text-xs font-semibold ${getStatusColor(record.status)}`}
@@ -745,28 +924,58 @@ function RecordsManagementContent() {
                               {record.status}
                             </span>
                           </div>
-                          <div className="grid grid-cols-2 gap-2 text-sm">
+                          <div className="space-y-3 text-sm">
                             <div>
-                              <span className="text-[#666666] font-['Roboto']">Type:</span>
-                              <p className="font-medium text-[#333333]">{record.recordType}</p>
+                              <span className="text-[#666666] font-['Roboto']">Vaccinations:</span>
+                              <p className="font-medium text-[#333333] mt-1">{record.vaccinations || 'No vaccinations recorded'}</p>
                             </div>
                             <div>
-                              <span className="text-[#666666] font-['Roboto']">Date:</span>
-                              <p className="font-medium text-[#333333]">{record.date}</p>
+                              <span className="text-[#666666] font-['Roboto']">Medical Conditions:</span>
+                              <p className="font-medium text-[#333333] mt-1">{record.medicalConditions || 'No conditions recorded'}</p>
                             </div>
-                            <div className="col-span-2">
-                              <span className="text-[#666666] font-['Roboto']">Veterinarian:</span>
-                              <p className="font-medium text-[#333333]">{record.veterinarian}</p>
+                            <div className="grid grid-cols-2 gap-2">
+                              <div>
+                                <span className="text-[#666666] font-['Roboto']">Last Vet Visit:</span>
+                                <p className="font-medium text-[#333333]">{record.lastVetVisit ? new Date(record.lastVetVisit).toLocaleDateString() : 'Not recorded'}</p>
+                              </div>
+                              <div>
+                                <span className="text-[#666666] font-['Roboto']">Veterinarian:</span>
+                                <p className="font-medium text-[#333333]">{record.veterinarian || 'Not specified'}</p>
+                              </div>
                             </div>
+                            {record.medications && (
+                              <div>
+                                <span className="text-[#666666] font-['Roboto']">Medications:</span>
+                                <p className="font-medium text-[#333333] mt-1">{record.medications}</p>
+                              </div>
+                            )}
+                            {record.medicalInfo && (
+                              <div>
+                                <span className="text-[#666666] font-['Roboto']">Additional Notes:</span>
+                                <p className="font-medium text-[#333333] mt-1">{record.medicalInfo}</p>
+                              </div>
+                            )}
                           </div>
                           <div className="flex items-center justify-end space-x-2 pt-2 border-t border-[#E5E5E5]">
-                            <button className="p-2 text-[#6D9886] hover:bg-[#6D9886] hover:bg-opacity-10 rounded-lg transition-colors">
+                            <button 
+                              onClick={() => handleViewMedicalRecord(record)}
+                              className="p-2 text-[#6D9886] hover:bg-[#6D9886] hover:bg-opacity-10 rounded-lg transition-colors"
+                              title="View Medical Record"
+                            >
                               <Eye className="h-4 w-4" />
                             </button>
-                            <button className="p-2 text-blue-500 hover:bg-blue-50 rounded-lg transition-colors">
+                            <button 
+                              onClick={() => handleEditMedicalRecord(record)}
+                              className="p-2 text-blue-500 hover:bg-blue-50 rounded-lg transition-colors"
+                              title="Edit Medical Record"
+                            >
                               <Edit className="h-4 w-4" />
                             </button>
-                            <button className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors">
+                            <button 
+                              onClick={() => handleDeleteMedicalRecord(record)}
+                              className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                              title="Delete Medical Record"
+                            >
                               <Trash2 className="h-4 w-4" />
                             </button>
                           </div>
@@ -1104,6 +1313,262 @@ function RecordsManagementContent() {
           </div>
         </div>
       )}
+
+      {/* Medical Record Modal */}
+      {showMedicalModal && selectedMedicalRecord && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-2 sm:p-4">
+          <div className="bg-white rounded-2xl max-w-4xl w-full max-h-[95vh] overflow-y-auto mx-2 sm:mx-4">
+            <div className="flex items-center justify-between p-4 sm:p-6 border-b border-[#E5E5E5]">
+              <h2 className="text-lg sm:text-2xl font-bold text-[#1C1C1C] font-['Poppins']">
+                {medicalModalMode === 'view' ? 'Medical Record Details' : 
+                 medicalModalMode === 'update' ? 'Update Medical Record' : 
+                 'Delete Medical Record'}
+              </h2>
+              <button
+                onClick={() => {
+                  setShowMedicalModal(false)
+                  setSelectedMedicalRecord(null)
+                  setMedicalModalMode('view')
+                }}
+                className="p-2 hover:bg-[#F6F6F6] rounded-lg transition-colors flex-shrink-0"
+              >
+                <X className="h-5 w-5 sm:h-6 sm:w-6" />
+              </button>
+            </div>
+
+            <div className="p-4 sm:p-6">
+              {medicalModalMode === 'delete' ? (
+                <div className="text-center">
+                  <div className="mb-6">
+                    <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-red-100 mb-4">
+                      <Trash2 className="h-6 w-6 text-red-600" />
+                    </div>
+                    <h3 className="text-lg font-semibold text-[#1C1C1C] font-['Poppins'] mb-2">
+                      Delete Medical Record
+                    </h3>
+                    <p className="text-[#666666] font-['Roboto']">
+                      Are you sure you want to delete the medical record for <strong>{selectedMedicalRecord.petName}</strong>? 
+                      This action will remove all medical information and cannot be undone.
+                    </p>
+                  </div>
+                  <div className="flex justify-center space-x-4">
+                    <button
+                      onClick={() => {
+                        setShowMedicalModal(false)
+                        setSelectedMedicalRecord(null)
+                        setMedicalModalMode('view')
+                      }}
+                      className="px-4 py-2 border border-[#E5E5E5] text-[#666666] rounded-lg hover:bg-[#F6F6F6] transition-colors"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      onClick={deleteMedicalRecord}
+                      disabled={updating}
+                      className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors disabled:opacity-50"
+                    >
+                      {updating ? 'Deleting...' : 'Delete Medical Record'}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-6">
+                  {/* Pet Information */}
+                  <div className="bg-[#F9F7F4] p-4 rounded-xl">
+                    <h3 className="text-lg font-semibold text-[#1C1C1C] font-['Poppins'] mb-2">
+                      Pet Information
+                    </h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <span className="text-sm font-semibold text-[#1C1C1C] font-['Poppins']">Name:</span>
+                        <p className="font-['Roboto']">{selectedMedicalRecord.petName}</p>
+                      </div>
+                      <div>
+                        <span className="text-sm font-semibold text-[#1C1C1C] font-['Poppins']">Type & Breed:</span>
+                        <p className="font-['Roboto']">{selectedMedicalRecord.type} • {selectedMedicalRecord.breed}</p>
+                      </div>
+                      <div>
+                        <span className="text-sm font-semibold text-[#1C1C1C] font-['Poppins']">Age & Gender:</span>
+                        <p className="font-['Roboto']">{selectedMedicalRecord.age} years • {selectedMedicalRecord.gender}</p>
+                      </div>
+                      <div>
+                        <span className="text-sm font-semibold text-[#1C1C1C] font-['Poppins']">Status:</span>
+                        <span className={`inline-flex px-2 py-1 rounded-full text-xs font-semibold ${getStatusColor(selectedMedicalRecord.status)}`}>
+                          {selectedMedicalRecord.status}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Medical Information */}
+                  {medicalModalMode === 'view' ? (
+                    <div className="space-y-4">
+                      <h3 className="text-lg font-semibold text-[#1C1C1C] font-['Poppins']">Medical Information</h3>
+                      
+                      {selectedMedicalRecord.vaccinations && (
+                        <div>
+                          <h4 className="text-md font-semibold text-[#1C1C1C] font-['Poppins'] mb-1">Vaccinations</h4>
+                          <p className="text-[#333333] font-['Roboto'] bg-gray-50 p-3 rounded-lg">{selectedMedicalRecord.vaccinations}</p>
+                        </div>
+                      )}
+                      
+                      {selectedMedicalRecord.medicalConditions && (
+                        <div>
+                          <h4 className="text-md font-semibold text-[#1C1C1C] font-['Poppins'] mb-1">Medical Conditions</h4>
+                          <p className="text-[#333333] font-['Roboto'] bg-gray-50 p-3 rounded-lg">{selectedMedicalRecord.medicalConditions}</p>
+                        </div>
+                      )}
+                      
+                      {selectedMedicalRecord.medications && (
+                        <div>
+                          <h4 className="text-md font-semibold text-[#1C1C1C] font-['Poppins'] mb-1">Current Medications</h4>
+                          <p className="text-[#333333] font-['Roboto'] bg-gray-50 p-3 rounded-lg">{selectedMedicalRecord.medications}</p>
+                        </div>
+                      )}
+                      
+                      {(selectedMedicalRecord.lastVetVisit || selectedMedicalRecord.veterinarian) && (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          {selectedMedicalRecord.lastVetVisit && (
+                            <div>
+                              <h4 className="text-md font-semibold text-[#1C1C1C] font-['Poppins'] mb-1">Last Vet Visit</h4>
+                              <p className="text-[#333333] font-['Roboto'] bg-gray-50 p-3 rounded-lg">
+                                {new Date(selectedMedicalRecord.lastVetVisit).toLocaleDateString()}
+                              </p>
+                            </div>
+                          )}
+                          
+                          {selectedMedicalRecord.veterinarian && (
+                            <div>
+                              <h4 className="text-md font-semibold text-[#1C1C1C] font-['Poppins'] mb-1">Veterinarian</h4>
+                              <p className="text-[#333333] font-['Roboto'] bg-gray-50 p-3 rounded-lg">{selectedMedicalRecord.veterinarian}</p>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                      
+                      {selectedMedicalRecord.medicalInfo && (
+                        <div>
+                          <h4 className="text-md font-semibold text-[#1C1C1C] font-['Poppins'] mb-1">Additional Medical Notes</h4>
+                          <p className="text-[#333333] font-['Roboto'] bg-gray-50 p-3 rounded-lg">{selectedMedicalRecord.medicalInfo}</p>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      <h3 className="text-lg font-semibold text-[#1C1C1C] font-['Poppins']">Update Medical Information</h3>
+                      
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-sm font-semibold text-[#1C1C1C] mb-2 font-['Poppins']">
+                            Vaccinations
+                          </label>
+                          <textarea
+                            value={medicalFormData.vaccinations}
+                            onChange={(e) => setMedicalFormData(prev => ({ ...prev, vaccinations: e.target.value }))}
+                            rows={3}
+                            className="w-full px-4 py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto']"
+                            placeholder="Rabies, DHPP, Bordetella, etc."
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-sm font-semibold text-[#1C1C1C] mb-2 font-['Poppins']">
+                            Medical Conditions
+                          </label>
+                          <textarea
+                            value={medicalFormData.medicalConditions}
+                            onChange={(e) => setMedicalFormData(prev => ({ ...prev, medicalConditions: e.target.value }))}
+                            rows={3}
+                            className="w-full px-4 py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto']"
+                            placeholder="Any known health issues or conditions"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-sm font-semibold text-[#1C1C1C] mb-2 font-['Poppins']">
+                            Current Medications
+                          </label>
+                          <textarea
+                            value={medicalFormData.medications}
+                            onChange={(e) => setMedicalFormData(prev => ({ ...prev, medications: e.target.value }))}
+                            rows={3}
+                            className="w-full px-4 py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto']"
+                            placeholder="Any current medications or treatments"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-sm font-semibold text-[#1C1C1C] mb-2 font-['Poppins']">
+                            Last Vet Visit
+                          </label>
+                          <input
+                            type="date"
+                            value={medicalFormData.lastVetVisit}
+                            onChange={(e) => setMedicalFormData(prev => ({ ...prev, lastVetVisit: e.target.value }))}
+                            className="w-full px-4 py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto']"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-semibold text-[#1C1C1C] mb-2 font-['Poppins']">
+                          Veterinarian
+                        </label>
+                        <input
+                          type="text"
+                          value={medicalFormData.veterinarian}
+                          onChange={(e) => setMedicalFormData(prev => ({ ...prev, veterinarian: e.target.value }))}
+                          className="w-full px-4 py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto']"
+                          placeholder="Dr. Name - Clinic Name"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-semibold text-[#1C1C1C] mb-2 font-['Poppins']">
+                          Additional Medical Notes
+                        </label>
+                        <textarea
+                          value={medicalFormData.medicalInfo}
+                          onChange={(e) => setMedicalFormData(prev => ({ ...prev, medicalInfo: e.target.value }))}
+                          rows={4}
+                          className="w-full px-4 py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto']"
+                          placeholder="Any additional medical information, special care instructions, etc."
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Action Buttons */}
+                  <div className="flex justify-end space-x-4 pt-6 border-t border-[#E5E5E5]">
+                    <button
+                      onClick={() => {
+                        setShowMedicalModal(false)
+                        setSelectedMedicalRecord(null)
+                        setMedicalModalMode('view')
+                      }}
+                      className="px-4 py-2 border border-[#E5E5E5] text-[#666666] rounded-lg hover:bg-[#F6F6F6] transition-colors"
+                    >
+                      {medicalModalMode === 'view' ? 'Close' : 'Cancel'}
+                    </button>
+                    {medicalModalMode === 'update' && (
+                      <button
+                        onClick={updateMedicalRecord}
+                        disabled={updating}
+                        className="px-4 py-2 bg-[#6D9886] text-white rounded-lg hover:bg-[#5a8070] transition-colors disabled:opacity-50"
+                      >
+                        {updating ? 'Updating...' : 'Update Medical Record'}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
+

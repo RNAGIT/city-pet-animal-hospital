@@ -62,19 +62,38 @@ export async function PUT(request, { params }) {
 
     const petData = await request.json();
     
-    // Validate pet data
-    const validation = validatePetData(petData);
+    // Debug logging
+    console.log('Pet update request data:', petData);
+    
+    // Get existing pet to merge with updates
+    const { pets } = await connectToDatabase();
+    const existingPet = await pets.findOne({ _id: new ObjectId(id) });
+    
+    if (!existingPet) {
+      return NextResponse.json(
+        { success: false, error: 'Pet not found' },
+        { status: 404 }
+      );
+    }
+    
+    // Merge existing pet data with updates
+    const mergedPetData = { ...existingPet, ...petData };
+    
+    // Debug logging
+    console.log('Merged pet data:', mergedPetData);
+    
+    // Validate merged pet data (use partial update validation)
+    const validation = validatePetData(mergedPetData, true);
     if (!validation.isValid) {
+      console.log('Validation errors:', validation.errors);
       return NextResponse.json(
         { success: false, error: 'Validation failed', details: validation.errors },
         { status: 400 }
       );
     }
 
-    const { pets } = await connectToDatabase();
-    
     // Transform pet data
-    const transformedPet = transformPetForDatabase(petData);
+    const transformedPet = transformPetForDatabase(mergedPetData);
     
     // Update pet
     const result = await pets.updateOne(

@@ -629,7 +629,15 @@ function PetManagementContent() {
                         <p className="font-semibold text-[#6D9886] font-['Poppins']">LKR {pet.adoptionFee?.toLocaleString()}</p>
                       </td>
                       <td className="px-6 py-4">
-                        <p className="text-sm text-[#333333] font-['Roboto']">{pet.medicalInfo || pet.medicalStatus || 'No info'}</p>
+                        <div className="max-w-xs">
+                          <p className="text-sm text-[#333333] font-['Roboto']">
+                            {pet.vaccinations ? `Vaccinations: ${pet.vaccinations}` : ''}
+                            {pet.medicalConditions ? `\nConditions: ${pet.medicalConditions}` : ''}
+                            {pet.medications ? `\nMedications: ${pet.medications}` : ''}
+                            {pet.medicalInfo ? `\nNotes: ${pet.medicalInfo}` : ''}
+                            {!pet.vaccinations && !pet.medicalConditions && !pet.medications && !pet.medicalInfo ? 'No medical info' : ''}
+                          </p>
+                        </div>
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex items-center space-x-2">
@@ -751,10 +759,14 @@ function PetManagementContent() {
                       <p className="font-semibold text-[#6D9886] font-['Poppins'] text-base sm:text-lg">LKR {pet.adoptionFee?.toLocaleString()}</p>
                     </div>
                     
-                    {(pet.medicalInfo || pet.medicalStatus) && (
+                    {(pet.medicalInfo || pet.vaccinations || pet.medicalConditions || pet.medications) && (
                       <div className="mt-3 p-3 bg-[#F6F6F6] rounded-lg">
                         <p className="text-xs sm:text-sm text-[#666666] font-['Roboto'] leading-relaxed">
-                          <span className="font-semibold">Medical:</span> {pet.medicalInfo || pet.medicalStatus}
+                          <span className="font-semibold">Medical Info:</span>
+                          {pet.vaccinations && <><br />Vaccinations: {pet.vaccinations}</>}
+                          {pet.medicalConditions && <><br />Conditions: {pet.medicalConditions}</>}
+                          {pet.medications && <><br />Medications: {pet.medications}</>}
+                          {pet.medicalInfo && <><br />Notes: {pet.medicalInfo}</>}
                         </p>
                       </div>
                     )}

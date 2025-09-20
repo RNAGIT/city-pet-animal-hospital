@@ -23,6 +23,11 @@ export default function PetForm({ pet = null, onSave, onCancel, isOpen }) {
     temperament: "",
     story: "",
     medicalInfo: "",
+    vaccinations: "",
+    medicalConditions: "",
+    medications: "",
+    lastVetVisit: "",
+    veterinarian: "",
     images: []
   });
 
@@ -47,6 +52,11 @@ export default function PetForm({ pet = null, onSave, onCancel, isOpen }) {
         temperament: pet.temperament || "",
         story: pet.story || "",
         medicalInfo: pet.medicalInfo || "",
+        vaccinations: pet.vaccinations || "",
+        medicalConditions: pet.medicalConditions || "",
+        medications: pet.medications || "",
+        lastVetVisit: pet.lastVetVisit || "",
+        veterinarian: pet.veterinarian || "",
         images: pet.images || []
       });
     } else {
@@ -69,6 +79,11 @@ export default function PetForm({ pet = null, onSave, onCancel, isOpen }) {
         temperament: "",
         story: "",
         medicalInfo: "",
+        vaccinations: "",
+        medicalConditions: "",
+        medications: "",
+        lastVetVisit: "",
+        veterinarian: "",
         images: []
       });
     }
@@ -476,17 +491,90 @@ export default function PetForm({ pet = null, onSave, onCancel, isOpen }) {
                   />
                 </div>
 
-                <div>
-                  <label className="block text-sm font-semibold text-[#1C1C1C] mb-2 font-['Poppins']">
-                    Medical Information
-                  </label>
-                  <textarea
-                    value={formData.medicalInfo}
-                    onChange={(e) => handleInputChange("medicalInfo", e.target.value)}
-                    rows={3}
-                    className="w-full px-4 py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto']"
-                    placeholder="Vaccination status, medical conditions, medications..."
-                  />
+                {/* Medical Information Section */}
+                <div className="space-y-4">
+                  <h4 className="text-md font-semibold text-[#1C1C1C] font-['Poppins']">Medical Information</h4>
+                  
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-semibold text-[#1C1C1C] mb-2 font-['Poppins']">
+                        Vaccinations
+                      </label>
+                      <textarea
+                        value={formData.vaccinations}
+                        onChange={(e) => handleInputChange("vaccinations", e.target.value)}
+                        rows={2}
+                        className="w-full px-4 py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto']"
+                        placeholder="Rabies, DHPP, Bordetella, etc."
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-semibold text-[#1C1C1C] mb-2 font-['Poppins']">
+                        Medical Conditions
+                      </label>
+                      <textarea
+                        value={formData.medicalConditions}
+                        onChange={(e) => handleInputChange("medicalConditions", e.target.value)}
+                        rows={2}
+                        className="w-full px-4 py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto']"
+                        placeholder="Any known health issues or conditions"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-semibold text-[#1C1C1C] mb-2 font-['Poppins']">
+                        Current Medications
+                      </label>
+                      <textarea
+                        value={formData.medications}
+                        onChange={(e) => handleInputChange("medications", e.target.value)}
+                        rows={2}
+                        className="w-full px-4 py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto']"
+                        placeholder="Any current medications or treatments"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-semibold text-[#1C1C1C] mb-2 font-['Poppins']">
+                        Last Vet Visit
+                      </label>
+                      <input
+                        type="date"
+                        value={formData.lastVetVisit}
+                        onChange={(e) => handleInputChange("lastVetVisit", e.target.value)}
+                        className="w-full px-4 py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto']"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold text-[#1C1C1C] mb-2 font-['Poppins']">
+                      Veterinarian
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.veterinarian}
+                      onChange={(e) => handleInputChange("veterinarian", e.target.value)}
+                      className="w-full px-4 py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto']"
+                      placeholder="Dr. Name - Clinic Name"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold text-[#1C1C1C] mb-2 font-['Poppins']">
+                      Additional Medical Notes
+                    </label>
+                    <textarea
+                      value={formData.medicalInfo}
+                      onChange={(e) => handleInputChange("medicalInfo", e.target.value)}
+                      rows={3}
+                      className="w-full px-4 py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto']"
+                      placeholder="Any additional medical information, special care instructions, etc."
+                    />
+                  </div>
                 </div>
               </div>
             </div>
