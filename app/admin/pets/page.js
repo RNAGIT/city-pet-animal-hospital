@@ -489,16 +489,7 @@ function PetManagementContent() {
                   <option value="Other">Other</option>
                 </select>
 
-                <button 
-                  onClick={() => {
-                    setBulkExportType('all')
-                    setShowBulkExportModal(true)
-                  }}
-                  className="flex items-center justify-center space-x-2 px-4 py-3 border border-[#E5E5E5] rounded-lg hover:bg-[#F6F6F6] transition-colors w-full min-h-[48px]"
-                >
-                  <Download className="h-4 w-4" />
-                  <span className="font-['Roboto'] text-base">Export</span>
-                </button>
+                
               </div>
             </div>
 

@@ -501,20 +501,9 @@ function RecordsManagementContent() {
           </div>
 
           <div className="flex items-center space-x-2 sm:space-x-4 flex-shrink-0">
-            <button className="hidden sm:flex items-center space-x-2 px-3 sm:px-4 py-2 border border-[#E5E5E5] rounded-lg hover:bg-[#F6F6F6] transition-colors text-sm">
-              <Download className="h-4 w-4" />
-              <span className="font-['Roboto'] hidden md:inline">Export Records</span>
-            </button>
             
-            {/* Mobile export button - icon only */}
-            <button className="sm:hidden p-2 border border-[#E5E5E5] rounded-lg hover:bg-[#F6F6F6] transition-colors">
-              <Download className="h-4 w-4" />
-            </button>
+          
             
-            <button className="bg-[#6D9886] text-white px-3 sm:px-4 py-2 rounded-lg hover:bg-[#5a8070] transition-all flex items-center space-x-2 text-sm">
-              <Plus className="h-4 w-4" />
-              <span className="font-['Roboto'] hidden sm:inline">Add Record</span>
-            </button>
           </div>
         </header>
 
