@@ -884,10 +884,58 @@ function PetsPage() {
                   </div>
 
                   {/* Medical Info */}
-                  <div className="mb-6">
-                    <h3 className="text-lg font-bold text-[#1C1C1C] mb-3 font-['Poppins']">Medical Information</h3>
-                    <p className="text-[#333333] font-['Roboto']">{selectedPet.medicalInfo}</p>
-                  </div>
+                  {(selectedPet.medicalInfo || selectedPet.vaccinations || selectedPet.medicalConditions || selectedPet.medications || selectedPet.veterinarian) && (
+                    <div className="mb-6">
+                      <h3 className="text-lg font-bold text-[#1C1C1C] mb-4 font-['Poppins']">Medical Information</h3>
+                      <div className="bg-[#F9F7F4] p-4 rounded-xl space-y-4">
+                        {selectedPet.vaccinations && (
+                          <div>
+                            <h4 className="text-md font-semibold text-[#1C1C1C] mb-2 font-['Poppins']">Vaccinations</h4>
+                            <p className="text-[#333333] font-['Roboto']">{selectedPet.vaccinations}</p>
+                          </div>
+                        )}
+                        
+                        {selectedPet.medicalConditions && (
+                          <div>
+                            <h4 className="text-md font-semibold text-[#1C1C1C] mb-2 font-['Poppins']">Medical Conditions</h4>
+                            <p className="text-[#333333] font-['Roboto']">{selectedPet.medicalConditions}</p>
+                          </div>
+                        )}
+                        
+                        {selectedPet.medications && (
+                          <div>
+                            <h4 className="text-md font-semibold text-[#1C1C1C] mb-2 font-['Poppins']">Current Medications</h4>
+                            <p className="text-[#333333] font-['Roboto']">{selectedPet.medications}</p>
+                          </div>
+                        )}
+                        
+                        {(selectedPet.lastVetVisit || selectedPet.veterinarian) && (
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            {selectedPet.lastVetVisit && (
+                              <div>
+                                <h4 className="text-md font-semibold text-[#1C1C1C] mb-2 font-['Poppins']">Last Vet Visit</h4>
+                                <p className="text-[#333333] font-['Roboto']">{new Date(selectedPet.lastVetVisit).toLocaleDateString()}</p>
+                              </div>
+                            )}
+                            
+                            {selectedPet.veterinarian && (
+                              <div>
+                                <h4 className="text-md font-semibold text-[#1C1C1C] mb-2 font-['Poppins']">Veterinarian</h4>
+                                <p className="text-[#333333] font-['Roboto']">{selectedPet.veterinarian}</p>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                        
+                        {selectedPet.medicalInfo && (
+                          <div>
+                            <h4 className="text-md font-semibold text-[#1C1C1C] mb-2 font-['Poppins']">Additional Medical Notes</h4>
+                            <p className="text-[#333333] font-['Roboto']">{selectedPet.medicalInfo}</p>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
 
                   {/* Adoption Fee */}
                   <div className="bg-[#F9F7F4] p-4 rounded-xl mb-6">

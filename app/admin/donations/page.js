@@ -32,7 +32,6 @@ import {
   Clock,
   AlertCircle,
   ExternalLink,
-  UserX,
 } from "lucide-react"
 import jsPDF from "jspdf"
 
@@ -60,46 +59,7 @@ function DonationsManagementContent() {
   const [updateStatus, setUpdateStatus] = useState('')
   const [adminNotes, setAdminNotes] = useState('')
   const [exporting, setExporting] = useState(false)
-  const [showConfirmAccept, setShowConfirmAccept] = useState(false)
-  const [showConfirmReject, setShowConfirmReject] = useState(false)
-  const [showConfirmBan, setShowConfirmBan] = useState(false)
-  const [showConfirmUnban, setShowConfirmUnban] = useState(false)
-  const [userBanStatuses, setUserBanStatuses] = useState({})
-  const [showSuccessMessage, setShowSuccessMessage] = useState(false)
-  const [successText, setSuccessText] = useState('')
-  const [showBannedUsersModal, setShowBannedUsersModal] = useState(false)
-  const [bannedUsers, setBannedUsers] = useState([])
-  const [loadingBannedUsers, setLoadingBannedUsers] = useState(false)
   const { data: session } = useSession()
-
-  // Fetch user ban statuses for all donation emails
-  const fetchUserBanStatuses = async (donations) => {
-    try {
-      const uniqueEmails = [...new Set(donations.map(d => d.email))]
-      const banStatuses = {}
-      
-      await Promise.all(
-        uniqueEmails.map(async (email) => {
-          try {
-            const response = await fetch(`/api/admin/check-user-status?email=${encodeURIComponent(email)}`)
-            const result = await response.json()
-            
-            if (result.success && result.user) {
-              banStatuses[email] = result.user.isBanned || false
-            } else {
-              banStatuses[email] = false
-            }
-          } catch (error) {
-            banStatuses[email] = false
-          }
-        })
-      )
-      
-      setUserBanStatuses(banStatuses)
-    } catch (error) {
-      setUserBanStatuses({})
-    }
-  }
 
   // Fetch donations from API
   const fetchDonations = async () => {
@@ -115,7 +75,6 @@ function DonationsManagementContent() {
       
       if (result.success) {
         setDonations(result.donations)
-        await fetchUserBanStatuses(result.donations)
       } else {
         setError(result.error || 'Failed to fetch donations')
       }
@@ -186,159 +145,6 @@ function DonationsManagementContent() {
     }
   }
 
-  const fetchBannedUsers = async () => {
-    setLoadingBannedUsers(true)
-    try {
-      const response = await fetch('/api/admin/banned-users')
-      const result = await response.json()
-      
-      if (result.success) {
-        setBannedUsers(result.users)
-      } else {
-        setError(result.error || 'Failed to fetch banned users')
-        setBannedUsers([])
-      }
-    } catch (error) {
-      console.error('Fetch banned users error:', error)
-      setError('Failed to load banned users')
-      setBannedUsers([])
-    } finally {
-      setLoadingBannedUsers(false)
-    }
-  }
-
-  const banUser = async (userEmail) => {
-    console.log('Starting ban process for:', userEmail)
-    try {
-      const requestBody = { 
-        email: userEmail, 
-        reason: 'Banned by admin',
-        bannedBy: session?.user?.email || 'Admin'
-      }
-      console.log('Sending ban request with body:', requestBody)
-      
-      const response = await fetch('/api/admin/ban-user', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(requestBody),
-      })
-      
-      console.log('Ban response status:', response.status)
-      const result = await response.json()
-      console.log('Ban response body:', result)
-      
-      if (result.success) {
-        console.log('Ban successful, updating UI...')
-        
-        // Update ban status immediately
-        setUserBanStatuses(prev => ({
-          ...prev,
-          [userEmail]: true
-        }))
-        
-        // Close modals
-        setShowConfirmBan(false)
-        setShowDetailsModal(false)
-        setSelectedDonation(null)
-        
-        // Show success message
-        setSuccessText('Successfully banned! User cannot make donations anymore.')
-        setShowSuccessMessage(true)
-        
-        // Refresh donations after showing message
-        fetchDonations()
-        
-        // Auto-hide success message after 3 seconds
-        setTimeout(() => {
-          setShowSuccessMessage(false)
-          setSuccessText('')
-        }, 3000)
-      } else {
-        console.error('Ban API error:', result)
-        setError(result.error || 'Failed to ban user')
-      }
-    } catch (error) {
-      console.error('Ban user error:', error)
-      setError(`Failed to ban user: ${error.message}`)
-      
-      // Reset the ban status if the API call failed
-      setUserBanStatuses(prev => ({
-        ...prev,
-        [userEmail]: false
-      }))
-    }
-  }
-
-  const unbanUser = async (userEmail) => {
-    console.log('Starting unban process for:', userEmail)
-    try {
-      const requestBody = { 
-        email: userEmail,
-        unbannedBy: session?.user?.email || 'Admin'
-      }
-      console.log('Sending unban request with body:', requestBody)
-      
-      const response = await fetch('/api/admin/unban-user', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(requestBody),
-      })
-      
-      console.log('Unban response status:', response.status)
-      const result = await response.json()
-      console.log('Unban response body:', result)
-      
-      if (result.success) {
-        console.log('Unban successful, updating UI...')
-        
-        // Update ban status immediately
-        setUserBanStatuses(prev => ({
-          ...prev,
-          [userEmail]: false
-        }))
-        
-        // Close modals
-        setShowConfirmUnban(false)
-        setShowDetailsModal(false)
-        setSelectedDonation(null)
-        
-        // Show success message
-        setSuccessText('Successfully unbanned! User can now make donations again.')
-        setShowSuccessMessage(true)
-        
-        // Refresh donations after showing message
-        fetchDonations()
-        
-        // If banned users modal is open, refresh that list too
-        if (showBannedUsersModal) {
-          fetchBannedUsers()
-        }
-        
-        // Auto-hide success message after 3 seconds
-        setTimeout(() => {
-          setShowSuccessMessage(false)
-          setSuccessText('')
-        }, 3000)
-      } else {
-        console.error('Unban API error:', result)
-        setError(result.error || 'Failed to unban user')
-      }
-    } catch (error) {
-      console.error('Unban user error:', error)
-      setError(`Failed to unban user: ${error.message}`)
-      
-      // Reset the ban status if the API call failed
-      setUserBanStatuses(prev => ({
-        ...prev,
-        [userEmail]: true
-      }))
-    }
-  }
-
   const deleteDonation = async (donationId) => {
     if (!confirm('Are you sure you want to delete this donation? This action cannot be undone.')) {
       return
@@ -394,7 +200,6 @@ function DonationsManagementContent() {
       const pendingCount = donations.filter(d => d.status === 'pending').length
       const acceptedCount = donations.filter(d => d.status === 'accepted').length
       const rejectedCount = donations.filter(d => d.status === 'rejected').length
-      const bannedUsersCount = donations.filter(d => userBanStatuses[d.email]).length
       const totalCashAmount = donations
         .filter(d => d.category === 'cash' && d.status === 'accepted')
         .reduce((sum, d) => sum + (d.amount || 0), 0)
@@ -409,8 +214,6 @@ function DonationsManagementContent() {
       y += 8
       doc.text(`Rejected: ${rejectedCount}`, margin, y)
       y += 8
-      doc.text(`Banned Users: ${bannedUsersCount}`, margin, y)
-      y += 8
       doc.text(`Total Cash Amount (Accepted): LKR ${totalCashAmount.toLocaleString()}`, margin, y)
       y += 20
 
@@ -421,8 +224,8 @@ function DonationsManagementContent() {
       y += 15
 
       // Table headers
-      const headers = ['Donor', 'Type', 'Amount/Items', 'Date', 'Status', 'User Status']
-      const colWidths = [40, 20, 35, 25, 20, 30]
+      const headers = ['Donor', 'Type', 'Amount/Items', 'Date', 'Status']
+      const colWidths = [50, 25, 40, 30, 25]
       let x = margin
 
       doc.setFont('helvetica', 'bold')
@@ -458,7 +261,6 @@ function DonationsManagementContent() {
           : `${donation.items?.length || 0} items`
         const date = new Date(donation.submittedAt).toLocaleDateString()
         const status = donation.status.charAt(0).toUpperCase() + donation.status.slice(1)
-        const userStatus = userBanStatuses[donation.email] ? 'BANNED' : 'Active'
 
         // Donor name and email
         doc.text(donorName, x, y)
@@ -481,18 +283,6 @@ function DonationsManagementContent() {
 
         // Status
         doc.text(status, x, y)
-        x += colWidths[4]
-
-        // User Status
-        if (userStatus === 'BANNED') {
-          doc.setTextColor(255, 0, 0) // Red color for banned
-          doc.setFont('helvetica', 'bold')
-          doc.text(userStatus, x, y)
-          doc.setTextColor(28, 28, 28) // Reset to black
-          doc.setFont('helvetica', 'normal')
-        } else {
-          doc.text(userStatus, x, y)
-        }
 
         y += 12
 
@@ -630,33 +420,57 @@ function DonationsManagementContent() {
             <h1 className="text-lg sm:text-xl lg:text-2xl font-bold text-[#1C1C1C] font-['Poppins']">Donations Management</h1>
           </div>
 
+          <div className="flex items-center space-x-2 sm:space-x-4">
+            <button 
+              onClick={exportDonationsToPDF}
+              disabled={exporting || donations.length === 0}
+              className="flex items-center space-x-1 sm:space-x-2 px-3 sm:px-4 py-2 bg-[#6D9886] text-white rounded-lg hover:bg-[#5a8070] transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm sm:text-base"
+            >
+              {exporting ? (
+                <>
+                  <div className="animate-spin rounded-full h-3 w-3 sm:h-4 sm:w-4 border-b-2 border-white"></div>
+                  <span className="font-['Roboto'] hidden sm:inline">Exporting...</span>
+                  <span className="font-['Roboto'] sm:hidden">...</span>
+                </>
+              ) : (
+                <>
+                  <Download className="h-3 w-3 sm:h-4 sm:w-4" />
+                  <span className="font-['Roboto'] hidden sm:inline">Export Records</span>
+                  <span className="font-['Roboto'] sm:hidden">Export</span>
+                </>
+              )}
+            </button>
+          </div>
         </header>
 
         {/* Donations Content */}
-        <main className="p-2 sm:p-4 lg:p-6">
-          {/* Search, Filters and Action Buttons - All in One Row */}
+        <main className="p-4 sm:p-6">
+          {/* Error Display */}
+          {error && (
+            <div className="mb-6 p-4 bg-red-100 rounded-xl">
+              <p className="text-red-800 font-['Roboto']">{error}</p>
+            </div>
+          )}
+
+          {/* Filters */}
           <div className="bg-white rounded-2xl shadow-lg mb-6">
             <div className="p-4 sm:p-6">
-              <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-3 lg:space-y-0 lg:space-x-4">
-                {/* Left Side - Search and Filters */}
-                <div className="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-3 flex-1">
-                  {/* Search Bar */}
-                  <div className="relative flex-1 lg:max-w-xs xl:max-w-sm">
-                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-[#666666]" />
-                    <input
-                      type="text"
-                      placeholder="Search donations..."
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                      className="pl-10 pr-4 py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto'] w-full text-sm"
-                    />
-                  </div>
-                  
-                  {/* Filter Dropdowns */}
+              <div className="flex flex-col space-y-3 sm:space-y-0 sm:flex-row sm:space-x-4">
+                <div className="relative flex-1">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-[#666666]" />
+                  <input
+                    type="text"
+                    placeholder="Search donations..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="pl-10 pr-4 py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto'] w-full text-sm sm:text-base"
+                  />
+                </div>
+                <div className="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-2">
                   <select
                     value={statusFilter}
                     onChange={(e) => setStatusFilter(e.target.value)}
-                    className="px-3 py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto'] text-sm"
+                    className="px-3 py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto'] text-sm sm:text-base"
                   >
                     <option value="all">All Status</option>
                     <option value="pending">Pending</option>
@@ -666,58 +480,16 @@ function DonationsManagementContent() {
                   <select
                     value={categoryFilter}
                     onChange={(e) => setCategoryFilter(e.target.value)}
-                    className="px-3 py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto'] text-sm"
+                    className="px-3 py-2 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto'] text-sm sm:text-base"
                   >
                     <option value="all">All Types</option>
                     <option value="cash">Cash Donations</option>
                     <option value="non-cash">Non-Cash Donations</option>
                   </select>
                 </div>
-                
-                {/* Right Side - Action Buttons */}
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center space-y-2 sm:space-y-0 sm:space-x-3">
-                  <button 
-                    onClick={() => {
-                      setShowBannedUsersModal(true)
-                      fetchBannedUsers()
-                    }}
-                    className="flex items-center justify-center space-x-2 px-3 sm:px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors text-xs sm:text-sm font-['Roboto'] font-medium whitespace-nowrap"
-                  >
-                    <UserX className="h-3 w-3 sm:h-4 sm:w-4" />
-                    <span className="hidden sm:inline">View Banned Users</span>
-                    <span className="sm:hidden">Banned</span>
-                  </button>
-                  <button 
-                    onClick={exportDonationsToPDF}
-                    disabled={exporting || donations.length === 0}
-                    className="flex items-center justify-center space-x-2 px-3 sm:px-4 py-2 bg-[#6D9886] text-white rounded-lg hover:bg-[#5a8070] transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs sm:text-sm font-['Roboto'] font-medium whitespace-nowrap"
-                  >
-                    {exporting ? (
-                      <>
-                        <div className="animate-spin rounded-full h-3 w-3 sm:h-4 sm:w-4 border-b-2 border-white"></div>
-                        <span className="hidden sm:inline">Exporting...</span>
-                        <span className="sm:hidden">...</span>
-                      </>
-                    ) : (
-                      <>
-                        <Download className="h-3 w-3 sm:h-4 sm:w-4" />
-                        <span className="hidden sm:inline">Export Records</span>
-                        <span className="sm:hidden">Export</span>
-                      </>
-                    )}
-                  </button>
-                </div>
               </div>
             </div>
           </div>
-
-          {/* Error Display */}
-          {error && (
-            <div className="mb-6 p-4 bg-red-100 rounded-xl">
-              <p className="text-red-800 font-['Roboto']">{error}</p>
-            </div>
-          )}
-
 
           {/* Summary Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 mb-6">
@@ -797,21 +569,11 @@ function DonationsManagementContent() {
                                 <p className="text-xs sm:text-sm text-[#666666] font-['Roboto']">{donation.phone}</p>
                               )}
                             </div>
-                            <div className="flex flex-col space-y-1">
-                              <div className="flex items-center space-x-1">
-                                {getStatusIcon(donation.status)}
-                                <span className={`inline-flex px-2 py-1 rounded-full text-xs font-semibold ${getStatusColor(donation.status)}`}>
-                                  {donation.status.charAt(0).toUpperCase() + donation.status.slice(1)}
-                                </span>
-                              </div>
-                              {userBanStatuses[donation.email] && (
-                                <div className="flex items-center space-x-1">
-                                  <UserX className="h-3 w-3 text-red-600" />
-                                  <span className="inline-flex px-2 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-800">
-                                    Banned
-                                  </span>
-                                </div>
-                              )}
+                            <div className="flex items-center space-x-1">
+                              {getStatusIcon(donation.status)}
+                              <span className={`inline-flex px-2 py-1 rounded-full text-xs font-semibold ${getStatusColor(donation.status)}`}>
+                                {donation.status.charAt(0).toUpperCase() + donation.status.slice(1)}
+                              </span>
                             </div>
                           </div>
 
@@ -977,21 +739,11 @@ function DonationsManagementContent() {
                               </span>
                             </td>
                             <td className="px-6 py-4">
-                              <div className="flex flex-col space-y-1">
-                                <div className="flex items-center space-x-2">
-                                  {getStatusIcon(donation.status)}
-                                  <span className={`inline-flex px-3 py-1 rounded-full text-xs font-semibold ${getStatusColor(donation.status)}`}>
-                                    {donation.status.charAt(0).toUpperCase() + donation.status.slice(1)}
-                                  </span>
-                                </div>
-                                {userBanStatuses[donation.email] && (
-                                  <div className="flex items-center space-x-2">
-                                    <UserX className="h-3 w-3 text-red-600" />
-                                    <span className="inline-flex px-2 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-800">
-                                      Banned
-                                    </span>
-                                  </div>
-                                )}
+                              <div className="flex items-center space-x-2">
+                                {getStatusIcon(donation.status)}
+                                <span className={`inline-flex px-3 py-1 rounded-full text-xs font-semibold ${getStatusColor(donation.status)}`}>
+                                  {donation.status.charAt(0).toUpperCase() + donation.status.slice(1)}
+                                </span>
                               </div>
                             </td>
                             <td className="px-6 py-4">
@@ -1047,10 +799,10 @@ function DonationsManagementContent() {
 
       {/* Donation Details Modal */}
       {showDetailsModal && selectedDonation && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-1 sm:p-4">
-          <div className="bg-white rounded-xl sm:rounded-2xl max-w-4xl w-full max-h-[98vh] sm:max-h-[95vh] lg:max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between p-3 sm:p-4 lg:p-6 border-b">
-              <h2 className="text-base sm:text-lg lg:text-xl font-bold text-[#1C1C1C] font-['Poppins']">Donation Details</h2>
+        <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-2 sm:p-4">
+          <div className="bg-white rounded-2xl max-w-4xl w-full max-h-[95vh] sm:max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between p-4 sm:p-6 border-b">
+              <h2 className="text-lg sm:text-xl font-bold text-[#1C1C1C] font-['Poppins']">Donation Details</h2>
               <button 
                 onClick={() => {
                   setShowDetailsModal(false)
@@ -1062,8 +814,8 @@ function DonationsManagementContent() {
               </button>
             </div>
             
-            <div className="p-3 sm:p-4 lg:p-6">
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+            <div className="p-4 sm:p-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {/* Donor Information */}
                 <div className="space-y-4">
                   <h3 className="text-lg font-semibold text-[#1C1C1C] font-['Poppins'] flex items-center space-x-2">
@@ -1273,78 +1025,6 @@ function DonationsManagementContent() {
                   </div>
                 </div>
               )}
-
-              {/* Action Buttons */}
-              {selectedDonation.status === 'pending' && (
-                <div className="mt-6 space-y-4">
-                  <h3 className="text-lg font-semibold text-[#1C1C1C] font-['Poppins']">Quick Actions</h3>
-                  <div className="flex flex-col sm:flex-row space-y-3 sm:space-y-0 sm:space-x-4">
-                    <button
-                      onClick={() => setShowConfirmAccept(true)}
-                      className="flex-1 flex items-center justify-center space-x-2 bg-green-600 text-white py-3 px-6 rounded-lg hover:bg-green-700 transition-colors font-['Roboto'] font-medium"
-                    >
-                      <Check className="h-5 w-5" />
-                      <span>Accept Donation</span>
-                    </button>
-                    <button
-                      onClick={() => setShowConfirmReject(true)}
-                      className="flex-1 flex items-center justify-center space-x-2 bg-red-600 text-white py-3 px-6 rounded-lg hover:bg-red-700 transition-colors font-['Roboto'] font-medium"
-                    >
-                      <XCircle className="h-5 w-5" />
-                      <span>Reject Donation</span>
-                    </button>
-                  </div>
-                  <div className="text-center">
-                    <button
-                      onClick={() => {
-                        setShowDetailsModal(false)
-                        setSelectedDonation(selectedDonation)
-                        setShowUpdateModal(true)
-                      }}
-                      className="text-[#6D9886] hover:text-[#5a8070] font-['Roboto'] text-sm underline"
-                    >
-                      Need to add notes? Use detailed update instead
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {/* User Status Display */}
-              {userBanStatuses[selectedDonation.email] && (
-                <div className="mt-6 pt-6 border-t border-[#E5E5E5]">
-                  <div className="bg-red-50 p-4 rounded-xl">
-                    <div className="flex items-center space-x-2 mb-3">
-                      <UserX className="h-5 w-5 text-red-600" />
-                      <span className="text-lg font-semibold text-red-800 font-['Poppins']">User is Banned</span>
-                    </div>
-                    <p className="text-sm text-red-700 font-['Roboto'] mb-4">
-                      This user has been banned from making donations.
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              {/* Ban/Unban Button */}
-              <div className="mt-6 pt-6 border-t border-[#E5E5E5]">
-                {userBanStatuses[selectedDonation.email] ? (
-                  <button
-                    onClick={() => setShowConfirmUnban(true)}
-                    className="w-full flex items-center justify-center space-x-2 bg-orange-600 text-white py-3 px-6 rounded-lg hover:bg-orange-700 transition-colors font-['Roboto'] font-medium"
-                  >
-                    <UserX className="h-5 w-5" />
-                    <span>Unban User</span>
-                  </button>
-                ) : (
-                  <button
-                    onClick={() => setShowConfirmBan(true)}
-                    className="w-full flex items-center justify-center space-x-2 bg-red-600 text-white py-3 px-6 rounded-lg hover:bg-red-700 transition-colors font-['Roboto'] font-medium"
-                  >
-                    <UserX className="h-5 w-5" />
-                    <span>Ban User</span>
-                  </button>
-                )}
-              </div>
-
             </div>
           </div>
         </div>
@@ -1423,376 +1103,37 @@ function DonationsManagementContent() {
                 </div>
 
                 {/* Action Buttons */}
-                <div className="flex flex-col space-y-3 pt-4">
-                  <div className="flex items-center space-x-3">
-                    <button
-                      onClick={() => {
-                        if (!updateStatus) {
-                          alert('Please select a status')
-                          return
-                        }
-                        updateDonationStatus(selectedDonation._id, updateStatus, adminNotes)
-                      }}
-                      disabled={!updateStatus}
-                      className="flex-1 bg-[#6D9886] text-white py-2 px-4 rounded-lg hover:bg-[#5a8070] transition-colors font-['Roboto'] disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      Update Status
-                    </button>
-                    <button
-                      onClick={() => {
-                        setShowUpdateModal(false)
-                        setSelectedDonation(null)
-                        setUpdateStatus('')
-                        setAdminNotes('')
-                      }}
-                      className="flex-1 bg-[#E5E5E5] text-[#1C1C1C] py-2 px-4 rounded-lg hover:bg-[#D5D5D5] transition-colors font-['Roboto']"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                  
+                <div className="flex items-center space-x-3 pt-4">
+                  <button
+                    onClick={() => {
+                      if (!updateStatus) {
+                        alert('Please select a status')
+                        return
+                      }
+                      updateDonationStatus(selectedDonation._id, updateStatus, adminNotes)
+                    }}
+                    disabled={!updateStatus}
+                    className="flex-1 bg-[#6D9886] text-white py-2 px-4 rounded-lg hover:bg-[#5a8070] transition-colors font-['Roboto'] disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    Update Status
+                  </button>
+                  <button
+                    onClick={() => {
+                      setShowUpdateModal(false)
+                      setSelectedDonation(null)
+                      setUpdateStatus('')
+                      setAdminNotes('')
+                    }}
+                    className="flex-1 bg-[#E5E5E5] text-[#1C1C1C] py-2 px-4 rounded-lg hover:bg-[#D5D5D5] transition-colors font-['Roboto']"
+                  >
+                    Cancel
+                  </button>
                 </div>
               </div>
             </div>
           </div>
         </div>
       )}
-
-      {/* Accept Confirmation Modal */}
-      {showConfirmAccept && selectedDonation && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 z-[60] flex items-center justify-center p-2 sm:p-4">
-          <div className="bg-white rounded-xl sm:rounded-2xl max-w-md w-full mx-2 sm:mx-4 shadow-2xl">
-            <div className="p-4 sm:p-6">
-              {/* Icon and Title */}
-              <div className="flex items-center space-x-4 mb-4">
-                <div className="flex-shrink-0 w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
-                  <Check className="h-6 w-6 text-green-600" />
-                </div>
-                <div>
-                  <h3 className="text-lg font-semibold text-[#1C1C1C] font-['Poppins']">
-                    Accept Donation
-                  </h3>
-                  <p className="text-sm text-[#666666] font-['Roboto']">
-                    This action cannot be undone
-                  </p>
-                </div>
-              </div>
-
-              {/* Donation Details */}
-              <div className="bg-[#F6F6F6] p-4 rounded-xl mb-6">
-                <p className="font-medium text-[#1C1C1C] font-['Poppins'] mb-1">
-                  {selectedDonation.firstName} {selectedDonation.lastName}
-                </p>
-                <p className="text-sm text-[#666666] font-['Roboto'] mb-2">
-                  {selectedDonation.email}
-                </p>
-                <div className="flex items-center space-x-2">
-                  {selectedDonation.category === 'cash' ? (
-                    <DollarSign className="h-4 w-4 text-green-600" />
-                  ) : (
-                    <Gift className="h-4 w-4 text-blue-600" />
-                  )}
-                  <span className="font-medium text-[#1C1C1C] font-['Roboto']">
-                    {selectedDonation.category === 'cash' 
-                      ? `${selectedDonation.currency} ${selectedDonation.amount?.toLocaleString()}`
-                      : `${selectedDonation.items?.length || 0} items`
-                    }
-                  </span>
-                </div>
-              </div>
-
-              {/* Message */}
-              <p className="text-[#333333] font-['Roboto'] mb-6 text-center">
-                Are you sure you want to <span className="font-semibold text-green-600">accept</span> this donation? 
-                The donor will be notified of the acceptance.
-              </p>
-
-              {/* Action Buttons */}
-              <div className="flex space-x-3">
-                <button
-                  onClick={() => setShowConfirmAccept(false)}
-                  className="flex-1 px-4 py-3 bg-[#E5E5E5] text-[#1C1C1C] rounded-lg hover:bg-[#D5D5D5] transition-colors font-['Roboto'] font-medium"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={() => {
-                    updateDonationStatus(selectedDonation._id, 'accepted', 'Donation accepted through quick action')
-                    setShowConfirmAccept(false)
-                    setShowDetailsModal(false)
-                    setSelectedDonation(null)
-                  }}
-                  className="flex-1 px-4 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-['Roboto'] font-medium flex items-center justify-center space-x-2"
-                >
-                  <Check className="h-4 w-4" />
-                  <span>Accept</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Reject Confirmation Modal */}
-      {showConfirmReject && selectedDonation && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 z-[60] flex items-center justify-center p-2 sm:p-4">
-          <div className="bg-white rounded-xl sm:rounded-2xl max-w-md w-full mx-2 sm:mx-4 shadow-2xl">
-            <div className="p-4 sm:p-6">
-              {/* Icon and Title */}
-              <div className="flex items-center space-x-4 mb-4">
-                <div className="flex-shrink-0 w-12 h-12 bg-red-100 rounded-full flex items-center justify-center">
-                  <XCircle className="h-6 w-6 text-red-600" />
-                </div>
-                <div>
-                  <h3 className="text-lg font-semibold text-[#1C1C1C] font-['Poppins']">
-                    Reject Donation
-                  </h3>
-                  <p className="text-sm text-[#666666] font-['Roboto']">
-                    This action cannot be undone
-                  </p>
-                </div>
-              </div>
-
-              {/* Donation Details */}
-              <div className="bg-[#F6F6F6] p-4 rounded-xl mb-6">
-                <p className="font-medium text-[#1C1C1C] font-['Poppins'] mb-1">
-                  {selectedDonation.firstName} {selectedDonation.lastName}
-                </p>
-                <p className="text-sm text-[#666666] font-['Roboto'] mb-2">
-                  {selectedDonation.email}
-                </p>
-                <div className="flex items-center space-x-2">
-                  {selectedDonation.category === 'cash' ? (
-                    <DollarSign className="h-4 w-4 text-green-600" />
-                  ) : (
-                    <Gift className="h-4 w-4 text-blue-600" />
-                  )}
-                  <span className="font-medium text-[#1C1C1C] font-['Roboto']">
-                    {selectedDonation.category === 'cash' 
-                      ? `${selectedDonation.currency} ${selectedDonation.amount?.toLocaleString()}`
-                      : `${selectedDonation.items?.length || 0} items`
-                    }
-                  </span>
-                </div>
-              </div>
-
-              {/* Message */}
-              <p className="text-[#333333] font-['Roboto'] mb-6 text-center">
-                Are you sure you want to <span className="font-semibold text-red-600">reject</span> this donation? 
-                The donor will be notified of the rejection.
-              </p>
-
-              {/* Action Buttons */}
-              <div className="flex space-x-3">
-                <button
-                  onClick={() => setShowConfirmReject(false)}
-                  className="flex-1 px-4 py-3 bg-[#E5E5E5] text-[#1C1C1C] rounded-lg hover:bg-[#D5D5D5] transition-colors font-['Roboto'] font-medium"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={() => {
-                    updateDonationStatus(selectedDonation._id, 'rejected', 'Donation rejected through quick action')
-                    setShowConfirmReject(false)
-                    setShowDetailsModal(false)
-                    setSelectedDonation(null)
-                  }}
-                  className="flex-1 px-4 py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors font-['Roboto'] font-medium flex items-center justify-center space-x-2"
-                >
-                  <XCircle className="h-4 w-4" />
-                  <span>Reject</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Simple Ban Confirmation Modal */}
-      {showConfirmBan && selectedDonation && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 z-[60] flex items-center justify-center p-2 sm:p-4">
-          <div className="bg-white rounded-xl sm:rounded-2xl max-w-sm w-full mx-2 sm:mx-4 shadow-2xl">
-            <div className="p-4 sm:p-6 text-center">
-              <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <UserX className="h-8 w-8 text-red-600" />
-              </div>
-              <h3 className="text-lg font-semibold text-[#1C1C1C] font-['Poppins'] mb-2">
-                Ban User?
-              </h3>
-              <p className="text-[#666666] font-['Roboto'] mb-6">
-                Ban <span className="font-medium">{selectedDonation.firstName} {selectedDonation.lastName}</span> from making donations?
-              </p>
-              <div className="flex space-x-3">
-                <button
-                  onClick={() => setShowConfirmBan(false)}
-                  className="flex-1 px-4 py-3 bg-[#E5E5E5] text-[#1C1C1C] rounded-lg hover:bg-[#D5D5D5] transition-colors font-['Roboto'] font-medium"
-                >
-                  No
-                </button>
-                <button
-                  onClick={() => banUser(selectedDonation.email)}
-                  className="flex-1 px-4 py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors font-['Roboto'] font-medium"
-                >
-                  Yes
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Simple Unban Confirmation Modal */}
-      {showConfirmUnban && selectedDonation && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 z-[60] flex items-center justify-center p-2 sm:p-4">
-          <div className="bg-white rounded-xl sm:rounded-2xl max-w-sm w-full mx-2 sm:mx-4 shadow-2xl">
-            <div className="p-4 sm:p-6 text-center">
-              <div className="w-16 h-16 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <UserX className="h-8 w-8 text-orange-600" />
-              </div>
-              <h3 className="text-lg font-semibold text-[#1C1C1C] font-['Poppins'] mb-2">
-                Unban User?
-              </h3>
-              <p className="text-[#666666] font-['Roboto'] mb-6">
-                Unban <span className="font-medium">{selectedDonation.firstName} {selectedDonation.lastName}</span> and restore donation privileges?
-              </p>
-              <div className="flex space-x-3">
-                <button
-                  onClick={() => setShowConfirmUnban(false)}
-                  className="flex-1 px-4 py-3 bg-[#E5E5E5] text-[#1C1C1C] rounded-lg hover:bg-[#D5D5D5] transition-colors font-['Roboto'] font-medium"
-                >
-                  No
-                </button>
-                <button
-                  onClick={() => unbanUser(selectedDonation.email)}
-                  className="flex-1 px-4 py-3 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors font-['Roboto'] font-medium"
-                >
-                  Yes
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Success Message Modal */}
-      {showSuccessMessage && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 z-[60] flex items-center justify-center p-2 sm:p-4">
-          <div className="bg-white rounded-xl sm:rounded-2xl max-w-sm w-full mx-2 sm:mx-4 shadow-2xl">
-            <div className="p-4 sm:p-6 text-center">
-              <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <Check className="h-8 w-8 text-green-600" />
-              </div>
-              <h3 className="text-lg font-semibold text-[#1C1C1C] font-['Poppins'] mb-2">
-                Success!
-              </h3>
-              <p className="text-[#666666] font-['Roboto'] mb-4">
-                {successText}
-              </p>
-              <p className="text-xs text-[#999999] font-['Roboto']">
-                This message will close automatically...
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Banned Users Modal */}
-      {showBannedUsersModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 z-[60] flex items-center justify-center p-1 sm:p-4">
-          <div className="bg-white rounded-xl sm:rounded-2xl max-w-4xl w-full max-h-[98vh] sm:max-h-[90vh] overflow-hidden">
-            <div className="flex items-center justify-between p-3 sm:p-4 lg:p-6 border-b">
-              <h2 className="text-lg sm:text-xl font-bold text-[#1C1C1C] font-['Poppins'] flex items-center space-x-2">
-                <UserX className="h-5 w-5 sm:h-6 sm:w-6 text-red-600" />
-                <span>Banned Users</span>
-              </h2>
-              <button 
-                onClick={() => {
-                  setShowBannedUsersModal(false)
-                  setBannedUsers([])
-                }}
-                className="text-[#666666] hover:text-[#1C1C1C]"
-              >
-                <X className="h-6 w-6" />
-              </button>
-            </div>
-            
-            <div className="p-3 sm:p-4 lg:p-6 overflow-y-auto max-h-[calc(98vh-120px)] sm:max-h-[calc(90vh-120px)]">
-              {loadingBannedUsers ? (
-                <div className="text-center py-8">
-                  <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-[#6D9886]"></div>
-                  <p className="mt-2 text-[#666666]">Loading banned users...</p>
-                </div>
-              ) : bannedUsers.length === 0 ? (
-                <div className="text-center py-8">
-                  <UserX className="h-16 w-16 text-[#E5E5E5] mx-auto mb-4" />
-                  <p className="text-[#666666] font-['Roboto']">No banned users found.</p>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {bannedUsers.map((user, index) => (
-                    <div
-                      key={user.email}
-                      className="bg-[#FAFAFA] rounded-xl p-3 sm:p-4 border border-[#E5E5E5] animate-fade-in-up"
-                      style={{ animationDelay: `${index * 0.05}s` }}
-                    >
-                      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-3 sm:space-y-0">
-                        <div className="flex-1 min-w-0">
-                          <div className="flex flex-col sm:flex-row sm:items-center space-y-2 sm:space-y-0 sm:space-x-2 mb-2">
-                            <div className="flex items-center space-x-2">
-                              <UserX className="h-4 w-4 sm:h-5 sm:w-5 text-red-600" />
-                              <span className="font-semibold text-sm sm:text-base text-[#1C1C1C] font-['Poppins'] truncate">
-                                {user.name || 'Donation User'}
-                              </span>
-                            </div>
-                            <span className="inline-flex px-2 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-800 self-start sm:self-auto">
-                              Banned
-                            </span>
-                          </div>
-                          <div className="space-y-1">
-                            <p className="text-xs sm:text-sm text-[#666666] font-['Roboto'] break-all">
-                              <strong>Email:</strong> {user.email}
-                            </p>
-                            {user.banReason && (
-                              <p className="text-xs sm:text-sm text-[#666666] font-['Roboto'] break-words">
-                                <strong>Reason:</strong> {user.banReason}
-                              </p>
-                            )}
-                            <div className="flex flex-col sm:flex-row sm:space-x-4 space-y-1 sm:space-y-0">
-                              {user.bannedAt && (
-                                <p className="text-xs text-[#666666] font-['Roboto']">
-                                  <strong>Banned:</strong> {new Date(user.bannedAt).toLocaleDateString()}
-                                </p>
-                              )}
-                              {user.bannedBy && (
-                                <p className="text-xs text-[#666666] font-['Roboto'] truncate">
-                                  <strong>By:</strong> {user.bannedBy}
-                                </p>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                        <div className="flex-shrink-0 sm:ml-4">
-                          <button
-                            onClick={() => {
-                              setSelectedDonation({ email: user.email, firstName: user.name || 'User', lastName: '' })
-                              setShowConfirmUnban(true)
-                            }}
-                            className="w-full sm:w-auto flex items-center justify-center space-x-2 bg-orange-600 text-white py-2 px-3 sm:px-4 rounded-lg hover:bg-orange-700 transition-colors text-xs sm:text-sm font-['Roboto'] font-medium"
-                          >
-                            <UserX className="h-3 w-3 sm:h-4 sm:w-4" />
-                            <span>Unban</span>
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
     </div>
   )
 }
