@@ -84,7 +84,7 @@ function HomePage() {
       <section className="relative bg-gradient-to-br from-[#6D9886] to-[#5a8070] text-white overflow-hidden">
         <div className="absolute inset-0 bg-black ">
         <Image
-            src="/home1.jpeg?height=400&width=1200"
+            src="/about4.jpg?height=400&width=1200"
             alt="PetCare Hub Facility"
             fill
             className="object-cover"
@@ -271,49 +271,84 @@ function HomePage() {
         </div>
       </section>
 
-      {/* Contact Info Section */}
-      <section className="py-16 bg-[#F9F7F4]">
+      {/* Footer */}
+      <footer className="bg-[#1C1C1C] text-white py-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid md:grid-cols-3 gap-8">
-            <div className="text-center">
-              <div className="flex justify-center mb-4">
-                <MapPin className="h-8 w-8 text-[#6D9886]" />
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
+            <div>
+              <div className="flex items-center space-x-2 mb-4">
+                <Heart className="h-8 w-8 text-[#6D9886]" />
+                <span className="text-xl font-bold font-['Poppins']">City Pet Animal Hospital</span>
               </div>
-              <h3 className="text-xl font-semibold text-[#1C1C1C] font-['Poppins'] mb-2">
-                Visit Us
-              </h3>
-              <p className="text-[#666666] font-['Roboto']">
-              No. 133/2E,<br />
-              High level Road, Kottawa
+              <p className="text-gray-400 font-['Roboto']">
+                Connecting hearts, saving lives. Your trusted partner in pet adoption and veterinary care.
               </p>
             </div>
-            <div className="text-center">
-              <div className="flex justify-center mb-4">
-                <Phone className="h-8 w-8 text-[#6D9886]" />
-              </div>
-              <h3 className="text-xl font-semibold text-[#1C1C1C] font-['Poppins'] mb-2">
-                Call Us
-              </h3>
-              <p className="text-[#666666] font-['Roboto']">
-              0777901213<br />
-                Emergency: 0718314202
-              </p>
+            <div>
+              <h3 className="text-lg font-bold mb-4 font-['Poppins']">Quick Links</h3>
+              <ul className="space-y-2 font-['Roboto']">
+                <li>
+                  <Link href="/about" className="text-gray-400 hover:text-white transition-colors">
+                    About Us
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/services" className="text-gray-400 hover:text-white transition-colors">
+                    Services
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/pets" className="text-gray-400 hover:text-white transition-colors">
+                    Adopt a Pet
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/contact" className="text-gray-400 hover:text-white transition-colors">
+                    Contact
+                  </Link>
+                </li>
+              </ul>
             </div>
-            <div className="text-center">
-              <div className="flex justify-center mb-4">
-                <Mail className="h-8 w-8 text-[#6D9886]" />
-              </div>
-              <h3 className="text-xl font-semibold text-[#1C1C1C] font-['Poppins'] mb-2">
-                Email Us
-              </h3>
-              <p className="text-[#666666] font-['Roboto']">
-                info@citypet.com<br />
-                support@citypet.com
-              </p>
+            <div>
+              <h3 className="text-lg font-bold mb-4 font-['Poppins']">Services</h3>
+              <ul className="space-y-2 font-['Roboto']">
+                <li>
+                  <Link href="/services#adoption" className="text-gray-400 hover:text-white transition-colors">
+                    Pet Adoption
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/services#veterinary" className="text-gray-400 hover:text-white transition-colors">
+                    Veterinary Care
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/services#emergency" className="text-gray-400 hover:text-white transition-colors">
+                    Emergency Services
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/services#grooming" className="text-gray-400 hover:text-white transition-colors">
+                    Pet Grooming
+                  </Link>
+                </li>
+              </ul>
+            </div>
+            <div>
+              <h3 className="text-lg font-bold mb-4 font-['Poppins']">Contact Info</h3>
+              <ul className="space-y-2 text-gray-400 font-['Roboto']">
+                 <li>No. 133/2E, High level Road,</li>
+                <li>Kottawa. Sri Lanka</li>
+                <li>Phone: 0777901213</li>
+                <li>Emergency: 0718314202</li>
+              </ul>
             </div>
           </div>
+          <div className="border-t border-gray-700 mt-8 pt-8 text-center text-gray-400 font-['Roboto']">
+            <p>&copy; 2025 City Pet Animal Hospital. All rights reserved.</p>
+          </div>
         </div>
-      </section>
+      </footer>
     </div>
   );
 }
