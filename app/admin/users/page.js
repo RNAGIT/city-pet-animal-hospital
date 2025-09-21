@@ -611,7 +611,7 @@ function UserManagement() {
                     backgroundSize: '1.25em 1.25em'
                   }}
                 >
-                  <option value="all">All Roles</option>
+                  <option value="all">Acess Levels</option>
                   <option value="superAdmin">Super Admin</option>
                   <option value="admin">Admin</option>
                   <option value="user">User</option>
@@ -733,13 +733,13 @@ function UserManagement() {
                       User
                     </th>
                     <th className="px-6 py-4 text-left text-xs font-medium text-[#666666] uppercase tracking-wider">
-                      Role
+                      Acess Level
                     </th>
                     <th className="px-6 py-4 text-left text-xs font-medium text-[#666666] uppercase tracking-wider">
                       Status
                     </th>
                     <th className="px-6 py-4 text-left text-xs font-medium text-[#666666] uppercase tracking-wider">
-                      Department
+                      Role
                     </th>
                     <th className="px-6 py-4 text-left text-xs font-medium text-[#666666] uppercase tracking-wider">
                       Last Login
@@ -1095,7 +1095,7 @@ function UserManagement() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-[#1C1C1C] mb-2 font-['Roboto']">Role</label>
+                <label className="block text-sm font-medium text-[#1C1C1C] mb-2 font-['Roboto']">Acess Level</label>
                 <select
                   name="role"
                   value={editForm.role}
@@ -1143,7 +1143,7 @@ function UserManagement() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-[#1C1C1C] mb-2 font-['Roboto']">Department</label>
+                <label className="block text-sm font-medium text-[#1C1C1C] mb-2 font-['Roboto']">Role</label>
                 <input
                   type="text"
                   name="department"
@@ -1209,7 +1209,7 @@ function UserManagement() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-[#1C1C1C] mb-2 font-['Roboto']">Role</label>
+                <label className="block text-sm font-medium text-[#1C1C1C] mb-2 font-['Roboto']">Acess Level</label>
                 <select
                   name="role"
                   value={addForm.role}
@@ -1227,7 +1227,7 @@ function UserManagement() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-[#1C1C1C] mb-2 font-['Roboto']">Department</label>
+                <label className="block text-sm font-medium text-[#1C1C1C] mb-2 font-['Roboto']">Role</label>
                 <input
                   type="text"
                   name="department"
@@ -1367,7 +1367,7 @@ function UserManagement() {
                   
                   <div className="space-y-3">
                     <div>
-                      <label className="block text-sm font-medium text-[#666666] font-['Roboto']">Role</label>
+                      <label className="block text-sm font-medium text-[#666666] font-['Roboto']">Acess Level</label>
                       <p className="text-[#1C1C1C] font-['Roboto'] capitalize">{viewUser.role || "N/A"}</p>
                     </div>
                     
@@ -1377,7 +1377,7 @@ function UserManagement() {
                     </div>
                     
                     <div>
-                      <label className="block text-sm font-medium text-[#666666] font-['Roboto']">Department</label>
+                      <label className="block text-sm font-medium text-[#666666] font-['Roboto']">Role</label>
                       <p className="text-[#1C1C1C] font-['Roboto']">{viewUser.department || "N/A"}</p>
                     </div>
                   </div>
