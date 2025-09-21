@@ -6,20 +6,21 @@ import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Heart, DollarSign, CreditCard, Gift, Users, Star, ChevronRight, Loader2, PawPrint, Coins, HandHeart, Cat, Dog, Bird, Fish } from "lucide-react";
-import Head from "next/head";
 import jsPDF from "jspdf";
+import AdminProtected from "@/components/AdminProtected";
 
-export default function DonatePageWrapper() {
+function DonationsManagementContent() {
+  return <DonatePage />;
+}
+
+export default function DonationsManagement() {
   return (
     <SessionProvider>
-      <Head>
-        <title>Donate - Support City Pet Animal Hospital</title>
-        <meta name="description" content="Support our mission to help animals in need. Your donation helps provide medical care, food, shelter, and love to pets waiting for adoption." />
-        <meta name="keywords" content="donate, pet charity, animal welfare, pet shelter donation, veterinary care donation, help animals" />
-      </Head>
-      <DonatePage />
+      <AdminProtected>
+        <DonationsManagementContent />
+      </AdminProtected>
     </SessionProvider>
-  );
+  )
 }
 
 function DonatePage() {
@@ -49,6 +50,12 @@ function DonatePage() {
   const [currentDonatorIndex, setCurrentDonatorIndex] = useState(0);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [fallingIcons, setFallingIcons] = useState([]);
+  const [donations, setDonations] = useState([]);
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [categoryFilter, setCategoryFilter] = useState('all');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [exporting, setExporting] = useState(false);
   
   const heroImages = [
     '/donate.jpg',
@@ -104,12 +111,16 @@ function DonatePage() {
       const result = await response.json();
       
       if (result.success) {
-        setUserDonationStatus(result.data);
+        setDonations(result.donations)
+        await fetchUserBanStatuses(result.donations)
+      } else {
+        setError(result.error || 'Failed to fetch donations')
       }
     } catch (error) {
-      console.error('Error fetching donation status:', error);
+      console.error('Fetch donations error:', error)
+      setError('Failed to load donations')
     } finally {
-      setLoadingStatus(false);
+      setLoading(false)
     }
   };
 
@@ -126,11 +137,32 @@ function DonatePage() {
     }
   };
 
-  useEffect(() => {
-    if (status === "authenticated") {
-      fetchUserDonationStatus();
+  const fetchDonations = async () => {
+    setLoading(true);
+    try {
+      const response = await fetch('/api/donations');
+      const result = await response.json();
+      if (result.success) {
+        setDonations(result.donations);
+      } else {
+        setError(result.error || 'Failed to fetch donations');
+      }
+    } catch (error) {
+      console.error('Fetch donations error:', error);
+      setError('Failed to load donations');
+    } finally {
+      setLoading(false);
     }
-  }, [status]);
+  };
+
+  const fetchUserBanStatuses = async (donations) => {
+    // Placeholder function
+  };
+
+  // Load donations on component mount and filter changes
+  useEffect(() => {
+    fetchDonations();
+  }, [statusFilter, categoryFilter]);
 
   // Page loading effect
   useEffect(() => {
@@ -603,12 +635,32 @@ function DonatePage() {
          setError(result.error || 'Failed to submit donation');
        }
     } catch (error) {
-      console.error('Donation submission error:', error);
-      setError('An error occurred while submitting your donation. Please try again.');
+      console.error('Export error:', error)
+      setError('Failed to export donations report')
     } finally {
-      setIsProcessing(false);
+      setExporting(false)
     }
-  };
+  }
+
+  // Filter donations based on search term
+  const filteredDonations = donations.filter(donation =>
+    donation.firstName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    donation.lastName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    donation.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (donation.items && donation.items.some(item => 
+      item.name.toLowerCase().includes(searchTerm.toLowerCase())
+    ))
+  )
+
+  const sidebarItems = [
+    { name: "Dashboard", href: "/admin/dashboard", icon: BarChart3 },
+    { name: "Pet Management", href: "/admin/pets", icon: Heart },
+    { name: "Appointments", href: "/admin/appointments", icon: Calendar },
+    { name: "Records", href: "/admin/records", icon: Activity },
+    { name: "Donations", href: "/admin/donations", icon: DollarSign, active: true },
+    { name: "Users & Staff", href: "/admin/users", icon: Users },
+    { name: "Settings", href: "/admin/settings", icon: Settings },
+  ]
 
   // Loading screen component
   if (isPageLoading) {
@@ -1033,29 +1085,34 @@ function DonatePage() {
                 </div>
 
                 {/* Donor Information */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-semibold text-[#1C1C1C] mb-2 font-['Poppins']">First Name</label>
-                    <input
-                      type="text"
-                      required
-                      value={firstName}
-                      onChange={(e) => setFirstName(e.target.value)}
-                      className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-gray-200 rounded-lg sm:rounded-xl focus:outline-none focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400 focus:ring-opacity-20 font-['Roboto'] bg-white hover:bg-yellow-50 donation-input-focus text-sm sm:text-base"
-                    />
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                  <div className="bg-white rounded-2xl shadow-lg p-4 sm:p-6 lg:col-span-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-semibold text-[#1C1C1C] mb-2 font-['Poppins']">First Name</label>
+                        <input
+                          type="text"
+                          required
+                          value={firstName}
+                          onChange={(e) => setFirstName(e.target.value)}
+                          className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-gray-200 rounded-lg sm:rounded-xl focus:outline-none focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400 focus:ring-opacity-20 font-['Roboto'] bg-white hover:bg-yellow-50 donation-input-focus text-sm sm:text-base"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-semibold text-[#1C1C1C] mb-2 font-['Poppins']">Last Name</label>
+                        <input
+                          type="text"
+                          required
+                          value={lastName}
+                          onChange={(e) => setLastName(e.target.value)}
+                          className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-gray-200 rounded-lg sm:rounded-xl focus:outline-none focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400 focus:ring-opacity-20 font-['Roboto'] bg-white hover:bg-yellow-50 donation-input-focus text-sm sm:text-base"
+                        />
+                      </div>
+                    </div>
                   </div>
-                  <div>
-                    <label className="block text-sm font-semibold text-[#1C1C1C] mb-2 font-['Poppins']">Last Name</label>
-                    <input
-                      type="text"
-                      required
-                      value={lastName}
-                      onChange={(e) => setLastName(e.target.value)}
-                      className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-gray-200 rounded-lg sm:rounded-xl focus:outline-none focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400 focus:ring-opacity-20 font-['Roboto'] bg-white hover:bg-yellow-50 donation-input-focus text-sm sm:text-base"
-                    />
-                  </div>
-                </div>
 
+                  <div className="bg-white rounded-2xl shadow-lg p-4 sm:p-6 lg:col-span-1">
+              <div className="flex items-center justify-between">
                 <div>
                   <label className="block text-sm font-semibold text-[#1C1C1C] mb-2 font-['Poppins']">
                     Email Address
@@ -1083,7 +1140,7 @@ function DonatePage() {
                       <p className="text-[#666666] text-xs sm:text-sm">Account Name: City Pet Animal Hospital</p>
                     </div>
                     <div>
-                      <label className="block text-sm font-semibold text-[#1C1C1C] mb-1 sm:mb-2 font-['Poppins']">Upload Payment Slip</label>
+                <label className="block text-sm font-semibold text-[#1C1C1C] mb-1 sm:mb-2 font-['Poppins']">Upload Payment Slip</label>
                       <button
                         type="button"
                         onClick={handleAddReceipt}
@@ -1127,6 +1184,7 @@ function DonatePage() {
                          </div>
                        )}
                     </div>
+                  </div>
                   </div>
                 </div>
 
@@ -1214,6 +1272,8 @@ function DonatePage() {
                     </div>
                   </div>
                 )}
+                </div>
+                </div>
               </form>
             )}
 
@@ -1368,19 +1428,6 @@ function DonatePage() {
                     <span className="text-[#666666] font-['Roboto']">Category:</span>
                     <span className="font-bold text-[#1C1C1C] font-['Poppins'] ml-2">Non-Cash Donation</span>
                   </div>
-                  <div className="mb-2">
-                    <span className="text-[#666666] font-['Roboto']">Items:</span>
-                    <div className="mt-1 space-y-1">
-                      {nonCashItems.filter(item => item.trim()).map((item, index) => (
-                        <div key={index} className="text-sm text-[#1C1C1C] font-['Roboto'] bg-white px-2 py-1 rounded">
-                          • {item}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                  <div className="text-lg font-bold text-yellow-600 pt-2 border-t border-yellow-300">
-                    <span className="font-['Poppins']">Thank you for your generous donation!</span>
-                  </div>
                 </div>
 
                 <button
@@ -1422,7 +1469,7 @@ function DonatePage() {
                 )}
               </form>
             )}
-                     </div>
+          </div>
 
            {/* Impact Information */}
            <div className="space-y-6 sm:space-y-8">
@@ -1523,7 +1570,7 @@ function DonatePage() {
                   </p>
                 </div>
               )}
-            </div>
+              </div>
 
             {/* Donation Status Section - Only show for authenticated users */}
             {status === "authenticated" && (
