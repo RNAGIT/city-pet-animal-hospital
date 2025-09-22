@@ -68,9 +68,18 @@ export async function POST(request) {
     
   } catch (error) {
     console.error('Error creating appointment:', error);
+    
+    // Provide more specific error messages
+    let errorMessage = 'Failed to create appointment';
+    if (error.message.includes('IP')) {
+      errorMessage = 'Database connection failed. Please check network access.';
+    } else if (error.message.includes('authentication')) {
+      errorMessage = 'Database authentication failed. Please check credentials.';
+    }
+    
     return NextResponse.json(
-      { error: 'Failed to create appointment' }, 
-      { status: 500 }
-    );
-  }
+      { error: errorMessage }, 
+      { status: 500 }
+    );
+  }
 }

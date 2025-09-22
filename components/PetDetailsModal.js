@@ -1,10 +1,30 @@
 "use client";
 import { useState } from "react";
-import { X, Edit, Trash2, Heart, Calendar, Award } from "lucide-react";
+import { X, Edit, Trash2, Heart, Calendar, Award, Printer } from "lucide-react";
 import Image from "next/image";
+import { generatePetProfilePDF } from "@/lib/pdf-utils";
 
 export default function PetDetailsModal({ pet, isOpen, onClose, onEdit, onDelete }) {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
+
+  const handlePrintProfile = async () => {
+    try {
+      setIsGeneratingPDF(true);
+      const result = await generatePetProfilePDF(pet);
+      
+      if (result.success) {
+        alert(`${pet.name}'s profile has been downloaded as ${result.fileName}!`);
+      } else {
+        alert(`Failed to generate PDF: ${result.error}`);
+      }
+    } catch (error) {
+      console.error('Error generating PDF:', error);
+      alert('Error generating PDF: ' + error.message);
+    } finally {
+      setIsGeneratingPDF(false);
+    }
+  };
 
   if (!isOpen || !pet) return null;
 
@@ -41,6 +61,14 @@ export default function PetDetailsModal({ pet, isOpen, onClose, onEdit, onDelete
             </span>
           </div>
           <div className="flex items-center space-x-2">
+            <button
+              onClick={handlePrintProfile}
+              disabled={isGeneratingPDF}
+              className="p-2 text-[#6D9886] hover:bg-[#6D9886] hover:bg-opacity-10 rounded-lg transition-colors disabled:opacity-50"
+              title="Print Pet Profile"
+            >
+              <Printer className={`h-5 w-5 ${isGeneratingPDF ? 'animate-pulse' : ''}`} />
+            </button>
             <button
               onClick={() => onEdit(pet)}
               className="p-2 text-blue-500 hover:bg-blue-50 rounded-lg transition-colors"
@@ -147,7 +175,7 @@ export default function PetDetailsModal({ pet, isOpen, onClose, onEdit, onDelete
                   </div>
                   <div>
                     <span className="font-semibold text-[#1C1C1C]">Adoption Fee:</span>
-                    <span className="text-[#6D9886] font-semibold ml-2">${pet.adoptionFee}</span>
+                    <span className="text-[#6D9886] font-semibold ml-2">LKR {pet.adoptionFee}</span>
                   </div>
                 </div>
               </div>
@@ -196,10 +224,56 @@ export default function PetDetailsModal({ pet, isOpen, onClose, onEdit, onDelete
               )}
 
               {/* Medical Information */}
-              {pet.medicalInfo && (
+              {(pet.medicalInfo || pet.vaccinations || pet.medicalConditions || pet.medications || pet.veterinarian) && (
                 <div>
-                  <h3 className="text-lg font-semibold text-[#1C1C1C] font-['Poppins'] mb-2">Medical Information</h3>
-                  <p className="text-[#333333] font-['Roboto']">{pet.medicalInfo}</p>
+                  <h3 className="text-lg font-semibold text-[#1C1C1C] font-['Poppins'] mb-4">Medical Information</h3>
+                  <div className="space-y-4">
+                    {pet.vaccinations && (
+                      <div>
+                        <h4 className="text-md font-semibold text-[#1C1C1C] font-['Poppins'] mb-1">Vaccinations</h4>
+                        <p className="text-[#333333] font-['Roboto']">{pet.vaccinations}</p>
+                      </div>
+                    )}
+                    
+                    {pet.medicalConditions && (
+                      <div>
+                        <h4 className="text-md font-semibold text-[#1C1C1C] font-['Poppins'] mb-1">Medical Conditions</h4>
+                        <p className="text-[#333333] font-['Roboto']">{pet.medicalConditions}</p>
+                      </div>
+                    )}
+                    
+                    {pet.medications && (
+                      <div>
+                        <h4 className="text-md font-semibold text-[#1C1C1C] font-['Poppins'] mb-1">Current Medications</h4>
+                        <p className="text-[#333333] font-['Roboto']">{pet.medications}</p>
+                      </div>
+                    )}
+                    
+                    {(pet.lastVetVisit || pet.veterinarian) && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        {pet.lastVetVisit && (
+                          <div>
+                            <h4 className="text-md font-semibold text-[#1C1C1C] font-['Poppins'] mb-1">Last Vet Visit</h4>
+                            <p className="text-[#333333] font-['Roboto']">{new Date(pet.lastVetVisit).toLocaleDateString()}</p>
+                          </div>
+                        )}
+                        
+                        {pet.veterinarian && (
+                          <div>
+                            <h4 className="text-md font-semibold text-[#1C1C1C] font-['Poppins'] mb-1">Veterinarian</h4>
+                            <p className="text-[#333333] font-['Roboto']">{pet.veterinarian}</p>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                    
+                    {pet.medicalInfo && (
+                      <div>
+                        <h4 className="text-md font-semibold text-[#1C1C1C] font-['Poppins'] mb-1">Additional Medical Notes</h4>
+                        <p className="text-[#333333] font-['Roboto']">{pet.medicalInfo}</p>
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
 

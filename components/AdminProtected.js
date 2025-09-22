@@ -1,27 +1,63 @@
 "use client";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 export default function AdminProtected({ children }) {
   const { data: session, status } = useSession();
   const router = useRouter();
+  const [isAuthorized, setIsAuthorized] = useState(false);
+  const [isChecking, setIsChecking] = useState(true);
 
   useEffect(() => {
-    if (status === "loading") return;
+    let isMounted = true;
+    
+    const checkAuth = async () => {
+      console.log("AdminProtected - checking auth", {
+        status,
+        hasSession: !!session,
+        userRole: session?.user?.role,
+        userEmail: session?.user?.email
+      });
+      
+      if (status === "loading") {
+        return;
+      }
 
-    if (!session) {
-      router.push("/login");
-      return;
-    }
+      if (!session) {
+        console.log("AdminProtected - No session, redirecting to login");
+        if (isMounted) {
+          router.replace("/login");
+        }
+        return;
+      }
 
-    if (session.user.role !== "superAdmin") {
-      router.push("/");
-      return;
-    }
+      const userRole = session.user?.role;
+      const isAdmin = userRole === "superAdmin" || userRole === "admin";
+      
+      if (!isAdmin) {
+        console.log("AdminProtected - Not admin role:", userRole);
+        if (isMounted) {
+          router.replace("/");
+        }
+        return;
+      }
+
+      console.log("AdminProtected - Access granted for:", session.user.email, "role:", userRole);
+      if (isMounted) {
+        setIsAuthorized(true);
+        setIsChecking(false);
+      }
+    };
+
+    checkAuth();
+    
+    return () => {
+      isMounted = false;
+    };
   }, [session, status, router]);
 
-  if (status === "loading") {
+  if (isChecking || status === "loading") {
     return (
       <div className="min-h-screen bg-[#FAFAFA] flex items-center justify-center">
         <div className="animate-pulse">
@@ -32,7 +68,7 @@ export default function AdminProtected({ children }) {
     );
   }
 
-  if (!session || session.user.role !== "superAdmin") {
+  if (!isAuthorized) {
     return null;
   }
 

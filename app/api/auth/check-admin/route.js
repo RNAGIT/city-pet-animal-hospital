@@ -10,7 +10,7 @@ export async function GET() {
       return NextResponse.json({ isAdmin: false, message: "Not authenticated" }, { status: 401 });
     }
     
-    if (session.user.role !== "superAdmin") {
+    if (session.user.role !== "superAdmin" && session.user.role !== "admin") {
       return NextResponse.json({ isAdmin: false, message: "Not authorized" }, { status: 403 });
     }
     
