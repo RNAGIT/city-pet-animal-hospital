@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Heart, DollarSign, CreditCard, Gift, Users, Star, ChevronRight, Loader2, PawPrint, Coins, HandHeart, Cat, Dog, Bird, Fish } from "lucide-react";
+import { Heart, DollarSign, CreditCard, Gift, Users, Star, ChevronRight, Loader2, PawPrint, Coins, HandHeart, Cat, Dog, Bird, Fish, BarChart3, Calendar, Activity, Settings } from "lucide-react";
 
 import Head from "next/head";
 
@@ -156,20 +156,6 @@ function DonatePage() {
       setError('Failed to load donations');
     } finally {
       setLoading(false);
-    }
-  };
-
-
-  const fetchTopDonators = async () => {
-    try {
-      const response = await fetch('/api/donations/top-donators');
-      const result = await response.json();
-      
-      if (result.success) {
-        setTopDonators(result.data);
-      }
-    } catch (error) {
-      console.error('Error fetching top donators:', error);
     }
   };
 
@@ -1231,37 +1217,10 @@ function DonatePage() {
                       onChange={(e) => setLastName(e.target.value)}
                       className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-gray-200 rounded-lg sm:rounded-xl focus:outline-none focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400 focus:ring-opacity-20 font-['Roboto'] bg-white hover:bg-yellow-50 donation-input-focus text-sm sm:text-base"
                     />
-
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                  <div className="bg-white rounded-2xl shadow-lg p-4 sm:p-6 lg:col-span-2">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-sm font-semibold text-[#1C1C1C] mb-2 font-['Poppins']">First Name</label>
-                        <input
-                          type="text"
-                          required
-                          value={firstName}
-                          onChange={(e) => setFirstName(e.target.value)}
-                          className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-gray-200 rounded-lg sm:rounded-xl focus:outline-none focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400 focus:ring-opacity-20 font-['Roboto'] bg-white hover:bg-yellow-50 donation-input-focus text-sm sm:text-base"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-sm font-semibold text-[#1C1C1C] mb-2 font-['Poppins']">Last Name</label>
-                        <input
-                          type="text"
-                          required
-                          value={lastName}
-                          onChange={(e) => setLastName(e.target.value)}
-                          className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-gray-200 rounded-lg sm:rounded-xl focus:outline-none focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400 focus:ring-opacity-20 font-['Roboto'] bg-white hover:bg-yellow-50 donation-input-focus text-sm sm:text-base"
-                        />
-                      </div>
-                    </div>
-                    
                   </div>
+                </div>
 
-                  <div className="bg-white rounded-2xl shadow-lg p-4 sm:p-6 lg:col-span-1">
-              <div className="flex items-center justify-between">
-                <div>
+                <div className="mt-6">
                   <label className="block text-sm font-semibold text-[#1C1C1C] mb-2 font-['Poppins']">
                     Email Address
                   </label>
@@ -1275,7 +1234,7 @@ function DonatePage() {
                 </div>
 
                 {/* Payment Method */}
-                <div>
+                <div className="mt-6">
                   <label className="block text-sm font-semibold text-[#1C1C1C] mb-2 sm:mb-3 font-['Poppins']">
                     Payment Method
                   </label>
@@ -1288,11 +1247,7 @@ function DonatePage() {
                       <p className="text-[#666666] text-xs sm:text-sm">Account Name: City Pet Animal Hospital</p>
                     </div>
                     <div>
-
                       <label className="block text-sm font-semibold text-[#1C1C1C] mb-1 sm:mb-2 font-['Poppins']">Upload Payment Slip</label>
-
-                <label className="block text-sm font-semibold text-[#1C1C1C] mb-1 sm:mb-2 font-['Poppins']">Upload Payment Slip</label>
-
                       <button
                         type="button"
                         onClick={handleAddReceipt}
@@ -1308,35 +1263,34 @@ function DonatePage() {
                         accept="image/*"
                       />
                       {receiptFile ? (
-                         <div className="mt-4 space-y-2">
-                           <h4 className="font-semibold">Receipt Uploaded:</h4>
-                           <div className="flex justify-between items-center p-3 bg-green-50 border border-green-200 rounded-xl">
-                             <div className="flex items-center space-x-2">
-                               <span className="text-green-600">📷</span>
-                               <span className="text-green-800 font-medium">{receiptFile.name}</span>
-                               <span className="text-green-600 text-sm">({(receiptFile.size / 1024).toFixed(1)} KB)</span>
-                             </div>
-                             <button
-                               type="button"
-                               onClick={() => setReceiptFile(null)}
-                               className="text-red-600 hover:text-red-800 px-2 py-1 rounded hover:bg-red-50 transition-colors"
-                             >
-                               Remove
-                             </button>
-                           </div>
-                         </div>
-                       ) : (
-                         <div className="mt-4 p-3 bg-yellow-50 border border-yellow-200 rounded-xl">
-                           <p className="text-yellow-800 text-sm font-['Roboto']">
-                             ⚠️ Please upload a payment receipt image to proceed with the donation.
-                           </p>
-                           <p className="text-yellow-700 text-xs mt-1 font-['Roboto']">
-                             Accepted formats: JPEG, PNG, GIF, WEBP (Max size: 5MB)
-                           </p>
-                         </div>
-                       )}
+                        <div className="mt-4 space-y-2">
+                          <h4 className="font-semibold">Receipt Uploaded:</h4>
+                          <div className="flex justify-between items-center p-3 bg-green-50 border border-green-200 rounded-xl">
+                            <div className="flex items-center space-x-2">
+                              <span className="text-green-600">📷</span>
+                              <span className="text-green-800 font-medium">{receiptFile.name}</span>
+                              <span className="text-green-600 text-sm">({(receiptFile.size / 1024).toFixed(1)} KB)</span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setReceiptFile(null)}
+                              className="text-red-600 hover:text-red-800 px-2 py-1 rounded hover:bg-red-50 transition-colors"
+                            >
+                              Remove
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="mt-4 p-3 bg-yellow-50 border border-yellow-200 rounded-xl">
+                          <p className="text-yellow-800 text-sm font-['Roboto']">
+                            ⚠️ Please upload a payment receipt image to proceed with the donation.
+                          </p>
+                          <p className="text-yellow-700 text-xs mt-1 font-['Roboto']">
+                            Accepted formats: JPEG, PNG, GIF, WEBP (Max size: 5MB)
+                          </p>
+                        </div>
+                      )}
                     </div>
-                  </div>
                   </div>
                 </div>
 
@@ -1424,8 +1378,6 @@ function DonatePage() {
                     </div>
                   </div>
                 )}
-                </div>
-                </div>
               </form>
             )}
 
