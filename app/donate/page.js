@@ -6,6 +6,9 @@ import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Heart, DollarSign, CreditCard, Gift, Users, Star, ChevronRight, Loader2, PawPrint, Coins, HandHeart, Cat, Dog, Bird, Fish } from "lucide-react";
+
+import Head from "next/head";
+
 import jsPDF from "jspdf";
 import AdminProtected from "@/components/AdminProtected";
 
@@ -56,6 +59,7 @@ function DonatePage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(false);
   const [exporting, setExporting] = useState(false);
+
   
   const heroImages = [
     '/donate.jpg',
@@ -155,6 +159,21 @@ function DonatePage() {
     }
   };
 
+
+  const fetchTopDonators = async () => {
+    try {
+      const response = await fetch('/api/donations/top-donators');
+      const result = await response.json();
+      
+      if (result.success) {
+        setTopDonators(result.data);
+      }
+    } catch (error) {
+      console.error('Error fetching top donators:', error);
+    }
+  };
+
+
   const fetchUserBanStatuses = async (donations) => {
     // Placeholder function
   };
@@ -163,6 +182,94 @@ function DonatePage() {
   useEffect(() => {
     fetchDonations();
   }, [statusFilter, categoryFilter]);
+
+  // Page loading effect
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setIsPageLoading(false);
+    }, 2000); // Show loading for 2 seconds
+
+    return () => clearTimeout(timer);
+  }, []);
+
+  // Fetch top donators on page load
+  useEffect(() => {
+    fetchTopDonators();
+  }, []);
+
+  // Rotate through top donators every second
+
+  useEffect(() => {
+    if (topDonators.length > 1) {
+      const interval = setInterval(() => {
+        setCurrentDonatorIndex((prevIndex) => 
+          prevIndex === topDonators.length - 1 ? 0 : prevIndex + 1
+        );
+      }, 1000); // Change every 1 second
+
+      return () => clearInterval(interval);
+    }
+  }, [topDonators.length]);
+
+  // Rotate hero images every 2 seconds
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentImageIndex((prevIndex) => 
+        prevIndex === heroImages.length - 1 ? 0 : prevIndex + 1
+      );
+    }, 2000); // Change every 2 seconds
+
+    return () => clearInterval(interval);
+  }, [heroImages.length]);
+
+  // Create falling icons effect
+  useEffect(() => {
+    const createFallingIcon = () => {
+      const icons = [
+        { component: PawPrint, color: 'text-yellow-400', size: 'h-4 w-4' },
+        { component: Heart, color: 'text-red-400', size: 'h-5 w-5' },
+        { component: DollarSign, color: 'text-green-400', size: 'h-4 w-4' },
+        { component: Coins, color: 'text-yellow-500', size: 'h-3 w-3' },
+        { component: Gift, color: 'text-purple-400', size: 'h-4 w-4' },
+        { component: Cat, color: 'text-orange-400', size: 'h-4 w-4' },
+        { component: Dog, color: 'text-blue-400', size: 'h-4 w-4' },
+        { component: Bird, color: 'text-pink-400', size: 'h-3 w-3' },
+        { component: Fish, color: 'text-cyan-400', size: 'h-3 w-3' },
+        { component: Star, color: 'text-yellow-300', size: 'h-3 w-3' },
+        { component: HandHeart, color: 'text-red-300', size: 'h-4 w-4' },
+        { component: CreditCard, color: 'text-blue-500', size: 'h-3 w-3' }
+      ];
+
+      const randomIcon = icons[Math.floor(Math.random() * icons.length)];
+      const randomX = Math.random() * 100; // Random horizontal position (0-100%)
+      const randomDelay = Math.random() * 1; // Random delay (0-1 seconds)
+      const randomDuration = 4 + Math.random() * 3; // Random duration (4-7 seconds)
+      const randomOpacity = 0.4 + Math.random() * 0.4; // Random opacity (0.4-0.8)
+
+      const newIcon = {
+        id: Date.now() + Math.random(),
+        component: randomIcon.component,
+        color: randomIcon.color,
+        size: randomIcon.size,
+        x: randomX,
+        delay: randomDelay,
+        duration: randomDuration,
+        opacity: randomOpacity
+      };
+
+      setFallingIcons(prev => [...prev, newIcon]);
+
+      // Remove icon after animation completes
+      setTimeout(() => {
+        setFallingIcons(prev => prev.filter(icon => icon.id !== newIcon.id));
+      }, (randomDuration + randomDelay) * 1000);
+    };
+
+    // Create falling icons every 0.8-2 seconds
+    const interval = setInterval(createFallingIcon, 800 + Math.random() * 1200);
+
+    return () => clearInterval(interval);
+  }, []);
 
   // Page loading effect
   useEffect(() => {
@@ -678,7 +785,25 @@ function DonatePage() {
     );
   }
 
+  // Loading screen component
+  if (isPageLoading) {
   return (
+
+      <div className="min-h-screen bg-gradient-to-br from-yellow-50 to-amber-100 flex items-center justify-center">
+        <div className="text-center">
+          <div className="relative mb-8">
+            <div className="donation-loading-spinner rounded-full h-20 w-20 border-4 border-yellow-200 border-t-yellow-500 mx-auto"></div>
+            <Heart className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 h-8 w-8 text-yellow-600 donation-loading-heart" />
+          </div>
+          <h2 className="text-2xl font-bold text-yellow-800 mb-2 font-['Poppins']">Loading Donation Page</h2>
+          <p className="text-yellow-700 font-['Roboto']">Preparing your donation experience...</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+
     <div className="min-h-screen bg-gradient-to-br from-yellow-50 to-amber-50 relative overflow-hidden">
       
       {/* Falling Icons from Navbar */}
@@ -1085,6 +1210,28 @@ function DonatePage() {
                 </div>
 
                 {/* Donor Information */}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-semibold text-[#1C1C1C] mb-2 font-['Poppins']">First Name</label>
+                    <input
+                      type="text"
+                      required
+                      value={firstName}
+                      onChange={(e) => setFirstName(e.target.value)}
+                      className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-gray-200 rounded-lg sm:rounded-xl focus:outline-none focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400 focus:ring-opacity-20 font-['Roboto'] bg-white hover:bg-yellow-50 donation-input-focus text-sm sm:text-base"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-[#1C1C1C] mb-2 font-['Poppins']">Last Name</label>
+                    <input
+                      type="text"
+                      required
+                      value={lastName}
+                      onChange={(e) => setLastName(e.target.value)}
+                      className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-gray-200 rounded-lg sm:rounded-xl focus:outline-none focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400 focus:ring-opacity-20 font-['Roboto'] bg-white hover:bg-yellow-50 donation-input-focus text-sm sm:text-base"
+                    />
+
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                   <div className="bg-white rounded-2xl shadow-lg p-4 sm:p-6 lg:col-span-2">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1109,6 +1256,7 @@ function DonatePage() {
                         />
                       </div>
                     </div>
+                    
                   </div>
 
                   <div className="bg-white rounded-2xl shadow-lg p-4 sm:p-6 lg:col-span-1">
@@ -1140,7 +1288,11 @@ function DonatePage() {
                       <p className="text-[#666666] text-xs sm:text-sm">Account Name: City Pet Animal Hospital</p>
                     </div>
                     <div>
+
+                      <label className="block text-sm font-semibold text-[#1C1C1C] mb-1 sm:mb-2 font-['Poppins']">Upload Payment Slip</label>
+
                 <label className="block text-sm font-semibold text-[#1C1C1C] mb-1 sm:mb-2 font-['Poppins']">Upload Payment Slip</label>
+
                       <button
                         type="button"
                         onClick={handleAddReceipt}
@@ -1428,6 +1580,21 @@ function DonatePage() {
                     <span className="text-[#666666] font-['Roboto']">Category:</span>
                     <span className="font-bold text-[#1C1C1C] font-['Poppins'] ml-2">Non-Cash Donation</span>
                   </div>
+
+                  <div className="mb-2">
+                    <span className="text-[#666666] font-['Roboto']">Items:</span>
+                    <div className="mt-1 space-y-1">
+                      {nonCashItems.filter(item => item.trim()).map((item, index) => (
+                        <div key={index} className="text-sm text-[#1C1C1C] font-['Roboto'] bg-white px-2 py-1 rounded">
+                          • {item}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="text-lg font-bold text-yellow-600 pt-2 border-t border-yellow-300">
+                    <span className="font-['Poppins']">Thank you for your generous donation!</span>
+                  </div>
+
                 </div>
 
                 <button
