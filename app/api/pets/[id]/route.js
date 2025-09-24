@@ -3,6 +3,92 @@ import { connectToDatabase, ObjectId } from '@/lib/mongodb';
 import { validatePetData, transformPetForDatabase } from '@/lib/pet-schema';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '../../auth/[...nextauth]/route';
+import connectToMongoose from '@/lib/mongoose';
+import MedicalHistory from '@/lib/models/MedicalHistory';
+
+// Helper function to create medical history entry
+async function createMedicalHistoryEntry(petId, petName, oldData, newData, session) {
+  try {
+    await connectToMongoose();
+    
+    const medicalFields = [
+      'vaccinations', 'medicalConditions', 'medications', 
+      'lastVetVisit', 'veterinarian', 'medicalInfo'
+    ];
+    
+    const changes = [];
+    
+    // Check for changes in medical fields
+    medicalFields.forEach(field => {
+      if (oldData[field] !== newData[field] && newData[field]) {
+        changes.push({
+          field,
+          oldValue: oldData[field] || '',
+          newValue: newData[field]
+        });
+      }
+    });
+    
+    // Only create history entry if there are medical changes
+    if (changes.length > 0) {
+      const recordType = determineRecordType(changes);
+      const title = generateRecordTitle(recordType, changes);
+      const description = generateRecordDescription(changes);
+      
+      const medicalRecord = new MedicalHistory({
+        petId,
+        petName,
+        recordType,
+        title,
+        description,
+        veterinarian: newData.veterinarian || 'System Update',
+        clinic: 'City Pet Animal Hospital',
+        date: new Date(),
+        status: 'completed',
+        priority: 'medium',
+        notes: `Medical information updated via pet management system`,
+        createdBy: session.user.id,
+        createdByName: session.user.name || 'System',
+        createdByEmail: session.user.email || 'system@citypet.com'
+      });
+      
+      await medicalRecord.save();
+      console.log(`Created medical history entry for pet ${petName}: ${title}`);
+    }
+  } catch (error) {
+    console.error('Error creating medical history entry:', error);
+    // Don't throw error to avoid breaking pet update
+  }
+}
+
+// Helper function to determine record type based on changes
+function determineRecordType(changes) {
+  const changeFields = changes.map(c => c.field);
+  
+  if (changeFields.includes('vaccinations')) return 'vaccination';
+  if (changeFields.includes('medications')) return 'medication';
+  if (changeFields.includes('medicalConditions')) return 'diagnosis';
+  if (changeFields.includes('lastVetVisit')) return 'checkup';
+  return 'other';
+}
+
+// Helper function to generate record title
+function generateRecordTitle(recordType, changes) {
+  const changeFields = changes.map(c => c.field);
+  
+  if (changeFields.includes('vaccinations')) return 'Vaccination Records Updated';
+  if (changeFields.includes('medications')) return 'Medication Information Updated';
+  if (changeFields.includes('medicalConditions')) return 'Medical Conditions Updated';
+  if (changeFields.includes('lastVetVisit')) return 'Veterinary Visit Information Updated';
+  return 'Medical Information Updated';
+}
+
+// Helper function to generate record description
+function generateRecordDescription(changes) {
+  return changes.map(change => {
+    return `${change.field}: ${change.oldValue || 'None'} → ${change.newValue}`;
+  }).join('\n');
+}
 
 // GET single pet
 export async function GET(request, { params }) {
@@ -107,6 +193,15 @@ export async function PUT(request, { params }) {
         { status: 404 }
       );
     }
+    
+    // Create medical history entry if medical information was updated
+    await createMedicalHistoryEntry(
+      id, 
+      existingPet.name, 
+      existingPet, 
+      transformedPet, 
+      session
+    );
     
     // Get updated pet
     const updatedPet = await pets.findOne({ _id: new ObjectId(id) });

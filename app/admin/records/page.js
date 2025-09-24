@@ -48,11 +48,14 @@ function RecordsManagementContent() {
   const [dateFilter, setDateFilter] = useState("all")
   const [adoptionApplications, setAdoptionApplications] = useState([])
   const [medicalRecords, setMedicalRecords] = useState([])
+  const [medicalHistory, setMedicalHistory] = useState([])
+  const [selectedPetForHistory, setSelectedPetForHistory] = useState(null)
   const [loading, setLoading] = useState(false)
   const [selectedApplication, setSelectedApplication] = useState(null)
   const [selectedMedicalRecord, setSelectedMedicalRecord] = useState(null)
   const [showModal, setShowModal] = useState(false)
   const [showMedicalModal, setShowMedicalModal] = useState(false)
+  const [showHistoryModal, setShowHistoryModal] = useState(false)
   const [modalMode, setModalMode] = useState('view') // 'view' or 'update'
   const [medicalModalMode, setMedicalModalMode] = useState('view') // 'view', 'update', or 'delete'
   const [updating, setUpdating] = useState(false)
@@ -112,14 +115,55 @@ function RecordsManagementContent() {
             veterinarian: pet.veterinarian || '',
             medicalInfo: pet.medicalInfo || '',
             createdAt: pet.createdAt,
-            updatedAt: pet.updatedAt
+            updatedAt: pet.updatedAt,
+            medicalHistoryCount: 0 // Will be updated below
           }))
-        setMedicalRecords(records)
+        
+        // Fetch medical history count for each pet
+        const recordsWithHistory = await Promise.all(
+          records.map(async (record) => {
+            try {
+              const historyResponse = await fetch(`/api/medical-history?petId=${record.petId}&limit=1`)
+              const historyResult = await historyResponse.json()
+              return {
+                ...record,
+                medicalHistoryCount: historyResult.stats?.totalRecords || 0
+              }
+            } catch (error) {
+              console.error(`Error fetching history for pet ${record.petName}:`, error)
+              return record
+            }
+          })
+        )
+        
+        setMedicalRecords(recordsWithHistory)
       } else {
         console.error('Failed to load medical records:', result.error)
       }
     } catch (error) {
       console.error('Error loading medical records:', error)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  // Load medical history for a specific pet
+  const loadMedicalHistory = async (petId, petName) => {
+    try {
+      setLoading(true)
+      setSelectedPetForHistory({ id: petId, name: petName })
+      
+      const response = await fetch(`/api/medical-history?petId=${petId}&limit=100`)
+      const result = await response.json()
+      
+      if (result.success) {
+        setMedicalHistory(result.data)
+        setShowHistoryModal(true)
+      } else {
+        console.error('Failed to load medical history:', result.error)
+      }
+    } catch (error) {
+      console.error('Error loading medical history:', error)
     } finally {
       setLoading(false)
     }
@@ -756,6 +800,13 @@ function RecordsManagementContent() {
                                   title="View Medical Record"
                                 >
                                   <Eye className="h-3.5 w-3.5 lg:h-4 lg:w-4" />
+                                </button>
+                                <button 
+                                  onClick={() => loadMedicalHistory(record.petId, record.petName)}
+                                  className="p-1.5 lg:p-2 text-green-500 hover:bg-green-50 rounded-lg transition-colors"
+                                  title="View Medical History"
+                                >
+                                  <Activity className="h-3.5 w-3.5 lg:h-4 lg:w-4" />
                                 </button>
                                 <button 
                                   onClick={() => handleEditMedicalRecord(record)}
@@ -1551,6 +1602,176 @@ function RecordsManagementContent() {
                       </button>
                     )}
                   </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Medical History Modal */}
+      {showHistoryModal && selectedPetForHistory && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-2 sm:p-4">
+          <div className="bg-white rounded-2xl max-w-6xl w-full max-h-[95vh] overflow-y-auto mx-2 sm:mx-4">
+            <div className="flex items-center justify-between p-4 sm:p-6 border-b border-[#E5E5E5]">
+              <h2 className="text-lg sm:text-2xl font-bold text-[#1C1C1C] font-['Poppins']">
+                Medical History - {selectedPetForHistory.name}
+              </h2>
+              <button
+                onClick={() => {
+                  setShowHistoryModal(false)
+                  setSelectedPetForHistory(null)
+                  setMedicalHistory([])
+                }}
+                className="p-2 hover:bg-[#F6F6F6] rounded-lg transition-colors"
+              >
+                <X className="h-5 w-5 text-[#666666]" />
+              </button>
+            </div>
+
+            <div className="p-4 sm:p-6">
+              {loading ? (
+                <div className="flex items-center justify-center py-8">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#6D9886]"></div>
+                  <span className="ml-2 text-[#666666]">Loading medical history...</span>
+                </div>
+              ) : medicalHistory.length === 0 ? (
+                <div className="text-center py-8">
+                  <Activity className="h-12 w-12 text-[#999999] mx-auto mb-4" />
+                  <p className="text-[#666666] font-['Roboto']">No medical history found for this pet.</p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {medicalHistory.map((record) => (
+                    <div key={record._id} className="border border-[#E5E5E5] rounded-lg p-4 hover:shadow-md transition-shadow">
+                      <div className="flex items-start justify-between mb-3">
+                        <div>
+                          <h3 className="text-lg font-semibold text-[#1C1C1C] font-['Poppins']">
+                            {record.title}
+                          </h3>
+                          <div className="flex items-center space-x-4 mt-1">
+                            <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold ${
+                              record.recordType === 'vaccination' ? 'bg-green-100 text-green-800' :
+                              record.recordType === 'treatment' ? 'bg-blue-100 text-blue-800' :
+                              record.recordType === 'emergency' ? 'bg-red-100 text-red-800' :
+                              record.recordType === 'checkup' ? 'bg-yellow-100 text-yellow-800' :
+                              'bg-gray-100 text-gray-800'
+                            }`}>
+                              {record.recordType.charAt(0).toUpperCase() + record.recordType.slice(1)}
+                            </span>
+                            <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold ${
+                              record.priority === 'urgent' ? 'bg-red-100 text-red-800' :
+                              record.priority === 'high' ? 'bg-orange-100 text-orange-800' :
+                              record.priority === 'medium' ? 'bg-yellow-100 text-yellow-800' :
+                              'bg-green-100 text-green-800'
+                            }`}>
+                              {record.priority.charAt(0).toUpperCase() + record.priority.slice(1)} Priority
+                            </span>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-sm text-[#666666] font-['Roboto']">
+                            {new Date(record.date).toLocaleDateString('en-US', {
+                              year: 'numeric',
+                              month: 'short',
+                              day: 'numeric'
+                            })}
+                          </p>
+                          <p className="text-xs text-[#999999] font-['Roboto']">
+                            by {record.createdByName || 'System'}
+                          </p>
+                        </div>
+                      </div>
+                      
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-3">
+                        <div>
+                          <p className="text-sm font-semibold text-[#1C1C1C] font-['Poppins'] mb-1">Veterinarian</p>
+                          <p className="text-sm text-[#666666] font-['Roboto']">{record.veterinarian}</p>
+                        </div>
+                        <div>
+                          <p className="text-sm font-semibold text-[#1C1C1C] font-['Poppins'] mb-1">Clinic</p>
+                          <p className="text-sm text-[#666666] font-['Roboto']">{record.clinic}</p>
+                        </div>
+                      </div>
+
+                      <div className="mb-3">
+                        <p className="text-sm font-semibold text-[#1C1C1C] font-['Poppins'] mb-1">Description</p>
+                        <p className="text-sm text-[#666666] font-['Roboto'] whitespace-pre-wrap">{record.description}</p>
+                      </div>
+
+                      {record.medications && record.medications.length > 0 && (
+                        <div className="mb-3">
+                          <p className="text-sm font-semibold text-[#1C1C1C] font-['Poppins'] mb-1">Medications</p>
+                          <div className="space-y-1">
+                            {record.medications.map((med, index) => (
+                              <div key={index} className="text-sm text-[#666666] font-['Roboto']">
+                                <strong>{med.name}</strong> - {med.dosage} {med.frequency && `(${med.frequency})`}
+                                {med.notes && <span className="text-[#999999]"> - {med.notes}</span>}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {record.vaccinations && record.vaccinations.length > 0 && (
+                        <div className="mb-3">
+                          <p className="text-sm font-semibold text-[#1C1C1C] font-['Poppins'] mb-1">Vaccinations</p>
+                          <div className="space-y-1">
+                            {record.vaccinations.map((vacc, index) => (
+                              <div key={index} className="text-sm text-[#666666] font-['Roboto']">
+                                <strong>{vacc.name}</strong>
+                                {vacc.batchNumber && <span> - Batch: {vacc.batchNumber}</span>}
+                                {vacc.nextDue && <span> - Next due: {new Date(vacc.nextDue).toLocaleDateString()}</span>}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {record.vitalSigns && (
+                        <div className="mb-3">
+                          <p className="text-sm font-semibold text-[#1C1C1C] font-['Poppins'] mb-1">Vital Signs</p>
+                          <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-sm text-[#666666] font-['Roboto']">
+                            {record.vitalSigns.temperature && <div>Temp: {record.vitalSigns.temperature}</div>}
+                            {record.vitalSigns.heartRate && <div>HR: {record.vitalSigns.heartRate}</div>}
+                            {record.vitalSigns.weight && <div>Weight: {record.vitalSigns.weight}</div>}
+                            {record.vitalSigns.bloodPressure && <div>BP: {record.vitalSigns.bloodPressure}</div>}
+                          </div>
+                        </div>
+                      )}
+
+                      {record.cost && record.cost.amount > 0 && (
+                        <div className="mb-3">
+                          <p className="text-sm font-semibold text-[#1C1C1C] font-['Poppins'] mb-1">Cost</p>
+                          <p className="text-sm text-[#666666] font-['Roboto']">
+                            {record.cost.currency} {record.cost.amount.toLocaleString()}
+                          </p>
+                        </div>
+                      )}
+
+                      {record.notes && (
+                        <div className="mb-3">
+                          <p className="text-sm font-semibold text-[#1C1C1C] font-['Poppins'] mb-1">Notes</p>
+                          <p className="text-sm text-[#666666] font-['Roboto'] whitespace-pre-wrap">{record.notes}</p>
+                        </div>
+                      )}
+
+                      {record.nextAppointment && (
+                        <div className="mt-3 pt-3 border-t border-[#E5E5E5]">
+                          <p className="text-sm font-semibold text-[#1C1C1C] font-['Poppins'] mb-1">Next Appointment</p>
+                          <p className="text-sm text-[#666666] font-['Roboto']">
+                            {new Date(record.nextAppointment).toLocaleDateString('en-US', {
+                              year: 'numeric',
+                              month: 'long',
+                              day: 'numeric',
+                              hour: '2-digit',
+                              minute: '2-digit'
+                            })}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  ))}
                 </div>
               )}
             </div>

@@ -526,127 +526,80 @@ function HomePage() {
       </section>
 
       {/* Footer */}
-      <footer className="bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white py-16 relative overflow-hidden">
-        {/* Sri Lankan-inspired decorative elements */}
-        <div className="absolute inset-0">
-          <div className="absolute top-0 left-0 w-96 h-96 bg-yellow-500/5 rounded-full blur-3xl"></div>
-          <div className="absolute bottom-0 right-0 w-80 h-80 bg-yellow-400/5 rounded-full blur-3xl"></div>
-        </div>
-        
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-12">
-            <div className="md:col-span-1">
-              <div className="flex items-center space-x-3 mb-6">
-                <div className="relative">
-                  <div className="absolute inset-0 bg-gradient-to-r from-yellow-500 to-yellow-600 rounded-full blur-lg opacity-50"></div>
-                  <div className="relative bg-gradient-to-r from-yellow-500 to-yellow-600 p-3 rounded-full">
-                    <Heart className="h-8 w-8 text-white" />
-                  </div>
-                </div>
-                <span className="text-2xl font-bold font-['Inter']">City Pet Animal Hospital</span>
-              </div>
-              <p className="text-gray-300 font-['Inter'] leading-relaxed mb-6">
-                Connecting hearts, saving lives. Your trusted partner in pet adoption and veterinary care 
-                with the warmth of Sri Lankan hospitality.
-              </p>
-              <div className="flex items-center gap-2 text-yellow-400">
-                <MapPin className="h-5 w-5" />
-                <span className="font-semibold">Located in Kottawa, Sri Lanka</span>
-              </div>
-            </div>
-            
+      <footer className="bg-[#1C1C1C] text-white py-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
             <div>
-              <h3 className="text-xl font-bold mb-6 font-['Inter'] text-yellow-400">Quick Links</h3>
-              <ul className="space-y-3 font-['Inter']">
+              <div className="flex items-center space-x-2 mb-4">
+                <Heart className="h-8 w-8 text-[#6D9886]" />
+                <span className="text-xl font-bold font-['Poppins']">City Pet Animal Hospital</span>
+              </div>
+              <p className="text-gray-400 font-['Roboto']">
+                Connecting hearts, saving lives. Your trusted partner in pet adoption and veterinary care.
+              </p>
+            </div>
+            <div>
+              <h3 className="text-lg font-bold mb-4 font-['Poppins']">Quick Links</h3>
+              <ul className="space-y-2 font-['Roboto']">
                 <li>
-                  <Link href="/about" className="text-gray-300 hover:text-white hover:text-yellow-400 transition-colors duration-300 flex items-center gap-2">
-                    <ArrowRight className="h-4 w-4 opacity-0 group-hover:opacity-100 transition-opacity" />
+                  <Link href="/about" className="text-gray-400 hover:text-white transition-colors">
                     About Us
                   </Link>
                 </li>
                 <li>
-                  <Link href="/services" className="text-gray-300 hover:text-white hover:text-yellow-400 transition-colors duration-300 flex items-center gap-2">
-                    <ArrowRight className="h-4 w-4 opacity-0 group-hover:opacity-100 transition-opacity" />
+                  <Link href="/services" className="text-gray-400 hover:text-white transition-colors">
                     Services
                   </Link>
                 </li>
                 <li>
-                  <Link href="/pets" className="text-gray-300 hover:text-white hover:text-yellow-400 transition-colors duration-300 flex items-center gap-2">
-                    <ArrowRight className="h-4 w-4 opacity-0 group-hover:opacity-100 transition-opacity" />
+                  <Link href="/pets" className="text-gray-400 hover:text-white transition-colors">
                     Adopt a Pet
                   </Link>
                 </li>
                 <li>
-                  <Link href="/contact" className="text-gray-300 hover:text-white hover:text-yellow-400 transition-colors duration-300 flex items-center gap-2">
-                    <ArrowRight className="h-4 w-4 opacity-0 group-hover:opacity-100 transition-opacity" />
+                  <Link href="/contact" className="text-gray-400 hover:text-white transition-colors">
                     Contact
                   </Link>
                 </li>
               </ul>
             </div>
-            
             <div>
-              <h3 className="text-xl font-bold mb-6 font-['Inter'] text-yellow-400">Services</h3>
-              <ul className="space-y-3 font-['Inter']">
+              <h3 className="text-lg font-bold mb-4 font-['Poppins']">Services</h3>
+              <ul className="space-y-2 font-['Roboto']">
                 <li>
-                  <Link href="/services#adoption" className="text-gray-300 hover:text-white hover:text-yellow-400 transition-colors duration-300">
+                  <Link href="/services#adoption" className="text-gray-400 hover:text-white transition-colors">
                     Pet Adoption
                   </Link>
                 </li>
                 <li>
-                  <Link href="/services#veterinary" className="text-gray-300 hover:text-white hover:text-yellow-400 transition-colors duration-300">
+                  <Link href="/services#veterinary" className="text-gray-400 hover:text-white transition-colors">
                     Veterinary Care
                   </Link>
                 </li>
                 <li>
-                  <Link href="/services#emergency" className="text-gray-300 hover:text-white hover:text-yellow-400 transition-colors duration-300">
+                  <Link href="/services#emergency" className="text-gray-400 hover:text-white transition-colors">
                     Emergency Services
                   </Link>
                 </li>
                 <li>
-                  <Link href="/services#grooming" className="text-gray-300 hover:text-white hover:text-yellow-400 transition-colors duration-300">
+                  <Link href="/services#grooming" className="text-gray-400 hover:text-white transition-colors">
                     Pet Grooming
                   </Link>
                 </li>
               </ul>
             </div>
-            
             <div>
-              <h3 className="text-xl font-bold mb-6 font-['Inter'] text-yellow-400">Contact Info</h3>
-              <ul className="space-y-4 text-gray-300 font-['Inter']">
-                <li className="flex items-start gap-3">
-                  <MapPin className="h-5 w-5 text-yellow-500 mt-1 flex-shrink-0" />
-                  <div>
-                    <div>No. 133/2E, High level Road,</div>
-                    <div>Kottawa, Sri Lanka</div>
-                  </div>
-                </li>
-                <li className="flex items-center gap-3">
-                  <Phone className="h-5 w-5 text-yellow-500" />
-                  <div>
-                    <div>Phone: 0777901213</div>
-                    <div>Emergency: 0718314202</div>
-                  </div>
-                </li>
-                <li className="flex items-center gap-3">
-                  <Mail className="h-5 w-5 text-yellow-500" />
-                  <div>info@citypet.lk</div>
-                </li>
+              <h3 className="text-lg font-bold mb-4 font-['Poppins']">Contact Info</h3>
+              <ul className="space-y-2 text-gray-400 font-['Roboto']">
+                 <li>No. 133/2E, High level Road,</li>
+                <li>Kottawa. Sri Lanka</li>
+                <li>Phone: 0777901213</li>
+                <li>Emergency: 0718314202</li>
               </ul>
             </div>
           </div>
-          
-          <div className="border-t border-slate-700 mt-12 pt-8">
-            <div className="flex flex-col md:flex-row justify-between items-center gap-4">
-              <p className="text-gray-400 font-['Inter'] text-center md:text-left">
-                &copy; 2025 City Pet Animal Hospital. All rights reserved. 
-                <span className="text-yellow-400">Proudly serving Sri Lanka</span>
-              </p>
-              <div className="flex items-center gap-2 text-yellow-400">
-                <Mountain className="h-5 w-5" />
-                <span className="font-semibold">Made with ❤️ in Sri Lanka</span>
-              </div>
-            </div>
+          <div className="border-t border-gray-700 mt-8 pt-8 text-center text-gray-400 font-['Roboto']">
+            <p>&copy; 2025 City Pet Animal Hospital. All rights reserved.</p>
           </div>
         </div>
       </footer>

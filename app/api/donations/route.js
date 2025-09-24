@@ -212,10 +212,31 @@ export async function GET(request) {
 
     const donations = await Donation.getFilteredDonations(filters);
 
+    // Get user status for each donation
+    const donationsWithUserStatus = await Promise.all(
+      donations.map(async (donation) => {
+        try {
+          const user = await User.findByEmail(donation.email);
+          return {
+            ...donation.toObject(),
+            userStatus: user ? user.status : 'Unknown',
+            isBanned: user ? user.status === 'Banned' : false
+          };
+        } catch (error) {
+          console.error(`Error fetching user status for ${donation.email}:`, error);
+          return {
+            ...donation.toObject(),
+            userStatus: 'Unknown',
+            isBanned: false
+          };
+        }
+      })
+    );
+
     return NextResponse.json({
       success: true,
-      donations: donations,
-      total: donations.length
+      donations: donationsWithUserStatus,
+      total: donationsWithUserStatus.length
     });
 
   } catch (error) {
