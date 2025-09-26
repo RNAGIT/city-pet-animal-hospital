@@ -6,6 +6,8 @@ import Link from "next/link"
 import Image from "next/image"
 import AdminProtected from "@/components/AdminProtected"
 import jsPDF from "jspdf"
+import DatePicker from 'react-datepicker';
+import 'react-datepicker/dist/react-datepicker.css';
 
 import {
   Heart,
@@ -191,7 +193,7 @@ function AppointmentSystemContent() {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({ date: formData.date, time: formData.time }),
       });
       
       if (response.ok) {
@@ -503,7 +505,7 @@ function AppointmentSystemContent() {
                   <tr>
                     <td>${appointmentDate}</td>
                     <td>${appt.petName || 'N/A'}</td>
-                                        <td>${appt.serviceType ? appt.serviceType.replace(/-/g, ' ') : 'N/A'}</td>
+                    <td>${appt.serviceType ? appt.serviceType.replace(/-/g, ' ') : 'N/A'}</td>
                     <td>${appt.time || 'N/A'}</td>
                     <td>${appt.status || 'N/A'}</td>
                   </tr>
@@ -532,18 +534,8 @@ function AppointmentSystemContent() {
   const setupEditForm = (appointment) => {
     setEditingAppointment(appointment);
     setFormData({
-      petName: appointment.petName,
-      ownerName: appointment.ownerName,
-      ownerEmail: appointment.ownerEmail,
-      ownerPhone: appointment.ownerPhone,
-      serviceType: appointment.serviceType,
-      date: appointment.date,
-      time: appointment.time,
-      duration: appointment.duration || 30,
-      veterinarian: appointment.veterinarian || "",
-      room: appointment.room || "",
-      notes: appointment.notes || "",
-      status: appointment.status
+      date: new Date(appointment.date).toISOString().split('T')[0], // Format as YYYY-MM-DD
+      time: appointment.time
     });
     setShowCreateModal(true);
   }
@@ -646,6 +638,14 @@ function AppointmentSystemContent() {
   };
 
   const timeSlots = generateTimeSlots();
+
+  // Handle date change for DatePicker
+  const handleDateChange = (date) => {
+    setFormData(prev => ({
+      ...prev,
+      date: date ? date.toISOString().split('T')[0] : ''
+    }));
+  };
 
   // Day View Component
   const DayView = () => {
@@ -835,7 +835,7 @@ function AppointmentSystemContent() {
         {/* Top Bar */}
         <header className="bg-white shadow-sm border-b h-16 flex items-center justify-between px-6">
           <div className="flex items-center space-x-4">
-            <button onClick={() => setSidebarOpen(true)} className="lg:hidden text([#666666] hover:text([#6D9886]">
+            <button onClick={() => setSidebarOpen(true)} className="lg:hidden text-[#666666] hover:text-[#6D9886]">
               <Menu className="h-6 w-6" />
             </button>
             <h1 className="text-2xl font-bold text-[#1C1C1C] font-['Poppins']">Appointments</h1>
@@ -849,7 +849,31 @@ function AppointmentSystemContent() {
               <Download className="h-4 w-4" />
               <span className="font-['Roboto']">Generate Report</span>
             </button>
-            
+
+            <button
+              onClick={() => {
+                setEditingAppointment(null);
+                setFormData({
+                  petName: "",
+                  ownerName: "",
+                  ownerEmail: "",
+                  ownerPhone: "",
+                  serviceType: "checkup",
+                  date: new Date().toISOString().split('T')[0],
+                  time: "09:00",
+                  duration: 30,
+                  veterinarian: "",
+                  room: "",
+                  notes: "",
+                  status: "pending"
+                });
+                setShowCreateModal(true);
+              }}
+              className="bg-[#6D9886] text-white px-4 py-2 rounded-lg hover:bg-[#5a8070] transition-all flex items-center space-x-2"
+            >
+              <Plus className="h-4 w-4" />
+              <span className="font-['Roboto']">New Appointment</span>
+            </button>
           </div>
         </header>
 
@@ -1214,7 +1238,20 @@ function AppointmentSystemContent() {
 
               {/* Actions */}
               <div className="flex space-x-4 pt-4 border-t">
-                
+                <button
+                  onClick={() => setupEditForm(selectedAppointment)}
+                  className="flex-1 bg-[#6D9886] text-white py-3 rounded-xl font-semibold hover:bg-[#5a8070] transition-all flex items-center justify-center"
+                >
+                  <Edit className="h-5 w-5 mr-2" />
+                  Edit Appointment
+                </button>
+                <button
+                  onClick={() => deleteAppointment(selectedAppointment._id)}
+                  className="flex-1 bg-red-500 text-white py-3 rounded-xl font-semibold hover:bg-red-600 transition-all flex items-center justify-center"
+                >
+                  <Trash2 className="h-5 w-5 mr-2" />
+                  Delete Appointment
+                </button>
               </div>
             </div>
           </div>
@@ -1243,176 +1280,277 @@ function AppointmentSystemContent() {
             </div>
 
             <form onSubmit={editingAppointment ? updateAppointment : createAppointment} className="p-6 space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div>
-                  <label className="block text-sm font-medium text-[#666666] mb-2 font-['Roboto']">
-                    Pet Name
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.petName}
-                    onChange={(e) => setFormData({...formData, petName: e.target.value})}
-                    className="w-full p-3 border border-[#E5E5E5] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#6D9886]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-[#666666] mb-2 font-['Roboto']">
-                    Owner Name
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.ownerName}
-                    onChange={(e) => setFormData({...formData, ownerName: e.target.value})}
-                    className="w-full p-3 border border-[#E5E5E5] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#6D9886]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-[#666666] mb-2 font-['Roboto']">
-                    Owner Email
-                  </label>
-                  <input
-                    type="email"
-                    required
-                    value={formData.ownerEmail}
-                    onChange={(e) => setFormData({...formData, ownerEmail: e.target.value})}
-                    className="w-full p-3 border border-[#E5E5E5] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#6D9886]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-[#666666] mb-2 font-['Roboto']">
-                    Owner Phone
-                  </label>
-                  <input
-                    type="tel"
-                    value={formData.ownerPhone}
-                    onChange={(e) => setFormData({...formData, ownerPhone: e.target.value})}
-                    className="w-full p-3 border border-[#E5E5E5] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#6D9886]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-[#666666] mb-2 font-['Roboto']">
-                    Service Type
-                  </label>
-                  <select
-                    name="serviceType"
-                    value={formData.serviceType}
-                    onChange={(e) => setFormData({...formData, serviceType: e.target.value})}
-                    className="w-full p-3 border border-[#E5E5E5] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#6D9886]"
-                    required
-                  >
-                    <option value="checkup">Regular Checkup</option>
-                    <option value="vaccination">Vaccination</option>
-                    <option value="grooming">Grooming</option>
-                    <option value="dental">Dental Care</option>
-                    <option value="surgery">Surgery</option>
-                    <option value="emergency">Emergency</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-[#666666] mb-2 font-['Roboto']">
-                    Date
-                  </label>
-                  <div className="relative">
-                    <input
-                      type="date"
-                      name="date"
-                      value={formData.date}
-                      onChange={(e) => setFormData({...formData, date: e.target.value})}
-                      min={new Date().toISOString().split('T')[0]}
+              {editingAppointment ? (
+                // Edit mode: Show only date and time fields, display other fields as read-only
+                <>
+                  {/* Read-only appointment details */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                      <label className="block text-sm font-medium text-[#666666] mb-2 font-['Roboto']">
+                        Pet Name
+                      </label>
+                      <p className="text-[#333333] font-['Roboto']">{editingAppointment.petName}</p>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-[#666666] mb-2 font-['Roboto']">
+                        Owner Name
+                      </label>
+                      <p className="text-[#333333] font-['Roboto']">{editingAppointment.ownerName}</p>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-[#666666] mb-2 font-['Roboto']">
+                        Owner Email
+                      </label>
+                      <p className="text-[#333333] font-['Roboto']">{editingAppointment.ownerEmail}</p>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-[#666666] mb-2 font-['Roboto']">
+                        Owner Phone
+                      </label>
+                      <p className="text-[#333333] font-['Roboto']">{editingAppointment.ownerPhone || "Not provided"}</p>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-[#666666] mb-2 font-['Roboto']">
+                        Service Type
+                      </label>
+                      <p className="text-[#333333] font-['Roboto']">{editingAppointment.serviceType}</p>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-[#666666] mb-2 font-['Roboto']">
+                        Duration (minutes)
+                      </label>
+                      <p className="text-[#333333] font-['Roboto']">{editingAppointment.duration || 30}</p>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-[#666666] mb-2 font-['Roboto']">
+                        Veterinarian
+                      </label>
+                      <p className="text-[#333333] font-['Roboto']">{editingAppointment.veterinarian || "Not assigned"}</p>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-[#666666] mb-2 font-['Roboto']">
+                        Room
+                      </label>
+                      <p className="text-[#333333] font-['Roboto']">{editingAppointment.room || "Not assigned"}</p>
+                    </div>
+                  </div>
+
+                  {/* Editable date and time fields */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                      <label className="block text-sm font-medium text-[#666666] mb-2 font-['Roboto']">
+                        Date
+                      </label>
+                      <div className="relative">
+                        <DatePicker
+                          selected={formData.date ? new Date(formData.date) : null}
+                          onChange={handleDateChange}
+                          minDate={new Date()}
+                          dateFormat="yyyy-MM-dd"
+                          className="w-full p-3 border border-[#E5E5E5] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#6D9886]"
+                          placeholderText="Select a date"
+                          required
+                        />
+                        <Calendar className="absolute right-3 top-3.5 text-gray-400" />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-[#666666] mb-2 font-['Roboto']">
+                        Time
+                      </label>
+                      <div className="relative">
+                        <select
+                          name="time"
+                          value={formData.time}
+                          onChange={(e) => setFormData({...formData, time: e.target.value})}
+                          className="w-full p-3 border border-[#E5E5E5] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#6D9886] appearance-none"
+                          required
+                        >
+                          <option value="">Select a time</option>
+                          {timeSlots.map((time) => (
+                            <option key={time} value={time}>
+                              {time}
+                            </option>
+                          ))}
+                        </select>
+                        <Clock className="absolute right-3 top-3.5 text-gray-400 pointer-events-none" />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Read-only notes and status */}
+                  <div>
+                    <label className="block text-sm font-medium text-[#666666] mb-2 font-['Roboto']">
+                      Notes
+                    </label>
+                    <p className="text-[#333333] bg-[#F6F6F6] p-4 rounded-xl font-['Roboto']">
+                      {editingAppointment.notes || "No notes available"}
+                    </p>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-[#666666] mb-2 font-['Roboto']">
+                      Status
+                    </label>
+                    <p className="text-[#333333] font-['Roboto']">{editingAppointment.status}</p>
+                  </div>
+                </>
+              ) : (
+                // Create mode: Show all fields
+                <>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                      <label className="block text-sm font-medium text-[#666666] mb-2 font-['Roboto']">
+                        Pet Name
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={formData.petName}
+                        onChange={(e) => setFormData({...formData, petName: e.target.value})}
+                        className="w-full p-3 border border-[#E5E5E5] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#6D9886]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-[#666666] mb-2 font-['Roboto']">
+                        Owner Name
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={formData.ownerName}
+                        onChange={(e) => setFormData({...formData, ownerName: e.target.value})}
+                        className="w-full p-3 border border-[#E5E5E5] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#6D9886]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-[#666666] mb-2 font-['Roboto']">
+                        Owner Email
+                      </label>
+                      <input
+                        type="email"
+                        required
+                        value={formData.ownerEmail}
+                        onChange={(e) => setFormData({...formData, ownerEmail: e.target.value})}
+                        className="w-full p-3 border border-[#E5E5E5] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#6D9886]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-[#666666] mb-2 font-['Roboto']">
+                        Owner Phone
+                      </label>
+                      <input
+                        type="tel"
+                        value={formData.ownerPhone}
+                        onChange={(e) => setFormData({...formData, ownerPhone: e.target.value})}
+                        className="w-full p-3 border border-[#E5E5E5] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#6D9886]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-[#666666] mb-2 font-['Roboto']">
+                        Service Type
+                      </label>
+                      <select
+                        name="serviceType"
+                        value={formData.serviceType}
+                        onChange={(e) => setFormData({...formData, serviceType: e.target.value})}
+                        className="w-full p-3 border border-[#E5E5E5] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#6D9886]"
+                        required
+                      >
+                        <option value="checkup">Regular Checkup</option>
+                        <option value="vaccination">Vaccination</option>
+                        <option value="grooming">Grooming</option>
+                        <option value="dental">Dental Care</option>
+                        <option value="surgery">Surgery</option>
+                        <option value="emergency">Emergency</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-[#666666] mb-2 font-['Roboto']">
+                        Date
+                      </label>
+                      <div className="relative">
+                        <DatePicker
+                          selected={formData.date ? new Date(formData.date) : null}
+                          onChange={handleDateChange}
+                          minDate={new Date()}
+                          dateFormat="yyyy-MM-dd"
+                          className="w-full p-3 border border-[#E5E5E5] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#6D9886]"
+                          placeholderText="Select a date"
+                          required
+                        />
+                        <Calendar className="absolute right-3 top-3.5 text-gray-400" />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-[#666666] mb-2 font-['Roboto']">
+                        Time
+                      </label>
+                      <div className="relative">
+                        <select
+                          name="time"
+                          value={formData.time}
+                          onChange={(e) => setFormData({...formData, time: e.target.value})}
+                          className="w-full p-3 border border-[#E5E5E5] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#6D9886] appearance-none"
+                          required
+                        >
+                          <option value="">Select a time</option>
+                          {timeSlots.map((time) => (
+                            <option key={time} value={time}>
+                              {time}
+                            </option>
+                          ))}
+                        </select>
+                        <Clock className="absolute right-3 top-3.5 text-gray-400 pointer-events-none" />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-[#666666] mb-2 font-['Roboto']">
+                        Duration (minutes)
+                      </label>
+                      <input
+                        type="number"
+                        required
+                        value={formData.duration}
+                        onChange={(e) => setFormData({...formData, duration: parseInt(e.target.value)})}
+                        className="w-full p-3 border border-[#E5E5E5] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#6D9886]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-[#666666] mb-2 font-['Roboto']">
+                        Veterinarian
+                      </label>
+                      <input
+                        type="text"
+                        value={formData.veterinarian}
+                        onChange={(e) => setFormData({...formData, veterinarian: e.target.value})}
+                        className="w-full p-3 border border-[#E5E5E5] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#6D9886]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-[#666666] mb-2 font-['Roboto']">
+                        Room
+                      </label>
+                      <input
+                        type="text"
+                        value={formData.room}
+                        onChange={(e) => setFormData({...formData, room: e.target.value})}
+                        className="w-full p-3 border border-[#E5E5E5] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#6D9886]"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-[#666666] mb-2 font-['Roboto']">
+                      Notes
+                    </label>
+                    <textarea
+                      value={formData.notes}
+                      onChange={(e) => setFormData({...formData, notes: e.target.value})}
+                      rows={3}
                       className="w-full p-3 border border-[#E5E5E5] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#6D9886]"
-                      required
                     />
-                    <Calendar className="absolute right-3 top-3.5 text-gray-400" />
                   </div>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-[#666666] mb-2 font-['Roboto']">
-                    Time
-                  </label>
-                  <div className="relative">
-                    <select
-                      name="time"
-                      value={formData.time}
-                      onChange={(e) => setFormData({...formData, time: e.target.value})}
-                      className="w-full p-3 border border-[#E5E5E5] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#6D9886] appearance-none"
-                      required
-                    >
-                      <option value="">Select a time</option>
-                      {timeSlots.map((time) => (
-                        <option key={time} value={time}>
-                          {time}
-                        </option>
-                      ))}
-                    </select>
-                    <Clock className="absolute right-3 top-3.5 text-gray-400 pointer-events-none" />
-                  </div>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-[#666666] mb-2 font-['Roboto']">
-                    Duration (minutes)
-                  </label>
-                  <input
-                    type="number"
-                    required
-                    value={formData.duration}
-                    onChange={(e) => setFormData({...formData, duration: parseInt(e.target.value)})}
-                    className="w-full p-3 border border-[#E5E5E5] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#6D9886]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-[#666666] mb-2 font-['Roboto']">
-                    Veterinarian
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.veterinarian}
-                    onChange={(e) => setFormData({...formData, veterinarian: e.target.value})}
-                    className="w-full p-3 border border-[#E5E5E5] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#6D9886]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-[#666666] mb-2 font-['Roboto']">
-                    Room
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.room}
-                    onChange={(e) => setFormData({...formData, room: e.target.value})}
-                    className="w-full p-3 border border-[#E5E5E5] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#6D9886]"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-[#666666] mb-2 font-['Roboto']">
-                  Notes
-                </label>
-                <textarea
-                  value={formData.notes}
-                  onChange={(e) => setFormData({...formData, notes: e.target.value})}
-                  rows={3}
-                  className="w-full p-3 border border-[#E5E5E5] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#6D9886]"
-                />
-              </div>
-
-              {editingAppointment && (
-                <div>
-                  <label className="block text-sm font-medium text-[#666666] mb-2 font-['Roboto']">
-                    Status
-                  </label>
-                  <select
-                    value={formData.status}
-                    onChange={(e) => setFormData({...formData, status: e.target.value})}
-                    className="w-full p-3 border border-[#E5E5E5] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#6D9886]"
-                  >
-                    <option value="pending">Pending</option>
-                    <option value="confirmed">Confirmed</option>
-                    <option value="completed">Completed</option>
-                    <option value="rejected">Rejected</option>
-                  </select>
-                </div>
+                </>
               )}
 
               <div className="flex space-x-4 pt-4 border-t">

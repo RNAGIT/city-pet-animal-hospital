@@ -53,3 +53,81 @@ export async function GET(request) {
     );
   }
 }
+
+export async function POST(request) {
+  try {
+    const session = await getServerSession(authOptions);
+
+    if (!session) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    if (session.user.role !== 'superAdmin') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+
+    await connectToMongoose();
+
+    const body = await request.json();
+    const {
+      petName,
+      ownerName,
+      ownerEmail,
+      ownerPhone,
+      serviceType,
+      date,
+      time,
+      duration,
+      veterinarian,
+      room,
+      notes,
+      status
+    } = body;
+
+    // Validate required fields
+    if (!petName || !ownerName || !ownerEmail || !serviceType || !date || !time) {
+      return NextResponse.json(
+        { error: 'Missing required fields' },
+        { status: 400 }
+      );
+    }
+
+    // Validate status against model's enum
+    const validStatuses = ['pending', 'confirmed', 'cancelled', 'completed', 'rejected'];
+    if (status && !validStatuses.includes(status)) {
+      return NextResponse.json(
+        { error: 'Invalid status value' },
+        { status: 400 }
+      );
+    }
+
+    const appointmentData = {
+      petName,
+      ownerName,
+      ownerEmail,
+      ownerPhone: ownerPhone || '',
+      serviceType,
+      date: new Date(date),
+      time,
+      duration: duration || 30,
+      veterinarian: veterinarian || '',
+      room: room || '',
+      notes: notes || '',
+      status: status || 'pending',
+      ownerId: session.user.id,
+      createdAt: new Date(),
+      updatedAt: new Date()
+    };
+
+    const appointment = new Appointment(appointmentData);
+    await appointment.save();
+
+    return NextResponse.json(appointment, { status: 201 });
+  } catch (error) {
+    console.error('Error creating appointment:', error);
+    return NextResponse.json(
+      { error: 'Failed to create appointment' },
+      { status: 500 }
+    );
+  }
+}
