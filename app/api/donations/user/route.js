@@ -51,6 +51,9 @@ export async function GET(request) {
         },
         recentDonations: recentDonations.map(donation => ({
           id: donation._id,
+          firstName: donation.firstName,
+          lastName: donation.lastName,
+          email: donation.email,
           amount: donation.amount,
           category: donation.category,
           status: donation.status,

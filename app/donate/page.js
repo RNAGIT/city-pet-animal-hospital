@@ -10,23 +10,16 @@ import { Heart, DollarSign, CreditCard, Gift, Users, Star, ChevronRight, Loader2
 import Head from "next/head";
 
 import jsPDF from "jspdf";
-import AdminProtected from "@/components/AdminProtected";
 
-function DonationsManagementContent() {
-  return <DonatePage />;
-}
-
-export default function DonationsManagement() {
+export default function DonatePage() {
   return (
     <SessionProvider>
-      <AdminProtected>
-        <DonationsManagementContent />
-      </AdminProtected>
+      <DonatePageContent />
     </SessionProvider>
-  )
+  );
 }
 
-function DonatePage() {
+function DonatePageContent() {
   const { data: session, status } = useSession();
   const router = useRouter();
   const [donationAmount, setDonationAmount] = useState(0);
@@ -59,6 +52,7 @@ function DonatePage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [userBanStatus, setUserBanStatus] = useState(null);
 
   
   const heroImages = [
@@ -107,7 +101,7 @@ function DonatePage() {
   };
 
   const fetchUserDonationStatus = async () => {
-    if (status !== "authenticated") return;
+    if (status !== "authenticated" || loadingStatus) return; // Prevent duplicate calls
     
     setLoadingStatus(true);
     try {
@@ -115,20 +109,23 @@ function DonatePage() {
       const result = await response.json();
       
       if (result.success) {
-        setDonations(result.donations)
-        await fetchUserBanStatuses(result.donations)
+        setUserDonationStatus(result.data);
+        setDonations(result.data.recentDonations);
+        await fetchUserBanStatuses(result.data.recentDonations);
       } else {
-        setError(result.error || 'Failed to fetch donations')
+        setError(result.error || 'Failed to fetch donations');
       }
     } catch (error) {
-      console.error('Fetch donations error:', error)
-      setError('Failed to load donations')
+      console.error('Fetch donations error:', error);
+      setError('Failed to load donations');
     } finally {
-      setLoading(false)
+      setLoadingStatus(false);
     }
   };
 
   const fetchTopDonators = async () => {
+    if (topDonators.length > 0) return; // Prevent duplicate calls if already loaded
+    
     try {
       const response = await fetch('/api/donations/top-donators');
       const result = await response.json();
@@ -141,39 +138,35 @@ function DonatePage() {
     }
   };
 
-  const fetchDonations = async () => {
-    setLoading(true);
+  // Removed fetchDonations function - not needed for regular users
+
+
+  const fetchUserBanStatus = async () => {
+    if (status !== "authenticated") return;
+    
     try {
-      const response = await fetch('/api/donations');
+      const response = await fetch('/api/profile');
       const result = await response.json();
+      
       if (result.success) {
-        setDonations(result.donations);
-      } else {
-        setError(result.error || 'Failed to fetch donations');
+        setUserBanStatus(result.user.status);
       }
     } catch (error) {
-      console.error('Fetch donations error:', error);
-      setError('Failed to load donations');
-    } finally {
-      setLoading(false);
+      console.error('Error fetching user ban status:', error);
     }
   };
-
 
   const fetchUserBanStatuses = async (donations) => {
     // Placeholder function
   };
 
-  // Load donations on component mount and filter changes
-  useEffect(() => {
-    fetchDonations();
-  }, [statusFilter, categoryFilter]);
+  // Note: fetchDonations removed - regular users don't need admin donation list
 
-  // Page loading effect
+  // Page loading effect - reduced for better performance
   useEffect(() => {
     const timer = setTimeout(() => {
       setIsPageLoading(false);
-    }, 2000); // Show loading for 2 seconds
+    }, 500); // Reduced from 2 seconds to 500ms
 
     return () => clearTimeout(timer);
   }, []);
@@ -183,8 +176,15 @@ function DonatePage() {
     fetchTopDonators();
   }, []);
 
-  // Rotate through top donators every second
+  // Fetch user donation status when authenticated
+  useEffect(() => {
+    if (status === "authenticated") {
+      fetchUserDonationStatus();
+      fetchUserBanStatus();
+    }
+  }, [status]);
 
+  // Rotate through top donators every second
   useEffect(() => {
     if (topDonators.length > 1) {
       const interval = setInterval(() => {
@@ -257,19 +257,7 @@ function DonatePage() {
     return () => clearInterval(interval);
   }, []);
 
-  // Page loading effect
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsPageLoading(false);
-    }, 2000); // Show loading for 2 seconds
-
-    return () => clearTimeout(timer);
-  }, []);
-
-  // Fetch top donators on page load
-  useEffect(() => {
-    fetchTopDonators();
-  }, []);
+  // Duplicate useEffect hooks removed for better performance
 
   // Rotate through top donators every second
   useEffect(() => {
@@ -353,285 +341,243 @@ function DonatePage() {
     
     try {
       const doc = new jsPDF('p', 'mm', 'a4');
-    const pageWidth = doc.internal.pageSize.getWidth();
-    const pageHeight = doc.internal.pageSize.getHeight();
-      const margin = 15;
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const pageHeight = doc.internal.pageSize.getHeight();
+      const margin = 20;
       const contentWidth = pageWidth - (margin * 2);
-    
+      
       // Use the preserved donation data
-    const {
-      firstName: submittedFirstName,
-      lastName: submittedLastName,
-      email: submittedEmail,
-      phone: submittedPhone,
-      donationType: submittedDonationType,
-      donationCategory: submittedDonationCategory,
-      amount: submittedAmount,
-      receiptFile: submittedReceiptFile,
-      submissionDate
-    } = submittedDonationData;
-    
-      // Background pet feet icons (scattered throughout)
-      doc.setFillColor(255, 248, 220); // Very light yellow background
+      const {
+        firstName: submittedFirstName,
+        lastName: submittedLastName,
+        email: submittedEmail,
+        phone: submittedPhone,
+        donationType: submittedDonationType,
+        donationCategory: submittedDonationCategory,
+        amount: submittedAmount,
+        receiptFile: submittedReceiptFile,
+        submissionDate
+      } = submittedDonationData;
+      
+      // Clean white background
+      doc.setFillColor(255, 255, 255);
       doc.rect(0, 0, pageWidth, pageHeight, 'F');
       
-      // Function to draw paw print
-      const drawPawPrint = (x, y, size) => {
-        doc.setFillColor(255, 193, 7, 0.1);
-        
-        // Main pad (larger circle)
-        doc.circle(x, y, size, 'F');
-        
-        // Toe pads (smaller circles)
-        const toeSize = size * 0.4;
-        doc.circle(x - size * 0.6, y - size * 0.8, toeSize, 'F'); // Top left toe
-        doc.circle(x - size * 0.2, y - size * 0.9, toeSize, 'F'); // Top middle toe
-        doc.circle(x + size * 0.2, y - size * 0.9, toeSize, 'F'); // Top right toe
-        doc.circle(x + size * 0.6, y - size * 0.8, toeSize, 'F'); // Top far right toe
-      };
-      
-      // Scattered paw prints in background
-      const pawPositions = [
-        {x: 30, y: 25, size: 1.5},
-        {x: 60, y: 45, size: 1.2},
-        {x: 90, y: 35, size: 1.8},
-        {x: 120, y: 50, size: 1.3},
-        {x: 150, y: 40, size: 1.6},
-        {x: 180, y: 55, size: 1.4},
-        {x: 30, y: 80, size: 1.7},
-        {x: 70, y: 95, size: 1.1},
-        {x: 110, y: 85, size: 1.5},
-        {x: 150, y: 100, size: 1.3},
-        {x: 190, y: 90, size: 1.6},
-        {x: 40, y: 130, size: 1.4},
-        {x: 80, y: 145, size: 1.8},
-        {x: 120, y: 135, size: 1.2},
-        {x: 160, y: 150, size: 1.5},
-        {x: 200, y: 140, size: 1.3},
-        {x: 35, y: 180, size: 1.6},
-        {x: 75, y: 195, size: 1.4},
-        {x: 115, y: 185, size: 1.7},
-        {x: 155, y: 200, size: 1.2},
-        {x: 195, y: 190, size: 1.5},
-        {x: 25, y: 230, size: 1.3},
-        {x: 65, y: 245, size: 1.6},
-        {x: 105, y: 235, size: 1.4},
-        {x: 145, y: 250, size: 1.8},
-        {x: 185, y: 240, size: 1.1}
-      ];
-      
-      pawPositions.forEach(paw => {
-        drawPawPrint(paw.x, paw.y, paw.size);
-      });
-      
-      // Professional Header with Yellow Theme
-      doc.setFillColor(255, 193, 7); // Yellow background
-      doc.rect(0, 0, pageWidth, 40, 'F');
+      // Professional Header with gradient effect
+      doc.setFillColor(255, 193, 7); // Golden yellow
+      doc.rect(0, 0, pageWidth, 50, 'F');
       
       // Header border
       doc.setDrawColor(255, 152, 0);
-      doc.setLineWidth(1);
-      doc.line(0, 40, pageWidth, 40);
+      doc.setLineWidth(2);
+      doc.line(0, 50, pageWidth, 50);
       
-      // Company Title
+      // Company Logo/Title
       doc.setTextColor(255, 255, 255);
-      doc.setFontSize(18);
+      doc.setFontSize(24);
       doc.setFont('helvetica', 'bold');
-      doc.text('CITY PET CARE CENTER', pageWidth / 2, 18, { align: 'center' });
+      doc.text('CITY PET CARE CENTER', pageWidth / 2, 20, { align: 'center' });
       
       // Subtitle
-    doc.setFontSize(10);
-    doc.setFont('helvetica', 'normal');
-      doc.text('Professional Pet Care & Rescue Services', pageWidth / 2, 28, { align: 'center' });
+      doc.setFontSize(12);
+      doc.setFont('helvetica', 'normal');
+      doc.text('Professional Pet Care & Rescue Services', pageWidth / 2, 30, { align: 'center' });
       
       // Receipt title
-      doc.setFontSize(14);
+      doc.setFontSize(18);
       doc.setTextColor(0, 0, 0);
-      doc.text('DONATION RECEIPT', pageWidth / 2, 50, { align: 'center' });
+      doc.setFont('helvetica', 'bold');
+      doc.text('DONATION RECEIPT', pageWidth / 2, 65, { align: 'center' });
       
-      let yPosition = 60;
+      let yPosition = 80;
       
-      // Receipt Details Section - Compact layout
+      // Receipt Details Section - Clean and professional
       doc.setFillColor(248, 249, 250);
-      doc.roundedRect(margin, yPosition, contentWidth, 50, 3, 3, 'F');
+      doc.roundedRect(margin, yPosition, contentWidth, 60, 5, 5, 'F');
       
-      // Decorative paw prints around receipt details
-      doc.setFillColor(255, 193, 7, 0.3);
-      drawPawPrint(margin - 5, yPosition + 10, 1.2);
-      drawPawPrint(margin + contentWidth + 5, yPosition + 15, 1.0);
-      drawPawPrint(margin - 3, yPosition + 35, 1.4);
-      drawPawPrint(margin + contentWidth + 3, yPosition + 40, 1.1);
+      // Section border
+      doc.setDrawColor(220, 220, 220);
+      doc.setLineWidth(0.5);
+      doc.roundedRect(margin, yPosition, contentWidth, 60, 5, 5, 'S');
       
-      doc.setFontSize(12);
-    doc.setFont('helvetica', 'bold');
+      doc.setFontSize(14);
+      doc.setFont('helvetica', 'bold');
       doc.setTextColor(255, 152, 0);
-      doc.text('RECEIPT DETAILS', margin + 8, yPosition + 8);
+      doc.text('RECEIPT DETAILS', margin + 10, yPosition + 12);
       
-      doc.setFontSize(9);
-    doc.setFont('helvetica', 'normal');
+      doc.setFontSize(11);
+      doc.setFont('helvetica', 'normal');
       doc.setTextColor(0, 0, 0);
       
       const submissionDateObj = new Date(submissionDate);
       const formattedDate = submissionDateObj.toLocaleDateString('en-US', { 
         year: 'numeric', 
-        month: 'short', 
+        month: 'long', 
         day: 'numeric' 
       });
       
-      // Two column layout for details
-      doc.text(`Date: ${formattedDate}`, margin + 12, yPosition + 18);
-      doc.text(`Status: Completed`, margin + contentWidth/2, yPosition + 18);
-      doc.text(`Donor: ${submittedFirstName} ${submittedLastName}`, margin + 12, yPosition + 26);
-      doc.text(`Email: ${submittedEmail}`, margin + contentWidth/2, yPosition + 26);
-      doc.text(`Type: ${submittedDonationType === "monthly" ? "Monthly" : "One-time"}`, margin + 12, yPosition + 34);
-      doc.text(`Method: ${submittedDonationCategory}`, margin + contentWidth/2, yPosition + 34);
+      // Clean two column layout
+      doc.text(`Receipt Date:`, margin + 15, yPosition + 25);
+      doc.text(formattedDate, margin + 50, yPosition + 25);
       
-      yPosition += 60;
+      doc.text(`Receipt ID:`, margin + 15, yPosition + 32);
+      doc.text(donationResult.id || 'N/A', margin + 50, yPosition + 32);
       
-      // Amount highlight section
-      doc.setFillColor(255, 248, 220); // Light yellow background
-      doc.roundedRect(margin, yPosition, contentWidth, 20, 3, 3, 'F');
+      doc.text(`Donor Name:`, margin + 15, yPosition + 39);
+      doc.text(`${submittedFirstName} ${submittedLastName}`, margin + 50, yPosition + 39);
       
-      // Decorative paw prints around amount section
-      doc.setFillColor(255, 152, 0, 0.4);
-      drawPawPrint(margin - 8, yPosition + 5, 1.3);
-      drawPawPrint(margin + contentWidth + 8, yPosition + 8, 1.1);
-      drawPawPrint(margin - 6, yPosition + 15, 1.5);
-      drawPawPrint(margin + contentWidth + 6, yPosition + 12, 1.2);
+      doc.text(`Email:`, margin + 15, yPosition + 46);
+      doc.text(submittedEmail, margin + 50, yPosition + 46);
+      
+      if (submittedPhone) {
+        doc.text(`Phone:`, margin + 15, yPosition + 53);
+        doc.text(submittedPhone, margin + 50, yPosition + 53);
+      }
+      
+      yPosition += 75;
+      
+      // Donation Information Section
+      doc.setFillColor(248, 249, 250);
+      doc.roundedRect(margin, yPosition, contentWidth, 40, 5, 5, 'F');
+      doc.roundedRect(margin, yPosition, contentWidth, 40, 5, 5, 'S');
       
       doc.setFontSize(14);
       doc.setFont('helvetica', 'bold');
       doc.setTextColor(255, 152, 0);
-      doc.text(`DONATION AMOUNT: LKR ${submittedAmount.toLocaleString()}`, pageWidth / 2, yPosition + 13, { align: 'center' });
-    
-      yPosition += 35;
-    
-      // Payment Receipt Section - Responsive image sizing
-    if (submittedReceiptFile) {
-        doc.setFillColor(248, 249, 250);
-        doc.roundedRect(margin, yPosition, contentWidth, 60, 3, 3, 'F');
-        
-        // Decorative paw prints around payment receipt section
-        doc.setFillColor(255, 193, 7, 0.3);
-        drawPawPrint(margin - 7, yPosition + 8, 1.4);
-        drawPawPrint(margin + contentWidth + 7, yPosition + 12, 1.2);
-        drawPawPrint(margin - 5, yPosition + 25, 1.6);
-        drawPawPrint(margin + contentWidth + 5, yPosition + 30, 1.3);
-        drawPawPrint(margin - 6, yPosition + 45, 1.1);
-        drawPawPrint(margin + contentWidth + 6, yPosition + 50, 1.5);
-        
-        doc.setFontSize(11);
+      doc.text('DONATION INFORMATION', margin + 10, yPosition + 12);
+      
+      doc.setFontSize(11);
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(0, 0, 0);
+      
+      doc.text(`Donation Type:`, margin + 15, yPosition + 22);
+      doc.text(submittedDonationType === "monthly" ? "Monthly Recurring" : "One-time", margin + 60, yPosition + 22);
+      
+      doc.text(`Category:`, margin + 15, yPosition + 29);
+      doc.text(submittedDonationCategory === "cash" ? "Cash Donation" : "Non-Cash Donation", margin + 60, yPosition + 29);
+      
+      doc.text(`Currency:`, margin + 15, yPosition + 36);
+      doc.text('Sri Lankan Rupees (LKR)', margin + 60, yPosition + 36);
+      
+      yPosition += 55;
+      
+      // Amount highlight section - Professional and clean
+      doc.setFillColor(255, 248, 220);
+      doc.roundedRect(margin, yPosition, contentWidth, 30, 5, 5, 'F');
+      doc.setDrawColor(255, 193, 7);
+      doc.setLineWidth(2);
+      doc.roundedRect(margin, yPosition, contentWidth, 30, 5, 5, 'S');
+      
+      doc.setFontSize(16);
       doc.setFont('helvetica', 'bold');
-        doc.setTextColor(255, 152, 0);
-        doc.text('PAYMENT RECEIPT', margin + 8, yPosition + 8);
+      doc.setTextColor(255, 152, 0);
+      doc.text('DONATION AMOUNT', pageWidth / 2, yPosition + 12, { align: 'center' });
+      
+      doc.setFontSize(20);
+      doc.setTextColor(0, 0, 0);
+      doc.text(`LKR ${submittedAmount.toLocaleString()}`, pageWidth / 2, yPosition + 22, { align: 'center' });
+      
+      yPosition += 45;
+      
+      // Payment Receipt Section - Clean image handling
+      if (submittedReceiptFile) {
+        doc.setFillColor(248, 249, 250);
+        doc.roundedRect(margin, yPosition, contentWidth, 70, 5, 5, 'F');
+        doc.roundedRect(margin, yPosition, contentWidth, 70, 5, 5, 'S');
         
-        // Add receipt image with automatic resizing
-      if (submittedReceiptFile instanceof File) {
-        try {
-          const reader = new FileReader();
-          await new Promise((resolve, reject) => {
-            reader.onload = (e) => {
-              try {
-                const imgData = e.target.result;
-                
-                  // Calculate responsive image dimensions
+        doc.setFontSize(14);
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(255, 152, 0);
+        doc.text('PAYMENT RECEIPT', margin + 10, yPosition + 12);
+        
+        // Add receipt image with proper sizing
+        if (submittedReceiptFile instanceof File) {
+          try {
+            const reader = new FileReader();
+            await new Promise((resolve, reject) => {
+              reader.onload = (e) => {
+                try {
+                  const imgData = e.target.result;
+                  
+                  // Calculate proper image dimensions
                   const maxWidth = contentWidth - 20;
-                  const maxHeight = 40;
+                  const maxHeight = 45;
                   
-                let imageFormat = 'JPEG';
-                if (submittedReceiptFile.type.includes('png')) imageFormat = 'PNG';
-                else if (submittedReceiptFile.type.includes('gif')) imageFormat = 'GIF';
-                else if (submittedReceiptFile.type.includes('webp')) imageFormat = 'WEBP';
-                
-                  // Add border around image
+                  let imageFormat = 'JPEG';
+                  if (submittedReceiptFile.type.includes('png')) imageFormat = 'PNG';
+                  else if (submittedReceiptFile.type.includes('gif')) imageFormat = 'GIF';
+                  else if (submittedReceiptFile.type.includes('webp')) imageFormat = 'WEBP';
+                  
+                  // Add clean border around image
                   doc.setDrawColor(200, 200, 200);
-                  doc.setLineWidth(0.5);
-                  doc.rect(margin + 8, yPosition + 15, maxWidth + 4, maxHeight + 4, 'S');
+                  doc.setLineWidth(1);
+                  doc.rect(margin + 10, yPosition + 18, maxWidth, maxHeight, 'S');
                   
-                  // Add image with automatic fit
-                  doc.addImage(imgData, imageFormat, margin + 10, yPosition + 17, maxWidth, maxHeight);
-                
-                resolve();
-              } catch (error) {
-                console.error('Error adding image:', error);
-                  doc.setFontSize(8);
+                  // Add image with proper fit
+                  doc.addImage(imgData, imageFormat, margin + 10, yPosition + 18, maxWidth, maxHeight);
+                  
+                  resolve();
+                } catch (error) {
+                  console.error('Error adding image:', error);
+                  doc.setFontSize(10);
                   doc.setTextColor(108, 117, 125);
-                  doc.text('Payment slip included', margin + 12, yPosition + 35);
-                resolve();
-              }
-            };
-            reader.onerror = reject;
-            reader.readAsDataURL(submittedReceiptFile);
-          });
-        } catch (error) {
-          console.error('Error processing payment receipt:', error);
-            doc.setFontSize(8);
+                  doc.text('Payment receipt attached', margin + 15, yPosition + 35);
+                  resolve();
+                }
+              };
+              reader.onerror = reject;
+              reader.readAsDataURL(submittedReceiptFile);
+            });
+          } catch (error) {
+            console.error('Error processing payment receipt:', error);
+            doc.setFontSize(10);
             doc.setTextColor(108, 117, 125);
-            doc.text('Payment slip included', margin + 12, yPosition + 35);
+            doc.text('Payment receipt attached', margin + 15, yPosition + 35);
           }
         }
         
-        yPosition += 70;
+        yPosition += 85;
       }
       
-      // Thank you section
-      doc.setFontSize(10);
+      // Thank you section - Clean and professional
+      doc.setFontSize(12);
       doc.setFont('helvetica', 'italic');
       doc.setTextColor(255, 152, 0);
-      doc.text('Thank you for your generous contribution!', pageWidth / 2, yPosition + 5, { align: 'center' });
-      doc.text('Your donation helps us provide care and shelter to pets in need.', pageWidth / 2, yPosition + 12, { align: 'center' });
+      doc.text('Thank you for your generous contribution!', pageWidth / 2, yPosition + 10, { align: 'center' });
+      doc.text('Your donation helps us provide care and shelter to pets in need.', pageWidth / 2, yPosition + 18, { align: 'center' });
       
-      // Decorative paw prints around thank you section
-      doc.setFillColor(255, 193, 7, 0.2);
-      drawPawPrint(25, yPosition + 3, 1.3);
-      drawPawPrint(pageWidth - 25, yPosition + 6, 1.1);
-      drawPawPrint(30, yPosition + 15, 1.5);
-      drawPawPrint(pageWidth - 30, yPosition + 18, 1.2);
+      yPosition += 35;
       
-      // Professional Footer with Pet Foot Icons
-      const footerY = pageHeight - 30;
+      // Professional Footer
+      const footerY = pageHeight - 40;
       
       // Footer background
       doc.setFillColor(33, 37, 41);
-      doc.rect(0, footerY, pageWidth, 30, 'F');
+      doc.rect(0, footerY, pageWidth, 40, 'F');
       
       // Footer border
       doc.setDrawColor(255, 193, 7);
-      doc.setLineWidth(1);
+      doc.setLineWidth(2);
       doc.line(0, footerY, pageWidth, footerY);
-      
-      // Pet foot icons
-      doc.setFillColor(255, 193, 7);
-      // Left side paw prints
-      drawPawPrint(25, footerY + 8, 1.5);
-      drawPawPrint(30, footerY + 8, 1.5);
-      drawPawPrint(35, footerY + 8, 1.5);
-      drawPawPrint(40, footerY + 8, 1.5);
-      
-      // Right side paw prints
-      drawPawPrint(pageWidth - 25, footerY + 8, 1.5);
-      drawPawPrint(pageWidth - 30, footerY + 8, 1.5);
-      drawPawPrint(pageWidth - 35, footerY + 8, 1.5);
-      drawPawPrint(pageWidth - 40, footerY + 8, 1.5);
       
       // Footer content
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(9);
+      doc.setFontSize(10);
       doc.setTextColor(255, 255, 255);
-      doc.text('CITY PET CARE CENTER', pageWidth / 2, footerY + 6, { align: 'center' });
+      doc.text('CITY PET CARE CENTER', pageWidth / 2, footerY + 8, { align: 'center' });
       
-    doc.setFont('helvetica', 'normal');
-      doc.setFontSize(7);
-      doc.text('123 Pet Care Street, Colombo, Sri Lanka', pageWidth / 2, footerY + 12, { align: 'center' });
-      doc.text('Email: info@citypetcare.com | Phone: +94 11 234 5678', pageWidth / 2, footerY + 18, { align: 'center' });
-      doc.text('This is an automated receipt. No signature required.', pageWidth / 2, footerY + 24, { align: 'center' });
-    
-    // Generate filename with current date
-    const dateStr = submissionDateObj.toISOString().split('T')[0];
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8);
+      doc.text('123 Pet Care Street, Colombo, Sri Lanka', pageWidth / 2, footerY + 15, { align: 'center' });
+      doc.text('Email: info@citypetcare.com | Phone: +94 11 234 5678', pageWidth / 2, footerY + 22, { align: 'center' });
+      doc.text('This is an automated receipt. No signature required.', pageWidth / 2, footerY + 29, { align: 'center' });
+      
+      // Generate filename with current date
+      const dateStr = submissionDateObj.toISOString().split('T')[0];
       const filename = `donation-receipt-${dateStr}-${donationResult.id || 'new'}.pdf`;
-    
-    // Save the PDF
-    doc.save(filename);
+      
+      // Save the PDF
+      doc.save(filename);
     } catch (error) {
       console.error('Error generating PDF:', error);
       alert('Error generating PDF. Please try again.');
@@ -643,6 +589,12 @@ function DonatePage() {
     
     if (status !== "authenticated") {
       router.push("/login?redirect=/donate");
+      return;
+    }
+
+    // Check if user is banned
+    if (userBanStatus === 'Banned') {
+      setError('You are banned from making donations. Please contact support if you believe this is an error.');
       return;
     }
 
@@ -728,20 +680,20 @@ function DonatePage() {
          setError(result.error || 'Failed to submit donation');
        }
     } catch (error) {
-      console.error('Export error:', error)
-      setError('Failed to export donations report')
+      console.error('Donation submission error:', error);
+      setError('Failed to submit donation. Please try again.');
     } finally {
-      setExporting(false)
+      setIsProcessing(false);
     }
   }
 
   // Filter donations based on search term
   const filteredDonations = donations.filter(donation =>
-    donation.firstName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    donation.lastName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    donation.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (donation.firstName && donation.firstName.toLowerCase().includes(searchTerm.toLowerCase())) ||
+    (donation.lastName && donation.lastName.toLowerCase().includes(searchTerm.toLowerCase())) ||
+    (donation.email && donation.email.toLowerCase().includes(searchTerm.toLowerCase())) ||
     (donation.items && donation.items.some(item => 
-      item.name.toLowerCase().includes(searchTerm.toLowerCase())
+      item && item.name && item.name.toLowerCase().includes(searchTerm.toLowerCase())
     ))
   )
 
@@ -1056,8 +1008,29 @@ function DonatePage() {
               <h2 className="text-3xl font-bold text-gray-800 mb-0 font-['Poppins']">Make a Donation</h2>
             </div>
 
-            {/* Donation Category Selection */}
-            <div className="mb-8">
+            {/* Ban Status Check */}
+            {userBanStatus === 'Banned' && (
+              <div className="mb-8 p-6 bg-red-50 border border-red-200 rounded-xl">
+                <div className="flex items-center mb-4">
+                  <div className="p-2 bg-red-100 rounded-full mr-3">
+                    <Heart className="h-6 w-6 text-red-600" />
+                  </div>
+                  <h3 className="text-xl font-bold text-red-800 font-['Poppins']">Donation Access Restricted</h3>
+                </div>
+                <p className="text-red-700 font-['Roboto'] mb-4">
+                  You are currently banned from making donations. If you believe this is an error, please contact our support team.
+                </p>
+                <div className="flex items-center text-sm text-red-600 font-['Roboto']">
+                  <span className="mr-2">Status:</span>
+                  <span className="px-2 py-1 bg-red-100 rounded-full font-semibold">Banned</span>
+                </div>
+              </div>
+            )}
+
+            {/* Donation Form - Show for all users, but handle ban status in submission */}
+              <>
+                {/* Donation Category Selection */}
+                <div className="mb-8">
               <label className="block text-sm font-semibold text-[#1C1C1C] mb-3 font-['Poppins']">
                 Choose Donation Type
               </label>
@@ -1318,8 +1291,10 @@ function DonatePage() {
 
                  <button
                    type="submit"
-                   disabled={isProcessing || effectiveAmount <= 0 || !receiptFile}
-                   className="w-full donation-button-primary text-white py-3 sm:py-4 rounded-lg sm:rounded-xl font-semibold disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none flex items-center justify-center shadow-lg text-sm sm:text-base"
+                   disabled={isProcessing || effectiveAmount <= 0 || !receiptFile || userBanStatus === 'Banned'}
+                   className={`w-full donation-button-primary text-white py-3 sm:py-4 rounded-lg sm:rounded-xl font-semibold disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none flex items-center justify-center shadow-lg text-sm sm:text-base ${
+                     userBanStatus === 'Banned' ? 'bg-gray-400 cursor-not-allowed' : ''
+                   }`}
                  >
                   {isProcessing ? (
                     <>
@@ -1340,6 +1315,8 @@ function DonatePage() {
                       </svg>
                       Processing Cash Donation...
                     </>
+                  ) : userBanStatus === 'Banned' ? (
+                    "Donation Restricted"
                   ) : (
                     "Donate Cash"
                   )}
@@ -1551,8 +1528,10 @@ function DonatePage() {
 
                 <button
                   type="submit"
-                  disabled={isProcessing || nonCashItems.filter(item => item.trim()).length === 0}
-                  className="w-full bg-gradient-to-r from-yellow-500 to-amber-500 text-white py-4 rounded-xl font-semibold hover:from-yellow-600 hover:to-amber-600 transition-all duration-300 transform hover:-translate-y-1 hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none flex items-center justify-center shadow-lg"
+                  disabled={isProcessing || nonCashItems.filter(item => item.trim()).length === 0 || userBanStatus === 'Banned'}
+                  className={`w-full bg-gradient-to-r from-yellow-500 to-amber-500 text-white py-4 rounded-xl font-semibold hover:from-yellow-600 hover:to-amber-600 transition-all duration-300 transform hover:-translate-y-1 hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none flex items-center justify-center shadow-lg ${
+                    userBanStatus === 'Banned' ? 'bg-gray-400 cursor-not-allowed' : ''
+                  }`}
                 >
                   {isProcessing ? (
                     <>
@@ -1573,6 +1552,11 @@ function DonatePage() {
                       </svg>
                       Processing Non-Cash Donation...
                     </>
+                  ) : userBanStatus === 'Banned' ? (
+                    <>
+                      <Gift className="mr-2 h-5 w-5" />
+                      Donation Restricted
+                    </>
                   ) : (
                     <>
                       <Gift className="mr-2 h-5 w-5" />
@@ -1588,6 +1572,7 @@ function DonatePage() {
                 )}
               </form>
             )}
+              </>
           </div>
 
            {/* Impact Information */}
@@ -1755,7 +1740,7 @@ function DonatePage() {
                                   donation.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
                                   'bg-red-100 text-red-800'
                                 }`}>
-                                  {donation.status.charAt(0).toUpperCase() + donation.status.slice(1)}
+                                  {donation.status ? donation.status.charAt(0).toUpperCase() + donation.status.slice(1) : 'Unknown'}
                                 </span>
                               </div>
                               <div className="text-xs text-[#666666] font-['Roboto'] mb-1 sm:mb-2">
@@ -1766,7 +1751,7 @@ function DonatePage() {
                               </div>
                               {donation.category === 'non-cash' && donation.items && (
                                 <div className="text-xs text-[#666666] font-['Roboto']">
-                                  {donation.items.map(item => item.name).join(', ')}
+                                  {donation.items.map(item => item && item.name ? item.name : 'Unknown Item').join(', ')}
                                 </div>
                               )}
                             </div>
