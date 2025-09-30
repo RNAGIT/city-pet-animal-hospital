@@ -21,6 +21,17 @@ export async function POST(request) {
 
     await connectToMongoose();
 
+    // Check if user is banned from making donations
+    const User = (await import('@/lib/models/User')).default;
+    const user = await User.findOne({ email: session.user.email });
+    
+    if (user && user.status === 'Banned') {
+      return NextResponse.json(
+        { error: 'You are banned from making donations. Please contact support if you believe this is an error.' },
+        { status: 403 }
+      );
+    }
+
     // Parse form data
     const formData = await request.formData();
     
@@ -168,7 +179,7 @@ export async function POST(request) {
   }
 }
 
-// GET - Retrieve donations (temporarily allowing all authenticated users)
+// GET - Retrieve donations (allow users to see their own donations, admins see all)
 export async function GET(request) {
   try {
     const session = await getServerSession(authOptions);
@@ -184,14 +195,6 @@ export async function GET(request) {
       return NextResponse.json(
         { error: 'Authentication required' },
         { status: 401 }
-      );
-    }
-    
-    // Check for admin or superAdmin role
-    if (!session.user.role || !['admin', 'superAdmin'].includes(session.user.role)) {
-      return NextResponse.json(
-        { error: 'Admin access required' },
-        { status: 403 }
       );
     }
 
@@ -210,34 +213,48 @@ export async function GET(request) {
       if (!filters[key]) delete filters[key];
     });
 
-    const donations = await Donation.getFilteredDonations(filters);
+    // If user is admin/superAdmin, show all donations
+    // If user is regular user, only show their own donations
+    if (session.user.role === 'admin' || session.user.role === 'superAdmin') {
+      const donations = await Donation.getFilteredDonations(filters);
 
-    // Get user status for each donation
-    const donationsWithUserStatus = await Promise.all(
-      donations.map(async (donation) => {
-        try {
-          const user = await User.findByEmail(donation.email);
-          return {
-            ...donation.toObject(),
-            userStatus: user ? user.status : 'Unknown',
-            isBanned: user ? user.status === 'Banned' : false
-          };
-        } catch (error) {
-          console.error(`Error fetching user status for ${donation.email}:`, error);
-          return {
-            ...donation.toObject(),
-            userStatus: 'Unknown',
-            isBanned: false
-          };
-        }
-      })
-    );
+      // Get user status for each donation
+      const donationsWithUserStatus = await Promise.all(
+        donations.map(async (donation) => {
+          try {
+            const user = await User.findByEmail(donation.email);
+            return {
+              ...donation.toObject(),
+              userStatus: user ? user.status : 'Unknown',
+              isBanned: user ? user.status === 'Banned' : false
+            };
+          } catch (error) {
+            console.error(`Error fetching user status for ${donation.email}:`, error);
+            return {
+              ...donation.toObject(),
+              userStatus: 'Unknown',
+              isBanned: false
+            };
+          }
+        })
+      );
 
-    return NextResponse.json({
-      success: true,
-      donations: donationsWithUserStatus,
-      total: donationsWithUserStatus.length
-    });
+      return NextResponse.json({
+        success: true,
+        donations: donationsWithUserStatus,
+        total: donationsWithUserStatus.length
+      });
+    } else {
+      // Regular user - only show their own donations
+      const userEmail = session.user.email;
+      const userDonations = await Donation.find({ email: userEmail }).sort({ submittedAt: -1 });
+      
+      return NextResponse.json({
+        success: true,
+        donations: userDonations,
+        total: userDonations.length
+      });
+    }
 
   } catch (error) {
     console.error('Get donations error:', error);
