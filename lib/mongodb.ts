@@ -97,9 +97,9 @@ export async function connectToDatabase() {
 
     return { client, db, users, pets, donations, adoptions, adoptionApplications, medicalRecords };
   } catch (error) {
-    console.error("Failed to connect to database:", error.message);
+    console.error("Failed to connect to database:", error instanceof Error ? error.message : String(error));
     console.error("Full error object:", error);
-    if (error.name === "MongoServerError" && error.code === 8000) {
+    if (error instanceof Error && error.name === "MongoServerError" && (error as any).code === 8000) {
       console.error("MongoDB Atlas authentication failed. Suggestions:");
       console.error("- Double-check your username and password in the connection string.");
       console.error("- Ensure the user has access to the 'petcare' database in Atlas.");

@@ -6,6 +6,7 @@ import { Heart, User, LogOut, Menu, X } from "lucide-react";
 import { useState, useEffect } from "react";
 import { usePathname } from "next/navigation";
 import "../styles/globals.css";
+import "../styles/ai-matching.css";
 import { Poppins, Roboto } from "next/font/google";
 
 const poppins = Poppins({

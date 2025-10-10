@@ -5,10 +5,13 @@ import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Heart, Search, ChevronRight, Share2, Printer, X } from "lucide-react";
+import { Heart, Search, ChevronRight, Share2, Printer, X, Sparkles } from "lucide-react";
 import Head from "next/head";
 import { generatePetProfilePDF, sharePetProfile } from "@/lib/pdf-utils";
 import PetLoadingAnimation from "@/components/PetLoadingAnimation";
+import PetMatchForm from "@/components/PetMatchForm";
+import PetMatchResult from "@/components/PetMatchResult";
+import SimilarPetsSection from "@/components/SimilarPetsSection";
 import { useState as useToastState } from "react";
 
 
@@ -51,6 +54,13 @@ function PetsPage() {
   const [isSharing, setIsSharing] = useState(false)
   const [notification, setNotification] = useState(null)
   const petsPerPage = 12
+
+  // Pet matching states
+  const [showMatchForm, setShowMatchForm] = useState(false)
+  const [showMatchResult, setShowMatchResult] = useState(false)
+  const [matchData, setMatchData] = useState(null)
+  const [userPreferences, setUserPreferences] = useState(null)
+  const [isMatching, setIsMatching] = useState(false)
 
   // Load pets from database
   const loadPets = async () => {
@@ -233,6 +243,11 @@ function PetsPage() {
 
   useEffect(() => {
     loadPets()
+    // Load user preferences from localStorage
+    const savedPreferences = localStorage.getItem('petPreferences')
+    if (savedPreferences) {
+      setUserPreferences(JSON.parse(savedPreferences))
+    }
   }, [])
 
   useEffect(() => {
@@ -374,6 +389,69 @@ function PetsPage() {
       // Clear notification after 5 seconds
       setTimeout(() => setNotification(null), 5000)
     }
+  }
+
+  // Handle pet matching
+  const handleCheckMatch = async (pet) => {
+    if (!userPreferences) {
+      setShowMatchForm(true)
+      return
+    }
+    
+    await performPetMatching(pet, userPreferences)
+  }
+
+  const handlePreferenceSubmit = async (preferences) => {
+    setUserPreferences(preferences)
+    setShowMatchForm(false)
+    
+    if (selectedPet) {
+      await performPetMatching(selectedPet, preferences)
+    }
+  }
+
+  const performPetMatching = async (pet, preferences) => {
+    setIsMatching(true)
+    try {
+      const response = await fetch('/api/pet-matching', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          petData: pet,
+          userPreferences: preferences
+        }),
+      })
+
+      const result = await response.json()
+      if (result.success) {
+        setMatchData(result.data)
+        setShowMatchResult(true)
+      } else {
+        setNotification({
+          type: 'error',
+          message: 'Failed to analyze pet compatibility. Please try again.'
+        })
+      }
+    } catch (error) {
+      console.error('Error matching pet:', error)
+      setNotification({
+        type: 'error',
+        message: 'An error occurred while analyzing compatibility.'
+      })
+    } finally {
+      setIsMatching(false)
+    }
+  }
+
+  const closeMatchResult = () => {
+    setShowMatchResult(false)
+    setMatchData(null)
+  }
+
+  const closeMatchForm = () => {
+    setShowMatchForm(false)
   }
 
   // Handle sharing
@@ -965,6 +1043,27 @@ function PetsPage() {
                     >
                       Apply to Adopt
                     </button>
+                <button
+                  onClick={() => handleCheckMatch(selectedPet)}
+                  disabled={isMatching}
+                  className="flex-1 bg-gradient-to-r from-[#6D9886] to-[#5a8070] text-white py-4 px-6 rounded-2xl font-semibold text-lg hover:from-[#5a8070] hover:to-[#4a6b5a] transition-all duration-300 transform hover:-translate-y-1 hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none disabled:hover:shadow-none flex items-center justify-center space-x-2 group"
+                >
+                  {isMatching ? (
+                    <>
+                      <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
+                      <span>Analyzing...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="h-5 w-5 group-hover:scale-110 transition-transform duration-200" />
+                      <span>Check AI Match</span>
+                    </>
+                  )}
+                </button>
+                  </div>
+
+                  {/* Secondary Action Buttons */}
+                  <div className="flex space-x-4 mb-4">
                     <button
                       onClick={() => {
                         if (status !== "authenticated") {
@@ -1001,9 +1100,35 @@ function PetsPage() {
                   </div>
                 </div>
               </div>
+
+              {/* Similar Pets Section */}
+              {userPreferences && (
+                <div className="mt-8">
+                  <SimilarPetsSection 
+                    pet={selectedPet} 
+                    userPreferences={userPreferences} 
+                  />
+                </div>
+              )}
             </div>
           </div>
         </div>
+      )}
+
+      {/* Pet Match Form Modal */}
+      <PetMatchForm
+        isOpen={showMatchForm}
+        onClose={closeMatchForm}
+        onSubmit={handlePreferenceSubmit}
+      />
+
+      {/* Pet Match Result Modal */}
+      {showMatchResult && matchData && (
+        <PetMatchResult
+          pet={selectedPet}
+          matchData={matchData}
+          onClose={closeMatchResult}
+        />
       )}
 
       {/* Footer */}
