@@ -69,6 +69,81 @@ npm run dev
 
 ---
 
+## 🐕 Street Dogs Community (NEW!)
+
+A compassionate community platform where users help street dogs find loving homes!
+
+### 🌟 What is it?
+
+The Street Dogs Community is a classifieds-style board where:
+- **Anyone logged in can post** street dogs they've found
+- **Anyone logged in can browse** available street dogs
+- **Contact information shared** directly between users
+- **City Pet facilitates** but is not responsible for adoptions
+
+### 📱 How to Use
+
+#### Post a Street Dog:
+1. **Login** to your account
+2. Navigate to **Street Dogs** (in navigation menu)
+3. Click **"Post a Street Dog"** button
+4. Fill in the form:
+   - Dog name, breed, age, gender, size, color
+   - Location where found
+   - Health status (vaccinated, neutered, special needs)
+   - Detailed description
+   - Upload up to 5 photos
+   - Your contact information (phone required)
+5. Click **"Post Street Dog Listing"**
+6. ✅ Your listing is now live!
+
+#### Adopt a Street Dog:
+1. Visit **Street Dogs** → **Browse Street Dogs**
+2. Use filters (location, size, gender, search)
+3. Click **"View Details"** on any dog
+4. Review all information and photos
+5. Click **"Reveal Contact Info"** (login required)
+6. Contact the poster via **phone or email**
+7. Arrange to meet in a **safe public place**
+8. Complete the adoption directly with the poster
+
+#### Manage Your Listings:
+- **Edit**: Update information, mark as adopted
+- **Delete**: Remove listing when no longer needed
+- **Track**: See view and contact counts
+- **"Your Post"** badge on your own listings
+
+### ⚠️ Important Disclaimer
+
+**City Pet Animal Hospital** provides this platform as a community service but is **NOT responsible** for:
+- Accuracy of listings
+- Adoption arrangements
+- Health conditions
+- Any issues that arise
+
+**Users are solely responsible** for verifying information and ensuring safe adoptions.
+
+**Safety Tips:**
+- Meet in safe public places
+- Bring a friend
+- Verify all information
+- Ask for health records
+- Consider a trial period
+
+### ✨ Features:
+- ✅ Full CRUD operations (Create, Read, Update, Delete)
+- ✅ Image uploads (up to 5 photos per listing)
+- ✅ Search and filters (location, size, gender)
+- ✅ Contact information reveal system
+- ✅ View and contact counters
+- ✅ Professional disclaimers throughout
+- ✅ Fully responsive design
+- ✅ User authentication required
+
+---
+
+---
+
 ## 📧 Email Configuration (Donor Ban Notifications)
 
 ### Quick Setup (5 Minutes)
