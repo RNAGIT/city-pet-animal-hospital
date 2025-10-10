@@ -2,7 +2,7 @@
 import { SessionProvider } from "next-auth/react";
 import { useSession, signOut } from "next-auth/react";
 import Link from "next/link";
-import { Heart, User, LogOut, Menu, X } from "lucide-react";
+import { Heart, User, LogOut, Menu, X, PawPrint } from "lucide-react";
 import { useState, useEffect } from "react";
 import { usePathname } from "next/navigation";
 import "../styles/globals.css";
@@ -179,6 +179,17 @@ function NavBar() {
           >
             Contact
           </Link>
+          <Link 
+            href="/street-pets" 
+            className={`flex items-center space-x-1 transition-colors ${
+              isActive("/street-pets") 
+                ? "text-[#6D9886] font-medium border-b-2 border-[#6D9886] pb-1" 
+                : "text-[#333333] hover:text-[#6D9886]"
+            }`}
+          >
+            <PawPrint className="h-4 w-4" />
+            <span>Street Pets</span>
+          </Link>
           <Link
             href="/donate"
             className={`px-4 py-2 rounded-lg transition-colors ${
@@ -298,9 +309,21 @@ function NavBar() {
               Contact
             </Link>
             <Link
+              href="/street-pets"
+              className={`flex items-center space-x-2 py-2 transition-colors ${
+                isActive("/street-pets")
+                  ? "text-[#6D9886] font-medium" 
+                  : "text-[#333333] hover:text-[#6D9886]"
+              }`}
+              onClick={() => setMobileMenuOpen(false)}
+            >
+              <PawPrint className="h-4 w-4" />
+              <span>Street Pets</span>
+            </Link>
+            <Link
               href="/donate"
               className={`block py-2 transition-colors ${
-                isActive("/donate") 
+                isActive("/donate")
                   ? "text-[#6D9886] font-medium" 
                   : "text-[#333333] hover:text-[#6D9886]"
               }`}
