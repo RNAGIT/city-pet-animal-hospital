@@ -22,11 +22,15 @@
 - 📅 **Appointment Scheduling**
 - 🤝 **Adoption Requests**
 - 💝 **Sponsorships & Donations**
+  - Multiple selection & bulk delete
+  - Ban donors with email notifications
+  - PDF export with banned status
 - 👩‍⚕️ **Staff & Doctor Management**
 - 🔐 **Admin Authentication**
+- 📧 **Email Notifications** (Donor ban notifications)
 - 🌗 **Light & Dark Modes**
 - 📊 **Interactive Dashboard with Charts**
-- 🔧 **Responsive & Mobile-Friendly Design**
+- 🔧 **Fully Responsive Design** (Mobile to 4K)
 
 ---
 
@@ -56,5 +60,194 @@ cd city-pet
 # 2. Install dependencies
 npm install
 
-# 3. Run development server
+# 3. Configure environment variables
+# Create .env.local file (see Email Configuration below)
+
+# 4. Run development server
 npm run dev
+```
+
+---
+
+## 📧 Email Configuration (Donor Ban Notifications)
+
+### Quick Setup (5 Minutes)
+
+The system sends automatic email notifications when admins ban donors from making donations.
+
+#### Step 1: Create `.env.local` File
+
+Create a `.env.local` file in the project root:
+
+```env
+# Email Configuration for Gmail
+EMAIL_HOST=smtp.gmail.com
+EMAIL_PORT=587
+EMAIL_USER=your-email@gmail.com
+EMAIL_PASSWORD=your-16-char-app-password
+EMAIL_FROM=City Pet Animal Hospital <your-email@gmail.com>
+```
+
+#### Step 2: Get Gmail App Password
+
+1. Go to https://myaccount.google.com/apppasswords
+2. Enable 2-Factor Authentication (if not already enabled)
+3. Generate an app password for "Mail"
+4. Copy the 16-character password
+5. Paste it in `.env.local` as `EMAIL_PASSWORD` (remove spaces)
+6. Restart the development server
+
+#### Step 3: Test It!
+
+1. Login as admin → Donations page
+2. View any donation → Click "Ban Donor"
+3. Enter ban reason → Submit
+4. ✅ Donor receives professional email notification!
+
+---
+
+## 🚫 Donor Ban System
+
+### Features:
+- ✅ **Ban donors** from donations admin page
+- ✅ **Ban reason modal** (required field)
+- ✅ **Email notifications** to donor's email from donation form
+- ✅ **Ban reason display** in banned donors list
+- ✅ **Donation prevention** for banned donors
+- ✅ **PDF export** shows banned status with red badge
+- ✅ **Multiple selection** and bulk delete
+- ✅ **Fully responsive** design for all devices
+
+### How to Ban a Donor:
+
+1. **Admin Dashboard** → **Donations**
+2. Click **View Details** on any donation
+3. Click **Ban Donor** button
+4. Enter detailed ban reason in modal
+5. Click **Ban Donor & Send Email**
+6. ✅ Donor receives email with reason!
+
+### Email Sent to Donor:
+
+The donor receives a professional HTML email with:
+- 🏥 City Pet branding
+- ⚠️ Ban notification
+- 📋 The specific ban reason
+- 📅 Date and time of ban
+- 📧 Support contact information
+- 📞 Appeal instructions
+
+### Banned Donors List:
+
+- Click **"Banned Users"** button (top right, red)
+- View all banned donors with ban reasons
+- See who banned them and when
+- Unban with one click
+
+### PDF Export:
+
+Banned donors show a red **"BANNED"** badge in the PDF report under their email address.
+
+---
+
+## 📱 Mobile Responsive Design
+
+The entire admin dashboard is **fully optimized** for all devices:
+
+- ✅ **Mobile** (320px - 639px) - Touch-optimized, vertical layouts
+- ✅ **Tablet** (640px - 1023px) - Hybrid layouts, better spacing
+- ✅ **Desktop** (1024px+) - Full features, table views, hover effects
+
+### Key Mobile Features:
+- Minimum 44px touch targets (Apple guidelines)
+- Sticky headers for easy navigation
+- Bottom navigation with safe areas
+- Touch-friendly buttons and controls
+- Smooth animations and transitions
+- No horizontal scrolling
+- Responsive typography (12px - 32px)
+
+---
+
+## 🗂️ Project Structure
+
+```
+city-pet/
+├── app/                      # Next.js app directory
+│   ├── admin/               # Admin dashboard pages
+│   │   ├── donations/       # Donations management
+│   │   ├── users/           # User management
+│   │   ├── pets/            # Pet management
+│   │   └── ...
+│   ├── api/                 # API routes
+│   │   ├── donors/          # Donor ban APIs
+│   │   │   ├── ban/         # Ban donor endpoint
+│   │   │   ├── unban/       # Unban donor endpoint
+│   │   │   ├── banned/      # Get banned list
+│   │   │   └── check-ban/   # Check ban status
+│   │   └── ...
+│   └── ...
+├── components/              # React components
+├── lib/                     # Utilities and services
+│   ├── donor-email-service.js  # Email service
+│   ├── models/              # Database models
+│   └── ...
+├── public/                  # Static assets
+├── styles/                  # CSS files
+└── .env.local              # Environment variables (create this)
+```
+
+---
+
+## 🔧 API Endpoints
+
+### Donor Ban System:
+
+- `POST /api/donors/ban` - Ban donor with reason and send email
+- `POST /api/donors/unban` - Unban donor
+- `GET /api/donors/banned` - Get all banned donors
+- `POST /api/donors/check-ban` - Check if email is banned
+
+---
+
+## 🐛 Troubleshooting
+
+### Email Not Sending?
+
+1. Check `.env.local` file exists in project root
+2. Verify app password is correct (no spaces)
+3. Ensure 2FA is enabled on Gmail account
+4. Restart the development server
+5. Check server console for error messages
+
+### Email in Spam?
+
+1. Check spam/junk folder
+2. Add sender email to contacts
+3. Wait a few minutes for email to arrive
+
+---
+
+## 📝 License
+
+This project is licensed under the MIT License.
+
+---
+
+## 👨‍💻 Author
+
+**Samitha Ransara**  
+GitHub: [@samitha123456789](https://github.com/samitha123456789)
+
+---
+
+## 🙏 Acknowledgments
+
+- Next.js team for the amazing framework
+- Vercel for hosting
+- Radix UI for accessible components
+- Tailwind CSS for utility-first styling
+
+---
+
+**⭐ Star this repo if you find it helpful!**
