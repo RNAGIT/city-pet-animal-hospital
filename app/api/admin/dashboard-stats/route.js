@@ -52,13 +52,13 @@ export async function GET(request) {
         }
       }).catch(() => 0),
       
-      // Monthly donations (cash only)
+      // Monthly donations (cash only) - try accepted first, then pending if no accepted
       Donation.aggregate([
         {
           $match: {
             category: 'cash',
             submittedAt: { $gte: thisMonth },
-            status: { $in: ['approved', 'completed'] }
+            status: { $in: ['accepted', 'pending'] }
           }
         },
         {
@@ -85,7 +85,7 @@ export async function GET(request) {
     ]);
 
     // Process monthly donations
-    const monthlyDonationsTotal = monthlyDonations.length > 0 ? monthlyDonations[0].total : 0;
+    const monthlyDonationsTotal = monthlyDonations.length > 0 ? (monthlyDonations[0].total || 0) : 0;
 
     // Calculate previous month's donations for comparison
     const previousMonthDonations = await Donation.aggregate([
@@ -96,7 +96,7 @@ export async function GET(request) {
             $gte: lastMonth,
             $lt: thisMonth
           },
-          status: { $in: ['approved', 'completed'] }
+          status: { $in: ['accepted', 'pending'] }
         }
       },
       {
@@ -107,7 +107,7 @@ export async function GET(request) {
       }
     ]);
 
-    const previousMonthTotal = previousMonthDonations.length > 0 ? previousMonthDonations[0].total : 0;
+    const previousMonthTotal = previousMonthDonations.length > 0 ? (previousMonthDonations[0].total || 0) : 0;
     const donationGrowth = previousMonthTotal > 0 
       ? Math.round(((monthlyDonationsTotal - previousMonthTotal) / previousMonthTotal) * 100)
       : 0;
@@ -297,11 +297,11 @@ async function getRecentActivity(adoptionApplications, pets, users, Appointment,
   // Recent donations
   const recentDonations = await Donation.find({
     submittedAt: { $gte: oneWeekAgo },
-    status: { $in: ['approved', 'completed'] }
+    status: { $in: ['accepted', 'pending'] }
   }).sort({ submittedAt: -1 }).limit(3);
 
   recentDonations.forEach(donation => {
-    const amount = donation.amount ? `$${donation.amount}` : 'items';
+    const amount = donation.amount ? `LKR ${donation.amount.toLocaleString()}` : 'items';
     activities.push({
       id: `donation_${donation._id}`,
       type: 'donation',
