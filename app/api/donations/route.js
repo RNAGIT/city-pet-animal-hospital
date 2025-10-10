@@ -21,7 +21,7 @@ export async function POST(request) {
 
     await connectToMongoose();
 
-    // Check if user is banned from making donations
+    // Check if user is banned from making donations (check both user account and donor ban list)
     const User = (await import('@/lib/models/User')).default;
     const user = await User.findOne({ email: session.user.email });
     
@@ -34,6 +34,18 @@ export async function POST(request) {
 
     // Parse form data
     const formData = await request.formData();
+
+    // Check if donor email is in banned donors list
+    const { db } = await import('@/lib/mongodb').then(m => m.connectToDatabase());
+    const donorEmail = formData.get('email');
+    
+    const bannedDonor = await db.collection("bannedDonors").findOne({ email: donorEmail });
+    if (bannedDonor) {
+      return NextResponse.json(
+        { error: `You are banned from making donations. Reason: ${bannedDonor.reason}. Please contact support if you believe this is an error.` },
+        { status: 403 }
+      );
+    }
     
     // Extract donation data
     const donationData = {
@@ -218,22 +230,27 @@ export async function GET(request) {
     if (session.user.role === 'admin' || session.user.role === 'superAdmin') {
       const donations = await Donation.getFilteredDonations(filters);
 
-      // Get user status for each donation
-      const donationsWithUserStatus = await Promise.all(
+      // Get ban status from bannedDonors collection for each donation
+      const { db } = await import('@/lib/mongodb').then(m => m.connectToDatabase());
+      const donationsWithBanStatus = await Promise.all(
         donations.map(async (donation) => {
           try {
-            const user = await User.findByEmail(donation.email);
+            // Check if donor email is in bannedDonors collection
+            const bannedDonor = await db.collection("bannedDonors").findOne({ email: donation.email });
+            
             return {
               ...donation.toObject(),
-              userStatus: user ? user.status : 'Unknown',
-              isBanned: user ? user.status === 'Banned' : false
+              isBanned: !!bannedDonor,
+              banReason: bannedDonor ? bannedDonor.reason : null,
+              bannedAt: bannedDonor ? bannedDonor.bannedAt : null
             };
           } catch (error) {
-            console.error(`Error fetching user status for ${donation.email}:`, error);
+            console.error(`Error checking ban status for ${donation.email}:`, error);
             return {
               ...donation.toObject(),
-              userStatus: 'Unknown',
-              isBanned: false
+              isBanned: false,
+              banReason: null,
+              bannedAt: null
             };
           }
         })
@@ -241,8 +258,8 @@ export async function GET(request) {
 
       return NextResponse.json({
         success: true,
-        donations: donationsWithUserStatus,
-        total: donationsWithUserStatus.length
+        donations: donationsWithBanStatus,
+        total: donationsWithBanStatus.length
       });
     } else {
       // Regular user - only show their own donations

@@ -35,6 +35,8 @@ import {
   Ban,
   Shield,
   UserX,
+  CheckSquare,
+  Square,
 } from "lucide-react"
 import jsPDF from "jspdf"
 
@@ -65,6 +67,11 @@ function DonationsManagementContent() {
   const [showBannedUsers, setShowBannedUsers] = useState(false)
   const [bannedUsers, setBannedUsers] = useState([])
   const [loadingBannedUsers, setLoadingBannedUsers] = useState(false)
+  const [showBanModal, setShowBanModal] = useState(false)
+  const [donorToBan, setDonorToBan] = useState(null)
+  const [banReason, setBanReason] = useState('')
+  const [selectedDonations, setSelectedDonations] = useState([])
+  const [showBulkActions, setShowBulkActions] = useState(false)
   const { data: session } = useSession()
 
   // Fetch donations from API
@@ -175,30 +182,101 @@ function DonationsManagementContent() {
     }
   }
 
-  const banUser = async (userEmail, reason = '') => {
-    const confirmed = window.confirm(
-      `⚠️ CONFIRM USER BAN\n\n` +
-      `Email: ${userEmail}\n` +
-      `Action: Ban user from donation system\n` +
-      `Effect: User will be unable to make future donations\n\n` +
+  const handleSelectDonation = (donationId) => {
+    setSelectedDonations(prev => 
+      prev.includes(donationId) 
+        ? prev.filter(id => id !== donationId)
+        : [...prev, donationId]
+    )
+  }
+
+  const handleSelectAll = () => {
+    if (selectedDonations.length === filteredDonations.length) {
+      setSelectedDonations([])
+    } else {
+      setSelectedDonations(filteredDonations.map(d => d._id))
+    }
+  }
+
+  const handleBulkDelete = async () => {
+    if (selectedDonations.length === 0) return
+
+    const confirmed = confirm(
+      `⚠️ CONFIRM BULK DELETE\n\n` +
+      `You are about to delete ${selectedDonations.length} donation(s).\n` +
+      `This action cannot be undone.\n\n` +
       `Are you sure you want to proceed?`
     )
-    
+
     if (!confirmed) return
 
     try {
-      const response = await fetch('/api/users/ban', {
+      // Delete all selected donations
+      const deletePromises = selectedDonations.map(donationId =>
+        fetch(`/api/donations/${donationId}`, { method: 'DELETE' })
+      )
+
+      const results = await Promise.all(deletePromises)
+      const successCount = results.filter(r => r.ok).length
+
+      setSelectedDonations([])
+      setShowBulkActions(false)
+      fetchDonations()
+
+      // Show success message
+      const successDiv = document.createElement('div')
+      successDiv.className = 'fixed top-4 right-4 z-50 bg-green-600 text-white px-6 py-4 rounded-lg shadow-lg flex items-center space-x-3 animate-slide-in-right'
+      successDiv.innerHTML = `
+        <div class="flex items-center space-x-2">
+          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+          </svg>
+          <span class="font-medium">Successfully deleted ${successCount} donation(s)</span>
+        </div>
+      `
+      document.body.appendChild(successDiv)
+      setTimeout(() => successDiv.remove(), 4000)
+    } catch (error) {
+      console.error('Bulk delete error:', error)
+      setError('Failed to delete some donations')
+    }
+  }
+
+  const openBanModal = (donation) => {
+    setDonorToBan(donation)
+    setBanReason('')
+    setShowBanModal(true)
+  }
+
+  const banUser = async () => {
+    if (!banReason.trim()) {
+      alert('Please provide a reason for banning this donor.')
+      return
+    }
+
+    if (!donorToBan) return
+
+    try {
+      const response = await fetch('/api/donors/ban', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ email: userEmail, reason }),
+        body: JSON.stringify({ 
+          email: donorToBan.email, 
+          reason: banReason,
+          donorName: `${donorToBan.firstName} ${donorToBan.lastName}`
+        }),
       })
       
       const result = await response.json()
       
       if (result.success) {
+        setShowBanModal(false)
+        setDonorToBan(null)
+        setBanReason('')
         fetchDonations()
+        
         // Show professional success message
         const successDiv = document.createElement('div')
         successDiv.className = 'fixed top-4 right-4 z-50 bg-green-600 text-white px-6 py-4 rounded-lg shadow-lg flex items-center space-x-3 animate-slide-in-right'
@@ -207,7 +285,7 @@ function DonationsManagementContent() {
             <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
               <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
             </svg>
-            <span class="font-medium">User Successfully Banned</span>
+            <span class="font-medium">Donor Banned Successfully. Email notification sent.</span>
           </div>
         `
         document.body.appendChild(successDiv)
@@ -215,27 +293,27 @@ function DonationsManagementContent() {
           successDiv.remove()
         }, 4000)
       } else {
-        setError(result.error || 'Failed to ban user')
+        setError(result.error || 'Failed to ban donor')
       }
     } catch (error) {
-      console.error('Ban user error:', error)
-      setError('Failed to ban user')
+      console.error('Ban donor error:', error)
+      setError('Failed to ban donor')
     }
   }
 
   const unbanUser = async (userEmail) => {
     const confirmed = window.confirm(
-      `✅ CONFIRM USER UNBAN\n\n` +
+      `✅ CONFIRM DONOR UNBAN\n\n` +
       `Email: ${userEmail}\n` +
-      `Action: Restore user access to donation system\n` +
-      `Effect: User will be able to make donations again\n\n` +
+      `Action: Restore donor access to donation system\n` +
+      `Effect: Donor will be able to make donations again\n\n` +
       `Are you sure you want to proceed?`
     )
     
     if (!confirmed) return
 
     try {
-      const response = await fetch('/api/users/unban', {
+      const response = await fetch('/api/donors/unban', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -247,6 +325,8 @@ function DonationsManagementContent() {
       
       if (result.success) {
         fetchDonations()
+        fetchBannedUsers()
+        
         // Show professional success message
         const successDiv = document.createElement('div')
         successDiv.className = 'fixed top-4 right-4 z-50 bg-blue-600 text-white px-6 py-4 rounded-lg shadow-lg flex items-center space-x-3 animate-slide-in-right'
@@ -255,7 +335,7 @@ function DonationsManagementContent() {
             <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
               <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
             </svg>
-            <span class="font-medium">User Successfully Unbanned</span>
+            <span class="font-medium">Donor Successfully Unbanned</span>
           </div>
         `
         document.body.appendChild(successDiv)
@@ -263,28 +343,28 @@ function DonationsManagementContent() {
           successDiv.remove()
         }, 4000)
       } else {
-        setError(result.error || 'Failed to unban user')
+        setError(result.error || 'Failed to unban donor')
       }
     } catch (error) {
-      console.error('Unban user error:', error)
-      setError('Failed to unban user')
+      console.error('Unban donor error:', error)
+      setError('Failed to unban donor')
     }
   }
 
   const fetchBannedUsers = async () => {
     setLoadingBannedUsers(true)
     try {
-      const response = await fetch('/api/users/banned')
+      const response = await fetch('/api/donors/banned')
       const result = await response.json()
       
       if (result.success) {
-        setBannedUsers(result.users)
+        setBannedUsers(result.donors)
       } else {
-        setError(result.error || 'Failed to fetch banned users')
+        setError(result.error || 'Failed to fetch banned donors')
       }
     } catch (error) {
-      console.error('Fetch banned users error:', error)
-      setError('Failed to fetch banned users')
+      console.error('Fetch banned donors error:', error)
+      setError('Failed to fetch banned donors')
     } finally {
       setLoadingBannedUsers(false)
     }
@@ -346,7 +426,7 @@ function DonationsManagementContent() {
 
       // Table headers
       const headers = ['Donor', 'Type', 'Amount/Items', 'Date', 'Status']
-      const colWidths = [50, 25, 40, 30, 25]
+      const colWidths = [45, 20, 35, 28, 22]
       let x = margin
 
       doc.setFont('helvetica', 'bold')
@@ -376,6 +456,7 @@ function DonationsManagementContent() {
         x = margin
         const donorName = `${donation.firstName} ${donation.lastName}`
         const donorEmail = donation.email
+        const isBanned = donation.isBanned || false
         const type = donation.category === 'cash' ? 'Cash' : 'Non-Cash'
         const amountItems = donation.category === 'cash' 
           ? `LKR ${donation.amount?.toLocaleString() || 'N/A'}`
@@ -384,9 +465,24 @@ function DonationsManagementContent() {
         const status = donation.status.charAt(0).toUpperCase() + donation.status.slice(1)
 
         // Donor name and email
+        doc.setFont('helvetica', 'normal')
+        doc.setFontSize(9)
         doc.text(donorName, x, y)
         doc.setFontSize(8)
         doc.text(donorEmail, x, y + 4)
+        
+        // Add "BANNED" badge if donor is banned
+        if (isBanned) {
+          doc.setFillColor(220, 38, 38) // Red background
+          doc.roundedRect(x, y + 6, 18, 5, 1, 1, 'F')
+          doc.setTextColor(255, 255, 255) // White text
+          doc.setFont('helvetica', 'bold')
+          doc.setFontSize(7)
+          doc.text('BANNED', x + 1, y + 9.5)
+          doc.setTextColor(28, 28, 28) // Reset to black
+        }
+        
+        doc.setFont('helvetica', 'normal')
         doc.setFontSize(9)
         x += colWidths[0]
 
@@ -405,7 +501,7 @@ function DonationsManagementContent() {
         // Status
         doc.text(status, x, y)
 
-        y += 12
+        y += 14
 
         // Add separator line every 5 rows
         if ((index + 1) % 5 === 0) {
@@ -454,63 +550,68 @@ function DonationsManagementContent() {
   ]
 
   return (
-    <div className="min-h-screen bg-[#FAFAFA] flex">
-      {/* Sidebar */}
+    <div className="min-h-screen bg-[#FAFAFA] flex overflow-x-hidden">
+      {/* Fully Responsive Sidebar */}
       <div
-        className={`fixed inset-y-0 left-0 z-50 w-64 bg-white shadow-lg transform ${sidebarOpen ? "translate-x-0" : "-translate-x-full"} transition-transform duration-300 ease-in-out lg:translate-x-0 lg:static lg:inset-0 flex flex-col min-h-screen`}
+        className={`fixed inset-y-0 left-0 z-50 w-[280px] sm:w-[320px] md:w-72 lg:w-64 xl:w-72 bg-white shadow-xl transform ${sidebarOpen ? "translate-x-0" : "-translate-x-full"} transition-transform duration-300 ease-in-out lg:translate-x-0 lg:static lg:inset-0 flex flex-col min-h-screen`}
       >
-        <div className="flex items-center justify-between h-16 px-6 border-b flex-shrink-0">
-          <Link href="/" className="flex items-center space-x-2">
-            <Heart className="h-8 w-8 text-[#6D9886]" />
-            <span className="text-xl font-bold text-[#1C1C1C] font-['Poppins']">City Pet Admin </span>
+        <div className="flex items-center justify-between h-16 sm:h-18 md:h-20 lg:h-16 xl:h-18 px-3 sm:px-4 md:px-6 border-b border-gray-100 flex-shrink-0">
+          <Link href="/" className="flex items-center space-x-2 sm:space-x-3 min-w-0 flex-1">
+            <Heart className="h-7 w-7 sm:h-8 sm:w-8 md:h-10 md:w-10 lg:h-8 lg:w-8 xl:h-9 xl:w-9 text-[#6D9886] flex-shrink-0" />
+            <span className="text-lg sm:text-xl md:text-2xl lg:text-xl xl:text-2xl font-bold text-[#1C1C1C] font-['Poppins'] truncate">City Pet Admin</span>
           </Link>
-          <button onClick={() => setSidebarOpen(false)} className="lg:hidden text-[#666666] hover:text-[#6D9886]">
-            <X className="h-6 w-6" />
+          <button 
+            onClick={() => setSidebarOpen(false)} 
+            className="lg:hidden text-[#666666] hover:text-[#6D9886] flex-shrink-0 p-2 sm:p-3 rounded-xl hover:bg-gray-100 transition-all touch-manipulation min-h-[44px] min-w-[44px] sm:min-h-[48px] sm:min-w-[48px] flex items-center justify-center"
+          >
+            <X className="h-5 w-5 sm:h-6 sm:w-6" />
           </button>
         </div>
 
         <nav className="flex flex-col flex-1 overflow-hidden">
-          <div className="px-6 py-6 flex-shrink-0">
-            <div className="flex items-center space-x-3 p-3 bg-gradient-to-r from-green-100 to-green-50 rounded-2xl">
+          <div className="px-3 sm:px-4 md:px-6 py-4 sm:py-6 flex-shrink-0">
+            <div className="flex items-center space-x-3 sm:space-x-4 p-3 sm:p-4 bg-gradient-to-r from-green-100 to-green-50 rounded-2xl">
               <div className="relative flex-shrink-0">
                 <Image
                   src="/placeholder.svg?height=40&width=40"
                   alt="Admin Avatar"
-                  width={40}
-                  height={40}
-                  className="rounded-full ring-2 ring-green-300 shadow-lg"
+                  width={48}
+                  height={48}
+                  className="rounded-full w-10 h-10 sm:w-12 sm:h-12 flex-shrink-0 ring-2 ring-green-300 shadow-lg"
                 />
-                <div className="absolute -bottom-1 -right-1 w-3 h-3 bg-green-500 border-2 border-white rounded-full"></div>
+                <div className="absolute -bottom-1 -right-1 w-3 h-3 sm:w-4 sm:h-4 bg-green-500 border-2 border-white rounded-full"></div>
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-[#1C1C1C] font-['Poppins'] truncate">{session?.user?.name || "Admin"}</p>
+                <p className="text-base sm:text-lg font-semibold text-[#1C1C1C] font-['Poppins'] truncate">{session?.user?.name || "Admin"}</p>
                 <p className="text-xs text-[#666666] font-['Roboto'] truncate flex items-center">
-                  <span className="w-2 h-2 bg-[#6D9886] rounded-full mr-2 flex-shrink-0"></span>
-                  <span className="truncate">Super Administrator</span>
+                  <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-[#6D9886] rounded-full mr-1.5 sm:mr-2 flex-shrink-0"></span>
+                  <span className="truncate capitalize">
+                    {session?.user?.role === "superAdmin" ? "Super Administrator" : "Administrator"}
+                  </span>
                 </p>
               </div>
             </div>
           </div>
 
-          <ul className="flex-1 space-y-2 px-4 overflow-y-auto">
+          <ul className="flex-1 space-y-1.5 sm:space-y-2 px-3 sm:px-4 overflow-y-auto">
             {sidebarItems.map((item) => {
               const IconComponent = item.icon
               return (
                 <li key={item.name}>
                   <Link
                     href={item.href}
-                    className={`group flex items-center space-x-3 px-4 py-3 rounded-xl transition-all duration-300 min-h-[48px] relative overflow-hidden ${
+                    className={`group flex items-center space-x-3 sm:space-x-4 px-3 sm:px-4 py-3 sm:py-4 rounded-xl sm:rounded-2xl transition-all duration-300 touch-manipulation min-h-[48px] sm:min-h-[56px] relative overflow-hidden text-sm sm:text-base ${
                       item.active 
                         ? "bg-gradient-to-r from-[#6D9886] to-[#5a8070] text-white shadow-lg transform scale-[1.02]" 
                         : "text-[#666666] hover:bg-gradient-to-r hover:from-green-100 hover:to-green-50 hover:text-[#6D9886] hover:transform hover:scale-[1.02] transition-all"
                     }`}
                   >
-                    <IconComponent className={`h-5 w-5 flex-shrink-0 transition-transform duration-300 ${
+                    <IconComponent className={`h-5 w-5 sm:h-6 sm:w-6 flex-shrink-0 transition-transform duration-300 ${
                       item.active ? "" : "group-hover:scale-110"
                     }`} />
                     <span className="font-['Roboto'] font-medium truncate">{item.name}</span>
                     {item.active && (
-                      <div className="absolute right-0 top-1/2 transform -translate-y-1/2 w-1 h-6 bg-white rounded-l-full"></div>
+                      <div className="absolute right-0 top-1/2 transform -translate-y-1/2 w-1 h-6 sm:h-8 bg-white rounded-l-full"></div>
                     )}
                   </Link>
                 </li>
@@ -518,41 +619,41 @@ function DonationsManagementContent() {
             })}
           </ul>
 
-          <div className="p-4 flex-shrink-0 border-t border-gray-100">
+          <div className="p-3 sm:p-4 flex-shrink-0 border-t border-gray-100">
             <button 
               onClick={() => signOut({ callbackUrl: "/" })}
-              className="group flex items-center space-x-3 w-full px-4 py-3 text-[#666666] hover:bg-red-50 hover:text-red-600 rounded-xl transition-all duration-300 min-h-[48px] border border-transparent hover:border-red-200"
+              className="group flex items-center space-x-3 sm:space-x-4 w-full px-3 sm:px-4 py-3 sm:py-4 text-[#666666] hover:bg-red-50 hover:text-red-600 rounded-xl sm:rounded-2xl transition-all duration-300 touch-manipulation min-h-[48px] sm:min-h-[56px] border border-transparent hover:border-red-200 text-sm sm:text-base"
             >
-              <LogOut className="h-5 w-5 flex-shrink-0 transition-transform duration-300 group-hover:scale-110" />
+              <LogOut className="h-5 w-5 sm:h-6 sm:w-6 flex-shrink-0 transition-transform duration-300 group-hover:scale-110" />
               <span className="font-['Roboto'] font-medium">Sign Out</span>
             </button>
           </div>
         </nav>
       </div>
 
-      {/* Main Content */}
-      <div className="flex-1 lg:ml-0">
-        {/* Professional Header */}
-        <header className="bg-gradient-to-r from-white to-gray-50 shadow-lg border-b border-gray-200">
-          <div className="px-3 sm:px-4 lg:px-6 py-4 sm:py-6">
+      {/* Main Content - Fully Responsive */}
+      <div className="flex-1 lg:ml-0 w-full min-w-0">
+        {/* Professional Responsive Header with Safe Area */}
+        <header className="bg-gradient-to-r from-white to-gray-50 shadow-lg border-b border-gray-200 sticky top-0 z-30 w-full">
+          <div className="px-3 sm:px-4 md:px-6 py-3 sm:py-4 md:py-6">
             {/* Title Section */}
-            <div className="flex items-center justify-between mb-4 sm:mb-6">
-              <div className="flex items-center space-x-2 sm:space-x-4">
+            <div className="flex items-center justify-between mb-3 sm:mb-4 md:mb-6">
+              <div className="flex items-center space-x-2 sm:space-x-3 md:space-x-4 min-w-0 flex-1">
                 <button 
                   onClick={() => setSidebarOpen(true)} 
-                  className="lg:hidden p-2 text-gray-600 hover:text-[#6D9886] hover:bg-gray-100 rounded-lg transition-all duration-200"
+                  className="lg:hidden p-2 sm:p-3 text-gray-600 hover:text-[#6D9886] hover:bg-gray-100 rounded-lg sm:rounded-xl transition-all duration-200 touch-manipulation min-h-[44px] min-w-[44px] flex items-center justify-center"
                 >
                   <Menu className="h-5 w-5 sm:h-6 sm:w-6" />
                 </button>
-                <div className="flex items-center space-x-3">
-                  <div className="p-2 sm:p-3 bg-gradient-to-br from-[#6D9886] to-[#5a8070] rounded-xl shadow-lg">
-                    <DollarSign className="h-5 w-5 sm:h-6 sm:w-6 text-white" />
+                <div className="flex items-center space-x-2 sm:space-x-3 min-w-0 flex-1">
+                  <div className="p-2 sm:p-2.5 md:p-3 bg-gradient-to-br from-[#6D9886] to-[#5a8070] rounded-lg sm:rounded-xl shadow-lg flex-shrink-0">
+                    <DollarSign className="h-5 w-5 sm:h-6 sm:w-6 md:h-7 md:w-7 text-white" />
                   </div>
-                  <div>
-                    <h1 className="text-lg sm:text-xl lg:text-2xl xl:text-3xl font-bold text-gray-900 font-['Poppins']">
+                  <div className="min-w-0 flex-1">
+                    <h1 className="text-base sm:text-lg md:text-xl lg:text-2xl xl:text-3xl font-bold text-gray-900 font-['Poppins'] truncate">
                       Donations Management
                     </h1>
-                    <p className="text-xs sm:text-sm text-gray-600 font-['Roboto'] mt-1">
+                    <p className="text-xs sm:text-sm text-gray-600 font-['Roboto'] mt-0.5 sm:mt-1 hidden sm:block truncate">
                       Manage and review all donation submissions
                     </p>
                   </div>
@@ -560,28 +661,28 @@ function DonationsManagementContent() {
               </div>
             </div>
 
-            {/* Professional Controls Section */}
-            <div className="space-y-4">
+            {/* Professional Responsive Controls Section */}
+            <div className="space-y-3 sm:space-y-4">
               {/* Search Bar - Full Width on Mobile */}
               <div className="relative">
-                <Search className="absolute left-3 sm:left-4 top-1/2 transform -translate-y-1/2 h-4 w-4 sm:h-5 sm:w-5 text-gray-400" />
+                <Search className="absolute left-3 sm:left-4 top-1/2 transform -translate-y-1/2 h-4 w-4 sm:h-5 sm:w-5 text-gray-400 flex-shrink-0" />
                 <input
                   type="text"
-                  placeholder="Search donations by donor name, email, or items..."
+                  placeholder="Search donations..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-10 sm:pl-12 pr-4 py-3 sm:py-4 border-2 border-gray-200 rounded-xl focus:outline-none focus:border-[#6D9886] focus:ring-2 focus:ring-[#6D9886]/20 font-['Roboto'] text-sm sm:text-base bg-white shadow-sm transition-all duration-200"
+                  className="w-full pl-10 sm:pl-12 pr-3 sm:pr-4 py-3 sm:py-4 border-2 border-gray-200 rounded-xl sm:rounded-2xl focus:outline-none focus:border-[#6D9886] focus:ring-2 focus:ring-[#6D9886]/20 font-['Roboto'] text-sm sm:text-base bg-white shadow-sm transition-all duration-200 touch-manipulation"
                 />
               </div>
 
-              {/* Filters and Actions Row */}
-              <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
+              {/* Responsive Filters and Actions Row */}
+              <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 md:gap-4">
                 {/* Filter Dropdowns */}
                 <div className="flex flex-col xs:flex-row gap-2 sm:gap-3 flex-1">
                   <select
                     value={statusFilter}
                     onChange={(e) => setStatusFilter(e.target.value)}
-                    className="px-3 sm:px-4 py-2 sm:py-3 border-2 border-gray-200 rounded-lg focus:outline-none focus:border-[#6D9886] focus:ring-2 focus:ring-[#6D9886]/20 font-['Roboto'] text-sm sm:text-base bg-white shadow-sm transition-all duration-200"
+                    className="px-3 sm:px-4 py-3 sm:py-3.5 border-2 border-gray-200 rounded-lg sm:rounded-xl focus:outline-none focus:border-[#6D9886] focus:ring-2 focus:ring-[#6D9886]/20 font-['Roboto'] text-sm sm:text-base bg-white shadow-sm transition-all duration-200 touch-manipulation min-h-[44px] flex-1"
                   >
                     <option value="all">📊 All Status</option>
                     <option value="pending">⏳ Pending</option>
@@ -591,7 +692,7 @@ function DonationsManagementContent() {
                   <select
                     value={categoryFilter}
                     onChange={(e) => setCategoryFilter(e.target.value)}
-                    className="px-3 sm:px-4 py-2 sm:py-3 border-2 border-gray-200 rounded-lg focus:outline-none focus:border-[#6D9886] focus:ring-2 focus:ring-[#6D9886]/20 font-['Roboto'] text-sm sm:text-base bg-white shadow-sm transition-all duration-200"
+                    className="px-3 sm:px-4 py-3 sm:py-3.5 border-2 border-gray-200 rounded-lg sm:rounded-xl focus:outline-none focus:border-[#6D9886] focus:ring-2 focus:ring-[#6D9886]/20 font-['Roboto'] text-sm sm:text-base bg-white shadow-sm transition-all duration-200 touch-manipulation min-h-[44px] flex-1"
                   >
                     <option value="all">🎁 All Types</option>
                     <option value="cash">💰 Cash Donations</option>
@@ -606,25 +707,25 @@ function DonationsManagementContent() {
                       setShowBannedUsers(true)
                       fetchBannedUsers()
                     }}
-                    className="flex items-center justify-center space-x-2 px-4 sm:px-6 py-2 sm:py-3 bg-gradient-to-r from-red-600 to-red-700 text-white rounded-lg hover:from-red-700 hover:to-red-800 transition-all duration-200 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 text-sm sm:text-base font-medium"
+                    className="flex items-center justify-center space-x-2 px-3 sm:px-4 md:px-6 py-3 sm:py-3.5 bg-gradient-to-r from-red-600 to-red-700 text-white rounded-lg sm:rounded-xl hover:from-red-700 hover:to-red-800 transition-all duration-200 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 text-sm sm:text-base font-medium touch-manipulation min-h-[44px] flex-1 xs:flex-none"
                   >
-                    <UserX className="h-4 w-4 sm:h-5 sm:w-5" />
-                    <span className="font-['Roboto']">Banned Users</span>
+                    <UserX className="h-4 w-4 sm:h-5 sm:w-5 flex-shrink-0" />
+                    <span className="font-['Roboto'] whitespace-nowrap">Banned Users</span>
                   </button>
                   <button 
                     onClick={exportDonationsToPDF}
                     disabled={exporting || donations.length === 0}
-                    className="flex items-center justify-center space-x-2 px-4 sm:px-6 py-2 sm:py-3 bg-gradient-to-r from-[#6D9886] to-[#5a8070] text-white rounded-lg hover:from-[#5a8070] hover:to-[#4a6b5a] transition-all duration-200 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none text-sm sm:text-base font-medium"
+                    className="flex items-center justify-center space-x-2 px-3 sm:px-4 md:px-6 py-3 sm:py-3.5 bg-gradient-to-r from-[#6D9886] to-[#5a8070] text-white rounded-lg sm:rounded-xl hover:from-[#5a8070] hover:to-[#4a6b5a] transition-all duration-200 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none text-sm sm:text-base font-medium touch-manipulation min-h-[44px] flex-1 xs:flex-none"
                   >
                     {exporting ? (
                       <>
-                        <div className="animate-spin rounded-full h-4 w-4 sm:h-5 sm:w-5 border-b-2 border-white"></div>
-                        <span className="font-['Roboto']">Exporting...</span>
+                        <div className="animate-spin rounded-full h-4 w-4 sm:h-5 sm:w-5 border-b-2 border-white flex-shrink-0"></div>
+                        <span className="font-['Roboto'] whitespace-nowrap">Exporting...</span>
                       </>
                     ) : (
                       <>
-                        <Download className="h-4 w-4 sm:h-5 sm:w-5" />
-                        <span className="font-['Roboto']">Export Records</span>
+                        <Download className="h-4 w-4 sm:h-5 sm:w-5 flex-shrink-0" />
+                        <span className="font-['Roboto'] whitespace-nowrap">Export PDF</span>
                       </>
                     )}
                   </button>
@@ -634,96 +735,140 @@ function DonationsManagementContent() {
           </div>
         </header>
 
-        {/* Donations Content */}
-        <main className="p-4 sm:p-6">
+        {/* Fully Responsive Donations Content with Safe Areas */}
+        <main className="p-3 sm:p-4 md:p-5 lg:p-6 pb-24 sm:pb-28 md:pb-32 lg:pb-6 min-h-screen w-full">
           {/* Error Display */}
           {error && (
-            <div className="mb-6 p-4 bg-red-100 rounded-xl">
-              <p className="text-red-800 font-['Roboto']">{error}</p>
+            <div className="mb-4 sm:mb-6 p-3 sm:p-4 bg-red-100 rounded-xl sm:rounded-2xl">
+              <p className="text-sm sm:text-base text-red-800 font-['Roboto']">{error}</p>
             </div>
           )}
 
 
-          {/* Professional Summary Cards */}
-          <div className="grid grid-cols-1 xs:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 lg:gap-6 mb-6 sm:mb-8">
+          {/* Professional Responsive Summary Cards */}
+          <div className="grid grid-cols-1 xs:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 md:gap-5 lg:gap-6 mb-4 sm:mb-6 md:mb-8">
             {/* Total Donations Card */}
-            <div className="bg-gradient-to-br from-white to-blue-50 rounded-2xl shadow-lg border border-blue-100 p-4 sm:p-6 hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1">
+            <div className="bg-gradient-to-br from-white to-blue-50 rounded-xl sm:rounded-2xl shadow-lg border border-blue-100 p-4 sm:p-5 md:p-6 hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1">
               <div className="flex items-center justify-between">
-                <div className="flex-1">
+                <div className="flex-1 min-w-0">
                   <p className="text-xs sm:text-sm text-gray-600 font-['Roboto'] mb-1">Total Donations</p>
-                  <p className="text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-900 font-['Poppins'] mb-2">
+                  <p className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-bold text-gray-900 font-['Poppins'] mb-1 sm:mb-2">
                     {donations.length}
                   </p>
                   <div className="flex items-center text-xs sm:text-sm text-gray-500">
-                    <span className="w-2 h-2 bg-blue-500 rounded-full mr-2"></span>
-                    All time submissions
+                    <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-blue-500 rounded-full mr-1.5 sm:mr-2 flex-shrink-0"></span>
+                    <span className="truncate">All time</span>
                   </div>
                 </div>
-                <div className="p-3 sm:p-4 bg-gradient-to-br from-blue-500 to-blue-600 rounded-2xl shadow-lg">
-                  <Gift className="h-6 w-6 sm:h-8 sm:w-8 text-white" />
+                <div className="p-2.5 sm:p-3 md:p-4 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl sm:rounded-2xl shadow-lg flex-shrink-0">
+                  <Gift className="h-5 w-5 sm:h-6 sm:w-6 md:h-8 md:w-8 text-white" />
                 </div>
               </div>
             </div>
 
             {/* Pending Review Card */}
-            <div className="bg-gradient-to-br from-white to-yellow-50 rounded-2xl shadow-lg border border-yellow-100 p-4 sm:p-6 hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1">
+            <div className="bg-gradient-to-br from-white to-yellow-50 rounded-xl sm:rounded-2xl shadow-lg border border-yellow-100 p-4 sm:p-5 md:p-6 hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1">
               <div className="flex items-center justify-between">
-                <div className="flex-1">
+                <div className="flex-1 min-w-0">
                   <p className="text-xs sm:text-sm text-gray-600 font-['Roboto'] mb-1">Pending Review</p>
-                  <p className="text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-900 font-['Poppins'] mb-2">
+                  <p className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-bold text-gray-900 font-['Poppins'] mb-1 sm:mb-2">
                     {donations.filter(d => d.status === 'pending').length}
                   </p>
                   <div className="flex items-center text-xs sm:text-sm text-gray-500">
-                    <span className="w-2 h-2 bg-yellow-500 rounded-full mr-2"></span>
-                    Awaiting approval
+                    <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-yellow-500 rounded-full mr-1.5 sm:mr-2 flex-shrink-0"></span>
+                    <span className="truncate">Awaiting</span>
                   </div>
                 </div>
-                <div className="p-3 sm:p-4 bg-gradient-to-br from-yellow-500 to-yellow-600 rounded-2xl shadow-lg">
-                  <Clock className="h-6 w-6 sm:h-8 sm:w-8 text-white" />
+                <div className="p-2.5 sm:p-3 md:p-4 bg-gradient-to-br from-yellow-500 to-yellow-600 rounded-xl sm:rounded-2xl shadow-lg flex-shrink-0">
+                  <Clock className="h-5 w-5 sm:h-6 sm:w-6 md:h-8 md:w-8 text-white" />
                 </div>
               </div>
             </div>
 
             {/* Total Cash Amount Card */}
-            <div className="bg-gradient-to-br from-white to-green-50 rounded-2xl shadow-lg border border-green-100 p-4 sm:p-6 hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1 xs:col-span-2 lg:col-span-1">
+            <div className="bg-gradient-to-br from-white to-green-50 rounded-xl sm:rounded-2xl shadow-lg border border-green-100 p-4 sm:p-5 md:p-6 hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1 xs:col-span-2 lg:col-span-1">
               <div className="flex items-center justify-between">
-                <div className="flex-1">
-                  <p className="text-xs sm:text-sm text-gray-600 font-['Roboto'] mb-1">Total Cash Amount</p>
-                  <p className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 font-['Poppins'] mb-2">
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs sm:text-sm text-gray-600 font-['Roboto'] mb-1">Total Cash</p>
+                  <p className="text-lg sm:text-xl md:text-2xl lg:text-3xl font-bold text-gray-900 font-['Poppins'] mb-1 sm:mb-2 truncate">
                     LKR {donations
                       .filter(d => d.category === 'cash' && d.status === 'accepted')
                       .reduce((sum, d) => sum + (d.amount || 0), 0)
                       .toLocaleString()}
                   </p>
                   <div className="flex items-center text-xs sm:text-sm text-gray-500">
-                    <span className="w-2 h-2 bg-green-500 rounded-full mr-2"></span>
-                    Accepted donations only
+                    <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-green-500 rounded-full mr-1.5 sm:mr-2 flex-shrink-0"></span>
+                    <span className="truncate">Accepted</span>
                   </div>
                 </div>
-                <div className="p-3 sm:p-4 bg-gradient-to-br from-green-500 to-green-600 rounded-2xl shadow-lg">
-                  <DollarSign className="h-6 w-6 sm:h-8 sm:w-8 text-white" />
+                <div className="p-2.5 sm:p-3 md:p-4 bg-gradient-to-br from-green-500 to-green-600 rounded-xl sm:rounded-2xl shadow-lg flex-shrink-0">
+                  <DollarSign className="h-5 w-5 sm:h-6 sm:w-6 md:h-8 md:w-8 text-white" />
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Donations Table */}
-          <div className="bg-white rounded-2xl shadow-lg overflow-hidden">
+          {/* Responsive Bulk Actions Bar - Mobile Safe Area */}
+          {selectedDonations.length > 0 && (
+            <div className="fixed bottom-0 left-0 right-0 bg-white border-t-2 border-red-200 shadow-2xl z-40 safe-area-bottom lg:relative lg:bottom-auto lg:left-auto lg:right-auto lg:border-t-0 lg:shadow-lg lg:rounded-2xl lg:mb-6">
+              <div className="px-3 sm:px-4 md:px-6 py-3 sm:py-4 md:py-4 lg:p-6">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                  {/* Selection Info - Fully Responsive */}
+                  <div className="flex items-center space-x-2 sm:space-x-3 md:space-x-4">
+                    <div className="flex items-center justify-center w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-r from-red-500 to-red-600 rounded-xl sm:rounded-2xl shadow-lg flex-shrink-0">
+                      <span className="text-white font-bold text-base sm:text-lg">
+                        {selectedDonations.length}
+                      </span>
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <h3 className="text-sm sm:text-base md:text-lg font-semibold text-gray-900 font-['Poppins'] truncate">
+                        {selectedDonations.length} donation{selectedDonations.length !== 1 ? 's' : ''} selected
+                      </h3>
+                      <p className="text-xs sm:text-sm text-gray-600 font-['Roboto'] hidden md:block truncate">
+                        Choose an action for selected items
+                      </p>
+                    </div>
+                  </div>
+                  
+                  {/* Action Buttons - Fully Responsive */}
+                  <div className="flex flex-col xs:flex-row gap-2 sm:gap-2.5 md:gap-3 w-full xs:w-auto">
+                    <button
+                      onClick={handleBulkDelete}
+                      className="group flex items-center justify-center space-x-2 px-3 sm:px-4 md:px-5 py-2.5 sm:py-3 bg-gradient-to-r from-red-600 to-red-700 text-white rounded-lg sm:rounded-xl font-medium hover:shadow-lg transition-all duration-300 hover:transform hover:scale-[1.02] touch-manipulation min-h-[44px] sm:min-h-[48px] flex-1 xs:flex-none text-sm sm:text-base"
+                    >
+                      <Trash2 className="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0 transition-transform duration-300 group-hover:scale-110" />
+                      <span className="font-['Roboto']">Delete Selected</span>
+                    </button>
+                    <button
+                      onClick={() => setSelectedDonations([])}
+                      className="group flex items-center justify-center space-x-2 px-3 sm:px-4 md:px-5 py-2.5 sm:py-3 bg-gradient-to-r from-gray-600 to-gray-700 text-white rounded-lg sm:rounded-xl font-medium hover:shadow-lg transition-all duration-300 hover:transform hover:scale-[1.02] touch-manipulation min-h-[44px] sm:min-h-[48px] flex-1 xs:flex-none text-sm sm:text-base"
+                    >
+                      <X className="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0 transition-transform duration-300 group-hover:scale-110" />
+                      <span className="font-['Roboto']">Clear</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Responsive Donations Table */}
+          <div className="bg-white rounded-xl sm:rounded-2xl shadow-lg overflow-hidden">
             {loading ? (
-              <div className="p-6 sm:p-8 text-center">
-                <div className="inline-block animate-spin rounded-full h-6 w-6 sm:h-8 sm:w-8 border-b-2 border-[#6D9886]"></div>
-                <p className="mt-2 text-sm sm:text-base text-[#666666]">Loading donations...</p>
+              <div className="p-6 sm:p-8 md:p-12 text-center">
+                <div className="inline-block animate-spin rounded-full h-6 w-6 sm:h-8 sm:w-8 md:h-10 md:w-10 border-b-2 border-[#6D9886]"></div>
+                <p className="mt-2 sm:mt-3 text-sm sm:text-base text-[#666666]">Loading donations...</p>
               </div>
             ) : (
               <>
-                {/* Professional Mobile View - Cards */}
+                {/* Professional Responsive Mobile View - Cards */}
                 <div className="block lg:hidden">
                   {filteredDonations.length === 0 ? (
-                    <div className="p-8 sm:p-12 text-center">
-                      <div className="mx-auto w-16 h-16 sm:w-20 sm:h-20 bg-gray-100 rounded-full flex items-center justify-center mb-4">
-                        <Gift className="h-8 w-8 sm:h-10 sm:w-10 text-gray-400" />
+                    <div className="p-6 sm:p-8 md:p-12 text-center">
+                      <div className="mx-auto w-14 h-14 sm:w-16 sm:h-16 md:w-20 md:h-20 bg-gray-100 rounded-full flex items-center justify-center mb-3 sm:mb-4">
+                        <Gift className="h-7 w-7 sm:h-8 sm:w-8 md:h-10 md:w-10 text-gray-400" />
                       </div>
-                      <h3 className="text-lg sm:text-xl font-semibold text-gray-900 font-['Poppins'] mb-2">
+                      <h3 className="text-base sm:text-lg md:text-xl font-semibold text-gray-900 font-['Poppins'] mb-2">
                         No donations found
                       </h3>
                       <p className="text-sm sm:text-base text-gray-600 font-['Roboto']">
@@ -735,13 +880,29 @@ function DonationsManagementContent() {
                       {filteredDonations.map((donation, index) => (
                         <div
                           key={donation._id}
-                          className="bg-white rounded-2xl shadow-lg border border-gray-100 p-4 sm:p-6 hover:shadow-xl transition-all duration-300 animate-fade-in-up"
+                          className="bg-white rounded-xl sm:rounded-2xl shadow-lg border border-gray-100 p-4 sm:p-5 md:p-6 hover:shadow-xl transition-all duration-300 animate-fade-in-up touch-manipulation"
                           style={{ animationDelay: `${index * 0.05}s` }}
                         >
                           {/* Header with Donor Info */}
                           <div className="flex items-start justify-between mb-4">
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center space-x-2 mb-2">
+                                {/* Checkbox for mobile selection */}
+                                <label className="relative inline-flex items-center cursor-pointer">
+                                  <input
+                                    type="checkbox"
+                                    checked={selectedDonations.includes(donation._id)}
+                                    onChange={() => handleSelectDonation(donation._id)}
+                                    className="sr-only peer"
+                                  />
+                                  <div className="relative w-5 h-5 bg-white border-2 border-gray-300 rounded-md peer-checked:bg-[#6D9886] peer-checked:border-[#6D9886] peer-focus:ring-2 peer-focus:ring-[#6D9886] peer-focus:ring-opacity-20 transition-all duration-200">
+                                    {selectedDonations.includes(donation._id) && (
+                                      <svg className="absolute inset-0 w-full h-full text-white" fill="currentColor" viewBox="0 0 20 20">
+                                        <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                                      </svg>
+                                    )}
+                                  </div>
+                                </label>
                                 <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-br from-[#6D9886] to-[#5a8070] rounded-full flex items-center justify-center">
                                   <span className="text-white font-bold text-sm sm:text-base">
                                     {donation.firstName.charAt(0)}{donation.lastName.charAt(0)}
@@ -814,36 +975,36 @@ function DonationsManagementContent() {
                             </div>
                           </div>
 
-                          {/* Action Buttons */}
-                          <div className="flex items-center justify-between pt-3 border-t border-gray-100">
-                            <div className="flex items-center space-x-2">
+                          {/* Responsive Action Buttons */}
+                          <div className="flex items-center justify-between pt-3 sm:pt-4 border-t border-gray-100">
+                            <div className="flex items-center space-x-1.5 sm:space-x-2">
                               <button 
                                 onClick={() => {
                                   setSelectedDonation(donation)
                                   setShowDetailsModal(true)
                                 }}
-                                className="flex items-center space-x-1 px-3 py-2 text-[#6D9886] hover:bg-[#6D9886] hover:bg-opacity-10 rounded-lg transition-all duration-200"
+                                className="flex items-center space-x-1 px-2.5 sm:px-3 py-2 sm:py-2.5 text-[#6D9886] hover:bg-[#6D9886] hover:bg-opacity-10 rounded-lg sm:rounded-xl transition-all duration-200 touch-manipulation min-h-[40px]"
                               >
-                                <Eye className="h-4 w-4" />
-                                <span className="text-xs font-medium">View</span>
+                                <Eye className="h-4 w-4 sm:h-4 sm:w-4 flex-shrink-0" />
+                                <span className="text-xs sm:text-sm font-medium">View</span>
                               </button>
                               <button 
                                 onClick={() => {
                                   setSelectedDonation(donation)
                                   setShowUpdateModal(true)
                                 }}
-                                className="flex items-center space-x-1 px-3 py-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-all duration-200"
+                                className="flex items-center space-x-1 px-2.5 sm:px-3 py-2 sm:py-2.5 text-blue-600 hover:bg-blue-50 rounded-lg sm:rounded-xl transition-all duration-200 touch-manipulation min-h-[40px]"
                               >
-                                <Edit className="h-4 w-4" />
-                                <span className="text-xs font-medium">Edit</span>
+                                <Edit className="h-4 w-4 sm:h-4 sm:w-4 flex-shrink-0" />
+                                <span className="text-xs sm:text-sm font-medium">Edit</span>
                               </button>
                             </div>
                             <button 
                               onClick={() => deleteDonation(donation._id)}
-                              className="flex items-center space-x-1 px-3 py-2 text-red-600 hover:bg-red-50 rounded-lg transition-all duration-200"
+                              className="flex items-center space-x-1 px-2.5 sm:px-3 py-2 sm:py-2.5 text-red-600 hover:bg-red-50 rounded-lg sm:rounded-xl transition-all duration-200 touch-manipulation min-h-[40px]"
                             >
-                              <Trash2 className="h-4 w-4" />
-                              <span className="text-xs font-medium">Delete</span>
+                              <Trash2 className="h-4 w-4 sm:h-4 sm:w-4 flex-shrink-0" />
+                              <span className="text-xs sm:text-sm font-medium">Delete</span>
                             </button>
                           </div>
                         </div>
@@ -858,6 +1019,19 @@ function DonationsManagementContent() {
                     <table className="w-full">
                       <thead className="bg-gradient-to-r from-gray-50 to-gray-100 border-b border-gray-200">
                         <tr>
+                          <th className="px-6 py-4 text-left">
+                            <button
+                              onClick={handleSelectAll}
+                              className="flex items-center space-x-2 text-xs font-medium text-[#666666] uppercase tracking-wider hover:text-[#6D9886] transition-colors"
+                            >
+                              {selectedDonations.length === filteredDonations.length && filteredDonations.length > 0 ? (
+                                <CheckSquare className="h-4 w-4" />
+                              ) : (
+                                <Square className="h-4 w-4" />
+                              )}
+                              <span>Select</span>
+                            </button>
+                          </th>
                           <th className="px-6 py-4 text-left text-sm font-bold text-gray-900 font-['Poppins'] uppercase tracking-wider">
                             Donor Information
                           </th>
@@ -902,6 +1076,25 @@ function DonationsManagementContent() {
                               className="hover:bg-gray-50 transition-all duration-200 animate-fade-in-up group"
                               style={{ animationDelay: `${index * 0.05}s` }}
                             >
+                              <td className="px-6 py-5 whitespace-nowrap">
+                                <div className="flex items-center justify-center">
+                                  <label className="relative inline-flex items-center cursor-pointer">
+                                    <input
+                                      type="checkbox"
+                                      checked={selectedDonations.includes(donation._id)}
+                                      onChange={() => handleSelectDonation(donation._id)}
+                                      className="sr-only peer"
+                                    />
+                                    <div className="relative w-5 h-5 bg-white border-2 border-gray-300 rounded-md peer-checked:bg-[#6D9886] peer-checked:border-[#6D9886] peer-focus:ring-2 peer-focus:ring-[#6D9886] peer-focus:ring-opacity-20 transition-all duration-200">
+                                      {selectedDonations.includes(donation._id) && (
+                                        <svg className="absolute inset-0 w-full h-full text-white" fill="currentColor" viewBox="0 0 20 20">
+                                          <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                                        </svg>
+                                      )}
+                                    </div>
+                                  </label>
+                                </div>
+                              </td>
                               <td className="px-6 py-5">
                                 <div className="flex items-center space-x-3">
                                   <div className="w-10 h-10 bg-gradient-to-br from-[#6D9886] to-[#5a8070] rounded-full flex items-center justify-center">
@@ -1039,24 +1232,24 @@ function DonationsManagementContent() {
         ></div>
       )}
 
-      {/* Donation Details Modal */}
+      {/* Responsive Donation Details Modal */}
       {showDetailsModal && selectedDonation && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-2 sm:p-4">
-          <div className="bg-white rounded-2xl max-w-4xl w-full max-h-[95vh] sm:max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between p-4 sm:p-6 border-b">
-              <h2 className="text-lg sm:text-xl font-bold text-[#1C1C1C] font-['Poppins']">Donation Details</h2>
+        <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-2 sm:p-3 md:p-4">
+          <div className="bg-white rounded-xl sm:rounded-2xl max-w-4xl w-full max-h-[95vh] sm:max-h-[92vh] md:max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between p-3 sm:p-4 md:p-6 border-b border-gray-200 sticky top-0 bg-white z-10">
+              <h2 className="text-base sm:text-lg md:text-xl font-bold text-[#1C1C1C] font-['Poppins']">Donation Details</h2>
               <button 
                 onClick={() => {
                   setShowDetailsModal(false)
                   setSelectedDonation(null)
                 }}
-                className="text-[#666666] hover:text-[#1C1C1C]"
+                className="text-[#666666] hover:text-[#1C1C1C] p-2 rounded-lg hover:bg-gray-100 transition-all touch-manipulation min-h-[44px] min-w-[44px] flex items-center justify-center"
               >
                 <X className="h-5 w-5 sm:h-6 sm:w-6" />
               </button>
             </div>
             
-            <div className="p-4 sm:p-6">
+            <div className="p-3 sm:p-4 md:p-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {/* Donor Information */}
                 <div className="space-y-4">
@@ -1352,26 +1545,18 @@ function DonationsManagementContent() {
                       </>
                     )}
                     
-                    {/* Ban/Unban User Buttons */}
-                    <div className="flex flex-col sm:flex-row gap-2">
-                      {selectedDonation.isBanned ? (
+                    {/* Ban User Button - Only show if not banned */}
+                    {!selectedDonation.isBanned && (
+                      <div className="flex flex-col sm:flex-row gap-2">
                         <button
-                          onClick={() => unbanUser(selectedDonation.email)}
-                          className="flex items-center justify-center space-x-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-['Roboto']"
-                        >
-                          <Shield className="h-4 w-4" />
-                          <span>Unban User</span>
-                        </button>
-                      ) : (
-                        <button
-                          onClick={() => banUser(selectedDonation.email, 'Banned from donation system')}
+                          onClick={() => openBanModal(selectedDonation)}
                           className="flex items-center justify-center space-x-2 px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors font-['Roboto']"
                         >
                           <Ban className="h-4 w-4" />
-                          <span>Ban User</span>
+                          <span>Ban Donor</span>
                         </button>
-                      )}
-                    </div>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -1380,12 +1565,12 @@ function DonationsManagementContent() {
         </div>
       )}
 
-      {/* Update Status Modal */}
+      {/* Responsive Update Status Modal */}
       {showUpdateModal && selectedDonation && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-2 sm:p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full mx-4">
-            <div className="flex items-center justify-between p-4 sm:p-6 border-b">
-              <h2 className="text-lg sm:text-xl font-bold text-[#1C1C1C] font-['Poppins']">Update Donation Status</h2>
+        <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-2 sm:p-3 md:p-4">
+          <div className="bg-white rounded-xl sm:rounded-2xl max-w-md w-full mx-3 sm:mx-4 max-h-[95vh] overflow-y-auto">
+            <div className="flex items-center justify-between p-3 sm:p-4 md:p-6 border-b border-gray-200 sticky top-0 bg-white">
+              <h2 className="text-base sm:text-lg md:text-xl font-bold text-[#1C1C1C] font-['Poppins']">Update Status</h2>
               <button 
                 onClick={() => {
                   setShowUpdateModal(false)
@@ -1393,13 +1578,13 @@ function DonationsManagementContent() {
                   setUpdateStatus('')
                   setAdminNotes('')
                 }}
-                className="text-[#666666] hover:text-[#1C1C1C]"
+                className="text-[#666666] hover:text-[#1C1C1C] p-2 rounded-lg hover:bg-gray-100 transition-all touch-manipulation min-h-[44px] min-w-[44px] flex items-center justify-center"
               >
                 <X className="h-5 w-5 sm:h-6 sm:w-6" />
               </button>
             </div>
             
-            <div className="p-4 sm:p-6">
+            <div className="p-3 sm:p-4 md:p-6">
               <div className="space-y-4">
                 {/* Donation Summary */}
                 <div className="bg-[#F6F6F6] p-4 rounded-xl">
@@ -1485,24 +1670,106 @@ function DonationsManagementContent() {
         </div>
       )}
 
-      {/* Banned Users Modal */}
-      {showBannedUsers && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-2 sm:p-4">
-          <div className="bg-white rounded-2xl max-w-4xl w-full max-h-[95vh] sm:max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between p-4 sm:p-6 border-b">
-              <h2 className="text-lg sm:text-xl font-bold text-[#1C1C1C] font-['Poppins']">Banned Users</h2>
+      {/* Responsive Ban Reason Modal */}
+      {showBanModal && donorToBan && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-2 sm:p-3 md:p-4">
+          <div className="bg-white rounded-xl sm:rounded-2xl max-w-md w-full mx-3 sm:mx-4 max-h-[95vh] overflow-y-auto">
+            <div className="flex items-center justify-between p-3 sm:p-4 md:p-6 border-b border-gray-200 sticky top-0 bg-white">
+              <h2 className="text-base sm:text-lg md:text-xl font-bold text-[#1C1C1C] font-['Poppins']">Ban Donor</h2>
               <button 
                 onClick={() => {
-                  setShowBannedUsers(false)
-                  setBannedUsers([])
+                  setShowBanModal(false)
+                  setDonorToBan(null)
+                  setBanReason('')
                 }}
-                className="text-[#666666] hover:text-[#1C1C1C]"
+                className="text-[#666666] hover:text-[#1C1C1C] p-2 rounded-lg hover:bg-gray-100 transition-all touch-manipulation min-h-[44px] min-w-[44px] flex items-center justify-center"
               >
                 <X className="h-5 w-5 sm:h-6 sm:w-6" />
               </button>
             </div>
             
-            <div className="p-4 sm:p-6">
+            <div className="p-3 sm:p-4 md:p-6">
+              <div className="space-y-4">
+                {/* Donor Info */}
+                <div className="bg-[#F6F6F6] p-4 rounded-xl">
+                  <div className="flex items-center space-x-3 mb-3">
+                    <div className="p-2 bg-orange-100 rounded-full">
+                      <Ban className="h-5 w-5 text-orange-600" />
+                    </div>
+                    <div>
+                      <p className="font-semibold text-[#1C1C1C] font-['Poppins']">
+                        {donorToBan.firstName} {donorToBan.lastName}
+                      </p>
+                      <p className="text-sm text-[#666666] font-['Roboto']">{donorToBan.email}</p>
+                    </div>
+                  </div>
+                  <p className="text-sm text-orange-700 bg-orange-50 p-3 rounded-lg">
+                    ⚠️ This donor will be banned from making future donations and will receive an email notification.
+                  </p>
+                </div>
+
+                {/* Ban Reason Input */}
+                <div>
+                  <label className="block text-sm font-semibold text-[#1C1C1C] font-['Poppins'] mb-2">
+                    Ban Reason <span className="text-red-500">*</span>
+                  </label>
+                  <textarea
+                    value={banReason}
+                    onChange={(e) => setBanReason(e.target.value)}
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-200 font-['Roboto'] resize-none"
+                    rows={4}
+                    placeholder="Provide a detailed reason for banning this donor (this will be sent in the email notification)..."
+                    required
+                  />
+                  <p className="text-xs text-[#666666] mt-1">
+                    This reason will be included in the email notification sent to the donor.
+                  </p>
+                </div>
+
+                {/* Action Buttons */}
+                <div className="flex items-center space-x-3 pt-4">
+                  <button
+                    onClick={banUser}
+                    disabled={!banReason.trim()}
+                    className="flex-1 bg-gradient-to-r from-orange-600 to-orange-700 text-white py-3 px-4 rounded-lg hover:from-orange-700 hover:to-orange-800 transition-colors font-['Roboto'] font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    Ban Donor & Send Email
+                  </button>
+                  <button
+                    onClick={() => {
+                      setShowBanModal(false)
+                      setDonorToBan(null)
+                      setBanReason('')
+                    }}
+                    className="flex-1 bg-[#E5E5E5] text-[#1C1C1C] py-3 px-4 rounded-lg hover:bg-[#D5D5D5] transition-colors font-['Roboto'] font-semibold"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Responsive Banned Users Modal */}
+      {showBannedUsers && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-2 sm:p-3 md:p-4">
+          <div className="bg-white rounded-xl sm:rounded-2xl max-w-4xl w-full max-h-[95vh] sm:max-h-[92vh] md:max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between p-3 sm:p-4 md:p-6 border-b border-gray-200 sticky top-0 bg-white z-10">
+              <h2 className="text-base sm:text-lg md:text-xl font-bold text-[#1C1C1C] font-['Poppins']">Banned Donors</h2>
+              <button 
+                onClick={() => {
+                  setShowBannedUsers(false)
+                  setBannedUsers([])
+                }}
+                className="text-[#666666] hover:text-[#1C1C1C] p-2 rounded-lg hover:bg-gray-100 transition-all touch-manipulation min-h-[44px] min-w-[44px] flex items-center justify-center"
+              >
+                <X className="h-5 w-5 sm:h-6 sm:w-6" />
+              </button>
+            </div>
+            
+            <div className="p-3 sm:p-4 md:p-6">
               {loadingBannedUsers ? (
                 <div className="text-center py-8">
                   <div className="inline-block animate-spin rounded-full h-6 w-6 sm:h-8 sm:w-8 border-b-2 border-[#6D9886]"></div>
@@ -1525,20 +1792,24 @@ function DonationsManagementContent() {
                             <div className="p-2 bg-red-100 rounded-full">
                               <UserX className="h-5 w-5 text-red-600" />
                             </div>
-                            <div>
+                            <div className="flex-1">
                               <p className="font-semibold text-[#1C1C1C] font-['Poppins']">
-                                {user.name}
+                                {user.donorName || user.name || 'Unknown'}
                               </p>
                               <p className="text-sm text-[#666666] font-['Roboto']">{user.email}</p>
-                              {user.phone && (
-                                <p className="text-sm text-[#666666] font-['Roboto']">{user.phone}</p>
-                              )}
                             </div>
                           </div>
+                          {user.reason && (
+                            <div className="mt-3 p-3 bg-red-50 border-l-4 border-red-500 rounded">
+                              <p className="text-xs font-semibold text-red-800 mb-1">Ban Reason:</p>
+                              <p className="text-sm text-red-700 font-['Roboto']">{user.reason}</p>
+                            </div>
+                          )}
                           <div className="mt-2 flex items-center space-x-4 text-xs text-[#666666] font-['Roboto']">
-                            <span>Role: {user.role}</span>
-                            <span>Status: {user.status}</span>
-                            <span>Banned: {new Date(user.updatedAt).toLocaleDateString()}</span>
+                            <span>Banned: {new Date(user.bannedAt).toLocaleDateString()}</span>
+                            {user.bannedBy && (
+                              <span>By: {user.bannedBy.name || user.bannedBy.email}</span>
+                            )}
                           </div>
                         </div>
                         <div className="flex items-center space-x-2">
@@ -1562,5 +1833,6 @@ function DonationsManagementContent() {
     </div>
   )
 }
+
 
 
