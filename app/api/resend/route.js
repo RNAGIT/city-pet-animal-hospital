@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import nodemailer from "nodemailer";
-import User from "@/models/user";
+import User from "@/lib/models/User.js";
 import { connectToDatabase } from "@/lib/mongodb";
 
 export async function POST(request) {
