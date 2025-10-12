@@ -1,4 +1,3 @@
-// app/admin/users/page.js
 "use client";
 import { SessionProvider } from "next-auth/react";
 import { useSession, signOut } from "next-auth/react";
@@ -207,6 +206,40 @@ function UserManagement() {
     } catch (error) {
       console.error("Error exporting staff data:", error);
       showProfessionalMessage("error", "Export Error", `An error occurred while exporting staff data: ${error.message}`);
+    }
+  };
+
+  const handleExportUsers = async () => {
+    try {
+      const response = await fetch("/api/admin/export-users", {
+        method: "GET"
+      });
+
+      if (response.ok) {
+        // Get the PDF blob
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        
+        // Create download link
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `user-management-${new Date().toISOString().split('T')[0]}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        
+        // Clean up
+        window.URL.revokeObjectURL(url);
+        document.body.removeChild(a);
+        
+        // Show professional success message
+        showProfessionalMessage("success", "Export Successful", "User management report has been downloaded successfully. The PDF file contains comprehensive user details, statistics, and professional formatting.");
+      } else {
+        const errorData = await response.json();
+        showProfessionalMessage("error", "Export Failed", `Failed to export user data: ${errorData.error || 'Unknown error'}`);
+      }
+    } catch (error) {
+      console.error("Error exporting user data:", error);
+      showProfessionalMessage("error", "Export Error", `An error occurred while exporting user data: ${error.message}`);
     }
   };
 
@@ -620,6 +653,24 @@ function UserManagement() {
             </div>
           </div>
 
+          {/* Responsive Action Buttons - Users Tab */}
+          {activeTab === "users" && (
+            <div className="bg-white border-b border-gray-200">
+              <div className="px-3 sm:px-4 md:px-6 py-3 sm:py-4">
+                <div className="flex flex-col sm:flex-row gap-2.5 sm:gap-3 md:gap-4">
+                  <button
+                    onClick={handleExportUsers}
+                    className="group bg-gradient-to-r from-emerald-600 to-emerald-700 text-white px-4 sm:px-6 py-3 sm:py-4 rounded-xl sm:rounded-2xl hover:shadow-lg transition-all duration-300 font-['Roboto'] flex items-center justify-center space-x-2 sm:space-x-3 admin-button text-sm sm:text-base font-semibold shadow-md hover:transform hover:scale-[1.02] touch-manipulation min-h-[48px] sm:min-h-[56px] flex-1"
+                  >
+                    <Users className="h-4 w-4 sm:h-5 sm:w-5 flex-shrink-0 transition-transform duration-300 group-hover:scale-110" />
+                    <span>Export PDF</span>
+                    <div className="hidden sm:block w-1.5 h-1.5 sm:w-2 sm:h-2 bg-white/30 rounded-full animate-pulse"></div>
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
               {/*add staff*/}
           {/* Responsive Action Buttons - Staff Tab Only */}
           {activeTab === "staff" && (
@@ -836,7 +887,7 @@ function UserManagement() {
                         <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                           <div className="flex items-center space-x-2">
                             {/* View button - admins can view all staff members including super admins */}
-                            {(user.role === "admin" || user.role === "superAdmin") && (
+                            {(user.role === "admin" || user.role === "superAdmin" || user.role === "user") && (
                               <button
                                 onClick={() => handleViewClick(user)}
                                 className="p-2 text-green-600 hover:text-green-900 hover:bg-green-50 rounded-lg transition-all flex-shrink-0"
@@ -976,7 +1027,7 @@ function UserManagement() {
                             {/* Quick Actions */}
                             {activeTab !== "logged" && (
                               <div className="flex items-center space-x-1 sm:space-x-2 ml-2">
-                                {(user.role === "admin" || user.role === "superAdmin") && (
+                                {(user.role === "admin" || user.role === "superAdmin" || user.role === "user") && (
                                   <button
                                     onClick={() => handleViewClick(user)}
                                     className="p-1.5 sm:p-2 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg sm:rounded-xl transition-all mobile-action-button group/btn flex-shrink-0"
@@ -1298,7 +1349,9 @@ function UserManagement() {
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
           <div className="bg-white rounded-xl p-5 sm:p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl modal-content mobile-modal">
             <div className="flex items-center justify-between mb-6">
-              <h3 className="text-xl sm:text-2xl font-semibold text-[#1C1C1C] font-['Poppins']">Staff Details</h3>
+              <h3 className="text-xl sm:text-2xl font-semibold text-[#1C1C1C] font-['Poppins']">
+                {viewUser.role === "user" ? "User Details" : "Staff Details"}
+              </h3>
               <button
                 onClick={handleViewClose}
                 className="text-[#666666] hover:text-[#1C1C1C] p-2 rounded-lg hover:bg-gray-100 transition-all touch-manipulation"
@@ -1308,143 +1361,236 @@ function UserManagement() {
             </div>
 
             <div className="space-y-6">
-              {/* Profile Header */}
-              <div className="flex items-center space-x-4 p-4 bg-gray-50 rounded-lg">
-                <div className="h-16 w-16 rounded-full bg-[#6D9886] flex items-center justify-center">
-                  <span className="text-white font-bold text-xl">
-                    {viewUser.name?.charAt(0)?.toUpperCase() || viewUser.email?.charAt(0)?.toUpperCase()}
-                  </span>
-                </div>
-                <div>
-                  <h4 className="text-lg font-semibold text-[#1C1C1C] font-['Poppins']">
-                    {viewUser.name || "N/A"}
-                  </h4>
-                  <p className="text-[#666666] font-['Roboto']">{viewUser.email}</p>
-                  <div className="flex items-center space-x-2 mt-1">
-                    <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getRoleColor(viewUser.role)}`}>
-                      {viewUser.role || "user"}
-                    </span>
-                    <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getStatusColor(viewUser.status)}`}>
-                      {viewUser.status || "Active"}
-                    </span>
+              {viewUser.role === "user" ? (
+                // Different view for regular users
+                <>
+                  {/* User Header */}
+                  <div className="flex flex-col items-center text-center p-4 bg-gray-50 rounded-lg space-y-4">
+                    <div className="h-20 w-20 rounded-full bg-[#6D9886] flex items-center justify-center">
+                      <span className="text-white font-bold text-2xl">
+                        {viewUser.name?.charAt(0)?.toUpperCase() || viewUser.email?.charAt(0)?.toUpperCase()}
+                      </span>
+                    </div>
+                    <div>
+                      <h4 className="text-xl font-semibold text-[#1C1C1C] font-['Poppins']">
+                        {viewUser.name || "N/A"}
+                      </h4>
+                      <p className="text-[#666666] font-['Roboto']">{viewUser.email}</p>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <span className={`inline-flex px-3 py-1 text-sm font-semibold rounded-full ${getRoleColor(viewUser.role)}`}>
+                        {viewUser.role || "user"}
+                      </span>
+                      <span className={`inline-flex px-3 py-1 text-sm font-semibold rounded-full ${getStatusColor(viewUser.status)}`}>
+                        {viewUser.status || "Active"}
+                      </span>
+                    </div>
                   </div>
-                </div>
-              </div>
 
-              {/* Staff Information */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {/* Personal Information */}
-                <div className="space-y-4">
-                  <h5 className="text-lg font-semibold text-[#1C1C1C] font-['Poppins'] border-b border-gray-200 pb-2">
-                    Personal Information
-                  </h5>
-                  
-                  <div className="space-y-3">
-                    <div>
-                      <label className="block text-sm font-medium text-[#666666] font-['Roboto']">Full Name</label>
-                      <p className="text-[#1C1C1C] font-['Roboto']">{viewUser.name || "N/A"}</p>
+                  {/* User Information List */}
+                  <div className="space-y-4">
+                    <h5 className="text-lg font-semibold text-[#1C1C1C] font-['Poppins']">User Information</h5>
+                    <ul className="space-y-3">
+                      <li className="flex items-center space-x-3 text-[#1C1C1C] font-['Roboto']">
+                        <Mail className="h-5 w-5 text-[#6D9886] flex-shrink-0" />
+                        <span>Email: {viewUser.email || "N/A"}</span>
+                      </li>
+                      {viewUser.phone && (
+                        <li className="flex items-center space-x-3 text-[#1C1C1C] font-['Roboto']">
+                          <Phone className="h-5 w-5 text-[#6D9886] flex-shrink-0" />
+                          <span>Phone: {viewUser.phone}</span>
+                        </li>
+                      )}
+                      <li className="flex items-center space-x-3 text-[#1C1C1C] font-['Roboto']">
+                        <UserCheck className="h-5 w-5 text-[#6D9886] flex-shrink-0" />
+                        <span>Status: {viewUser.status || "N/A"}</span>
+                      </li>
+                      <li className="flex items-center space-x-3 text-[#1C1C1C] font-['Roboto']">
+                        <Calendar className="h-5 w-5 text-[#6D9886] flex-shrink-0" />
+                        <span>
+                          Last Login:{" "}
+                          {viewUser.lastLogin 
+                            ? new Date(viewUser.lastLogin).toLocaleString('en-US', {
+                                year: 'numeric',
+                                month: 'long',
+                                day: 'numeric',
+                                hour: '2-digit',
+                                minute: '2-digit',
+                                hour12: true
+                              })
+                            : "Never"
+                          }
+                        </span>
+                      </li>
+                      <li className="flex items-center space-x-3 text-[#1C1C1C] font-['Roboto']">
+                        <Calendar className="h-5 w-5 text-[#6D9886] flex-shrink-0" />
+                        <span>
+                          Joined On:{" "}
+                          {viewUser.createdAt 
+                            ? new Date(viewUser.createdAt).toLocaleDateString('en-US', {
+                                year: 'numeric',
+                                month: 'long',
+                                day: 'numeric'
+                              })
+                            : "N/A"
+                          }
+                        </span>
+                      </li>
+                    </ul>
+                  </div>
+
+                  {/* Action Buttons - No Edit for Users */}
+                  <div className="flex justify-center pt-6 border-t border-gray-200 mt-6">
+                    <button
+                      onClick={handleViewClose}
+                      className="px-6 py-3 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-all font-['Roboto'] font-medium text-base touch-manipulation min-h-[48px]"
+                    >
+                      Close
+                    </button>
+                  </div>
+                </>
+              ) : (
+                // Original staff view
+                <>
+                  {/* Profile Header */}
+                  <div className="flex items-center space-x-4 p-4 bg-gray-50 rounded-lg">
+                    <div className="h-16 w-16 rounded-full bg-[#6D9886] flex items-center justify-center">
+                      <span className="text-white font-bold text-xl">
+                        {viewUser.name?.charAt(0)?.toUpperCase() || viewUser.email?.charAt(0)?.toUpperCase()}
+                      </span>
                     </div>
-                    
                     <div>
-                      <label className="block text-sm font-medium text-[#666666] font-['Roboto']">Email Address</label>
-                      <p className="text-[#1C1C1C] font-['Roboto']">{viewUser.email || "N/A"}</p>
-                    </div>
-                    
-                    {viewUser.phone && (
-                      <div>
-                        <label className="block text-sm font-medium text-[#666666] font-['Roboto']">Phone Number</label>
-                        <p className="text-[#1C1C1C] font-['Roboto']">{viewUser.phone}</p>
+                      <h4 className="text-lg font-semibold text-[#1C1C1C] font-['Poppins']">
+                        {viewUser.name || "N/A"}
+                      </h4>
+                      <p className="text-[#666666] font-['Roboto']">{viewUser.email}</p>
+                      <div className="flex items-center space-x-2 mt-1">
+                        <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getRoleColor(viewUser.role)}`}>
+                          {viewUser.role || "user"}
+                        </span>
+                        <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getStatusColor(viewUser.status)}`}>
+                          {viewUser.status || "Active"}
+                        </span>
                       </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* Professional Information */}
-                <div className="space-y-4">
-                  <h5 className="text-lg font-semibold text-[#1C1C1C] font-['Poppins'] border-b border-gray-200 pb-2">
-                    Professional Information
-                  </h5>
-                  
-                  <div className="space-y-3">
-                    <div>
-                      <label className="block text-sm font-medium text-[#666666] font-['Roboto']">Acess Level</label>
-                      <p className="text-[#1C1C1C] font-['Roboto'] capitalize">{viewUser.role || "N/A"}</p>
                     </div>
+                  </div>
+
+                  {/* Staff Information */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    {/* Personal Information */}
+                    <div className="space-y-4">
+                      <h5 className="text-lg font-semibold text-[#1C1C1C] font-['Poppins'] border-b border-gray-200 pb-2">
+                        Personal Information
+                      </h5>
+                      
+                      <div className="space-y-3">
+                        <div>
+                          <label className="block text-sm font-medium text-[#666666] font-['Roboto']">Full Name</label>
+                          <p className="text-[#1C1C1C] font-['Roboto']">{viewUser.name || "N/A"}</p>
+                        </div>
+                        
+                        <div>
+                          <label className="block text-sm font-medium text-[#666666] font-['Roboto']">Email Address</label>
+                          <p className="text-[#1C1C1C] font-['Roboto']">{viewUser.email || "N/A"}</p>
+                        </div>
+                        
+                        {viewUser.phone && (
+                          <div>
+                            <label className="block text-sm font-medium text-[#666666] font-['Roboto']">Phone Number</label>
+                            <p className="text-[#1C1C1C] font-['Roboto']">{viewUser.phone}</p>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Professional Information */}
+                    <div className="space-y-4">
+                      <h5 className="text-lg font-semibold text-[#1C1C1C] font-['Poppins'] border-b border-gray-200 pb-2">
+                        Professional Information
+                      </h5>
+                      
+                      <div className="space-y-3">
+                        <div>
+                          <label className="block text-sm font-medium text-[#666666] font-['Roboto']">Acess Level</label>
+                          <p className="text-[#1C1C1C] font-['Roboto'] capitalize">{viewUser.role || "N/A"}</p>
+                        </div>
+                        
+                        <div>
+                          <label className="block text-sm font-medium text-[#666666] font-['Roboto']">Status</label>
+                          <p className="text-[#1C1C1C] font-['Roboto']">{viewUser.status || "N/A"}</p>
+                        </div>
+                        
+                        <div>
+                          <label className="block text-sm font-medium text-[#666666] font-['Roboto']">Role</label>
+                          <p className="text-[#1C1C1C] font-['Roboto']">{viewUser.department || "N/A"}</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Activity Information */}
+                  <div className="space-y-4">
+                    <h5 className="text-lg font-semibold text-[#1C1C1C] font-['Poppins'] border-b border-gray-200 pb-2">
+                      Activity Information
+                    </h5>
                     
-                    <div>
-                      <label className="block text-sm font-medium text-[#666666] font-['Roboto']">Status</label>
-                      <p className="text-[#1C1C1C] font-['Roboto']">{viewUser.status || "N/A"}</p>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-[#666666] font-['Roboto']">Last Login</label>
+                        <p className="text-[#1C1C1C] font-['Roboto']">
+                          {viewUser.lastLogin 
+                            ? new Date(viewUser.lastLogin).toLocaleString('en-US', {
+                                year: 'numeric',
+                                month: 'long',
+                                day: 'numeric',
+                                hour: '2-digit',
+                                minute: '2-digit',
+                                hour12: true
+                              })
+                            : "Never"
+                          }
+                        </p>
+                      </div>
+                      
+                      <div>
+                        <label className="block text-sm font-medium text-[#666666] font-['Roboto']">Account Created</label>
+                        <p className="text-[#1C1C1C] font-['Roboto']">
+                          {viewUser.createdAt 
+                            ? new Date(viewUser.createdAt).toLocaleDateString('en-US', {
+                                year: 'numeric',
+                                month: 'long',
+                                day: 'numeric'
+                              })
+                            : "N/A"
+                          }
+                        </p>
+                      </div>
                     </div>
+                  </div>
+
+                  {/* Action Buttons */}
+                  <div className="flex flex-col sm:flex-row gap-3 pt-6 border-t border-gray-200 mt-6">
+                    <button
+                      onClick={() => {
+                        handleViewClose();
+                        handleEditClick(viewUser);
+                      }}
+                      className="flex items-center justify-center space-x-2 px-4 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-all font-['Roboto'] font-medium text-base touch-manipulation min-h-[48px] flex-1 sm:flex-none"
+                    >
+                      <Edit className="h-5 w-5" />
+                      <span>Edit Staff</span>
+                    </button>
                     
-                    <div>
-                      <label className="block text-sm font-medium text-[#666666] font-['Roboto']">Role</label>
-                      <p className="text-[#1C1C1C] font-['Roboto']">{viewUser.department || "N/A"}</p>
-                    </div>
+                    <button
+                      onClick={handleViewClose}
+                      className="flex items-center justify-center space-x-2 px-4 py-3 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-all font-['Roboto'] font-medium text-base touch-manipulation min-h-[48px] flex-1 sm:flex-none"
+                    >
+                      <X className="h-5 w-5" />
+                      <span>Close</span>
+                    </button>
                   </div>
-                </div>
-              </div>
-
-              {/* Activity Information */}
-              <div className="space-y-4">
-                <h5 className="text-lg font-semibold text-[#1C1C1C] font-['Poppins'] border-b border-gray-200 pb-2">
-                  Activity Information
-                </h5>
-                
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-[#666666] font-['Roboto']">Last Login</label>
-                    <p className="text-[#1C1C1C] font-['Roboto']">
-                      {viewUser.lastLogin 
-                        ? new Date(viewUser.lastLogin).toLocaleString('en-US', {
-                            year: 'numeric',
-                            month: 'long',
-                            day: 'numeric',
-                            hour: '2-digit',
-                            minute: '2-digit',
-                            hour12: true
-                          })
-                        : "Never"
-                      }
-                    </p>
-                  </div>
-                  
-                  <div>
-                    <label className="block text-sm font-medium text-[#666666] font-['Roboto']">Account Created</label>
-                    <p className="text-[#1C1C1C] font-['Roboto']">
-                      {viewUser.createdAt 
-                        ? new Date(viewUser.createdAt).toLocaleDateString('en-US', {
-                            year: 'numeric',
-                            month: 'long',
-                            day: 'numeric'
-                          })
-                        : "N/A"
-                      }
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Action Buttons */}
-              <div className="flex flex-col sm:flex-row gap-3 pt-6 border-t border-gray-200 mt-6">
-                <button
-                  onClick={() => {
-                    handleViewClose();
-                    handleEditClick(viewUser);
-                  }}
-                  className="flex items-center justify-center space-x-2 px-4 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-all font-['Roboto'] font-medium text-base touch-manipulation min-h-[48px] flex-1 sm:flex-none"
-                >
-                  <Edit className="h-5 w-5" />
-                  <span>Edit Staff</span>
-                </button>
-                
-                <button
-                  onClick={handleViewClose}
-                  className="flex items-center justify-center space-x-2 px-4 py-3 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-all font-['Roboto'] font-medium text-base touch-manipulation min-h-[48px] flex-1 sm:flex-none"
-                >
-                  <X className="h-5 w-5" />
-                  <span>Close</span>
-                </button>
-              </div>
+                </>
+              )}
             </div>
           </div>
         </div>
