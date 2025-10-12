@@ -1,12 +1,12 @@
-const { NextResponse } = require("next/server");
-const { connectToDatabase } = require("../../../lib/mongodb");
+import { NextResponse } from "next/server";
+import { connectToDatabase } from "../../../lib/mongodb";
 
 // Utility function to find user by email
 async function findUserByEmail(users, email) {
   return await users.findOne({ email });
 }
 
-exports.POST = async function POST(request) {
+export async function POST(request) {
   try {
     const { users } = await connectToDatabase();
     const { email, code } = await request.json();

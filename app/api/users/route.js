@@ -1,15 +1,27 @@
-const { NextResponse } = require("next/server");
-const bcrypt = require("bcryptjs");
-const nodemailer = require("nodemailer");
-const { connectToDatabase } = require("../../../lib/mongodb");
+import { NextResponse } from "next/server";
+import bcrypt from "bcryptjs";
+import nodemailer from "nodemailer";
+import { connectToDatabase } from "../../../lib/mongodb";
 
 // Utility function to find user by email
 async function findUserByEmail(users, email) {
   return await users.findOne({ email });
 }
 
-exports.POST = async function POST(request) {
+export async function POST(request) {
   try {
+    // Check if email configuration is available
+    if (!process.env.EMAIL_USER || !process.env.EMAIL_PASSWORD || !process.env.EMAIL_FROM) {
+      console.error("Email configuration missing:", {
+        EMAIL_USER: !!process.env.EMAIL_USER,
+        EMAIL_PASSWORD: !!process.env.EMAIL_PASSWORD,
+        EMAIL_FROM: !!process.env.EMAIL_FROM
+      });
+      return NextResponse.json({ 
+        error: "Email service not configured. Please contact support." 
+      }, { status: 500 });
+    }
+
     const { users } = await connectToDatabase();
     const { name, email, phone, password } = await request.json();
 
@@ -61,7 +73,7 @@ exports.POST = async function POST(request) {
 
     const transporter = nodemailer.createTransport({
       service: "gmail",
-      auth: { user: process.env.EMAIL_USER, pass: process.env.EMAIL_PASS },
+      auth: { user: process.env.EMAIL_USER, pass: process.env.EMAIL_PASSWORD },
     });
     const mailOptions = {
       from: process.env.EMAIL_FROM,
@@ -75,8 +87,14 @@ exports.POST = async function POST(request) {
         <p>Click <a href="http://localhost:3000/verify?email=${encodeURIComponent(email)}">here</a> to verify.</p>
       `,
     };
-    await transporter.sendMail(mailOptions);
-    console.log("Verification email sent to:", email);
+    try {
+      await transporter.sendMail(mailOptions);
+      console.log("Verification email sent to:", email);
+    } catch (emailError) {
+      console.error("Email sending failed:", emailError);
+      // Don't fail the signup if email fails, but log it
+      console.warn("User created but verification email failed to send");
+    }
 
     return NextResponse.json(
       { message: "User created, please check your email to verify your account within 5 minutes" },
@@ -84,6 +102,16 @@ exports.POST = async function POST(request) {
     );
   } catch (error) {
     console.error("Signup error:", error);
-    return NextResponse.json({ error: error.message || "Failed to create user" }, { status: 500 });
+    // Provide more specific error messages
+    if (error.code === 11000) {
+      return NextResponse.json({ error: "Email already exists" }, { status: 400 });
+    }
+    if (error.name === 'ValidationError') {
+      return NextResponse.json({ error: "Invalid data provided" }, { status: 400 });
+    }
+    return NextResponse.json({ 
+      error: error.message || "Failed to create user",
+      details: process.env.NODE_ENV === 'development' ? error.stack : undefined
+    }, { status: 500 });
   }
 };
