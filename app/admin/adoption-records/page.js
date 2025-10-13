@@ -32,10 +32,12 @@ import {
   DollarSign,
   FileText,
   PawPrint,
-  Bell
+  Bell,
+  Download
 } from "lucide-react"
 import { signOut } from "next-auth/react"
 import Head from "next/head"
+import { generateAdoptionRecordsPDF } from "@/lib/pdf-utils"
 
 export default function AdoptionRecordsWrapper() {
   return (
@@ -63,6 +65,7 @@ function AdoptionRecordsPage() {
   const [currentPage, setCurrentPage] = useState(1)
   const [totalPages, setTotalPages] = useState(1)
   const [updating, setUpdating] = useState(false)
+  const [exporting, setExporting] = useState(false)
 
   const sidebarItems = [
     { name: "Dashboard", href: "/admin/dashboard", icon: BarChart3 },
@@ -146,6 +149,44 @@ function AdoptionRecordsPage() {
       alert('Error updating application status')
     } finally {
       setUpdating(false)
+    }
+  }
+
+  // Export applications to PDF
+  const exportToPDF = async () => {
+    try {
+      setExporting(true)
+      
+      // Build query parameters
+      const params = new URLSearchParams()
+      if (statusFilter) params.append('status', statusFilter)
+      if (searchTerm) params.append('search', searchTerm)
+      
+      // Fetch all applications for export
+      const response = await fetch(`/api/adoption-applications/export?${params}`)
+      const result = await response.json()
+      
+      if (result.success) {
+        // Generate PDF with the fetched data
+        const pdfResult = await generateAdoptionRecordsPDF(result.data)
+        
+        if (pdfResult.success) {
+          console.log(`PDF exported successfully: ${pdfResult.fileName}`)
+          // Show success message
+          alert(`PDF exported successfully! File: ${pdfResult.fileName}`)
+        } else {
+          console.error('Failed to generate PDF:', pdfResult.error)
+          alert('Failed to generate PDF. Please try again.')
+        }
+      } else {
+        console.error('Failed to fetch applications:', result.error)
+        alert('Failed to fetch applications for export. Please try again.')
+      }
+    } catch (error) {
+      console.error('Error exporting PDF:', error)
+      alert('Error exporting PDF. Please try again.')
+    } finally {
+      setExporting(false)
     }
   }
 
@@ -321,6 +362,21 @@ function AdoptionRecordsPage() {
                 <option value="rejected">Rejected</option>
                 <option value="adopted">Adopted</option>
               </select>
+            </div>
+            <div className="flex items-center">
+              <button
+                onClick={exportToPDF}
+                disabled={exporting || filteredApplications.length === 0}
+                className="flex items-center space-x-2 px-4 py-3 bg-[#6D9886] text-white rounded-xl hover:bg-[#5a8070] transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-['Roboto'] font-medium"
+              >
+                <Download className="h-4 w-4" />
+                <span>
+                  {exporting 
+                    ? 'Exporting...' 
+                    : `Export PDF ${filteredApplications.length > 0 ? `(${filteredApplications.length})` : ''}`
+                  }
+                </span>
+              </button>
             </div>
           </div>
         </div>
