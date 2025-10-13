@@ -65,6 +65,8 @@ function AttendanceManagement() {
   const [viewAttendance, setViewAttendance] = useState(null);
   const [summary, setSummary] = useState(null);
   const [viewMode, setViewMode] = useState("daily"); // daily, monthly, summary
+  const [showDataSync, setShowDataSync] = useState(false);
+  const [syncStatus, setSyncStatus] = useState(null);
 
   const sidebarItems = [
     { name: "Dashboard", href: "/admin/dashboard", icon: BarChart3 },
@@ -223,6 +225,18 @@ function AttendanceManagement() {
       }
     } catch (error) {
       console.error("Error deleting attendance:", error);
+    }
+  };
+
+  const checkDataStatus = async () => {
+    try {
+      const response = await fetch('/api/admin/sync-attendance');
+      if (response.ok) {
+        const data = await response.json();
+        setSyncStatus(data.summary);
+      }
+    } catch (error) {
+      console.error("Error checking data status:", error);
     }
   };
 
@@ -546,6 +560,13 @@ function AttendanceManagement() {
                       <Download className="h-4 w-4" />
                       <span>Excel</span>
                     </button>
+                    <button
+                      onClick={() => setShowDataSync(true)}
+                      className="flex items-center space-x-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-all text-sm font-medium"
+                    >
+                      <Settings className="h-4 w-4" />
+                      <span>Data Sync</span>
+                    </button>
                   </div>
                 </div>
               </div>
@@ -723,6 +744,117 @@ function AttendanceManagement() {
               <div className="mt-8 flex justify-end">
                 <button
                   onClick={() => setViewAttendance(null)}
+                  className="px-6 py-3 bg-[#6D9886] text-white rounded-lg hover:bg-[#5a8070] transition-all font-['Roboto'] font-medium text-base"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Data Sync Modal */}
+      {showDataSync && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+            <div className="p-6">
+              <div className="flex items-center justify-between mb-6">
+                <h3 className="text-2xl font-bold text-[#1C1C1C] font-['Poppins']">
+                  Data Sync & Status
+                </h3>
+                <button
+                  onClick={() => setShowDataSync(false)}
+                  className="text-[#666666] hover:text-[#1C1C1C] p-2 rounded-lg hover:bg-gray-100 transition-all"
+                >
+                  <X className="h-6 w-6" />
+                </button>
+              </div>
+
+              <div className="space-y-6">
+                {/* Current Database Status */}
+                <div className="bg-gray-50 rounded-lg p-4">
+                  <h4 className="text-lg font-semibold text-[#1C1C1C] mb-3 font-['Roboto']">Current Database Status</h4>
+                  {syncStatus ? (
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div className="text-center">
+                        <div className="text-2xl font-bold text-[#6D9886]">{syncStatus.totalAttendanceRecords}</div>
+                        <div className="text-sm text-gray-600">Attendance Records</div>
+                      </div>
+                      <div className="text-center">
+                        <div className="text-2xl font-bold text-[#6D9886]">{syncStatus.totalUsers}</div>
+                        <div className="text-sm text-gray-600">Total Users</div>
+                      </div>
+                      <div className="text-center">
+                        <div className="text-2xl font-bold text-[#6D9886]">{syncStatus.staffUsers}</div>
+                        <div className="text-sm text-gray-600">Staff Members</div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="text-center py-4">
+                      <button
+                        onClick={checkDataStatus}
+                        className="px-4 py-2 bg-[#6D9886] text-white rounded-lg hover:bg-[#5a8070] transition-all"
+                      >
+                        Check Status
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {/* Instructions */}
+                <div className="bg-blue-50 rounded-lg p-4">
+                  <h4 className="text-lg font-semibold text-[#1C1C1C] mb-3 font-['Roboto']">Data Migration Instructions</h4>
+                  <div className="space-y-3 text-sm text-gray-700">
+                    <div className="flex items-start space-x-2">
+                      <span className="font-semibold">1.</span>
+                      <span>To migrate data from localhost to Vercel, run the export script on your local machine:</span>
+                    </div>
+                    <div className="bg-gray-800 text-green-400 p-3 rounded font-mono text-xs">
+                      node scripts/export-attendance.js
+                    </div>
+                    <div className="flex items-start space-x-2">
+                      <span className="font-semibold">2.</span>
+                      <span>Then run the import script on your Vercel deployment or update your production database directly.</span>
+                    </div>
+                    <div className="flex items-start space-x-2">
+                      <span className="font-semibold">3.</span>
+                      <span>Alternatively, you can manually add attendance records using the "Add Record" button above.</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Recent Records */}
+                {syncStatus?.recentRecords && syncStatus.recentRecords.length > 0 && (
+                  <div className="bg-gray-50 rounded-lg p-4">
+                    <h4 className="text-lg font-semibold text-[#1C1C1C] mb-3 font-['Roboto']">Recent Records</h4>
+                    <div className="space-y-2 max-h-40 overflow-y-auto">
+                      {syncStatus.recentRecords.map((record, index) => (
+                        <div key={index} className="flex items-center justify-between p-2 bg-white rounded border">
+                          <div>
+                            <span className="font-medium">{record.staffName}</span>
+                            <span className="text-sm text-gray-500 ml-2">
+                              {new Date(record.date).toLocaleDateString()}
+                            </span>
+                          </div>
+                          <span className={`px-2 py-1 rounded text-xs ${
+                            record.status === 'Present' ? 'bg-green-100 text-green-800' :
+                            record.status === 'Absent' ? 'bg-red-100 text-red-800' :
+                            'bg-yellow-100 text-yellow-800'
+                          }`}>
+                            {record.status}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Close Button */}
+              <div className="mt-8 flex justify-end">
+                <button
+                  onClick={() => setShowDataSync(false)}
                   className="px-6 py-3 bg-[#6D9886] text-white rounded-lg hover:bg-[#5a8070] transition-all font-['Roboto'] font-medium text-base"
                 >
                   Close
