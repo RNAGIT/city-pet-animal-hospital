@@ -1,10 +1,10 @@
-// app/admin/users/page.js
 "use client";
 import { SessionProvider } from "next-auth/react";
 import { useSession, signOut } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
-import { Edit, X, Search, Filter, Trash2, CheckSquare, Square, Users, UserCheck, UserX, Calendar, Mail, Phone, Heart, BarChart3, Settings, Menu, LogOut, DollarSign, Activity, PawPrint, FileText } from "lucide-react";
+import { Edit, X, Search, Filter, Trash2, CheckSquare, Square, Users, UserCheck, UserX, Calendar, Mail, Phone, Heart, BarChart3, Settings, Menu, LogOut, DollarSign, Activity, PawPrint, FileText, Clock, CheckCircle, XCircle, AlertCircle, Download, Plus, Eye } from "lucide-react";
+import { formatSriLankanTime, toFormDateTimeString, fromFormDateTimeString, getCurrentSriLankanTime } from "@/lib/timezone-utils";
 import Link from "next/link";
 import Image from "next/image";
 import AdminProtected from "@/components/AdminProtected";
@@ -49,6 +49,22 @@ function UserManagement() {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [viewUser, setViewUser] = useState(null);
   const [showViewModal, setShowViewModal] = useState(false);
+  const [attendance, setAttendance] = useState([]);
+  const [attendanceLoading, setAttendanceLoading] = useState(false);
+  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
+  const [showAttendanceModal, setShowAttendanceModal] = useState(false);
+  const [editAttendance, setEditAttendance] = useState(null);
+  const [viewAttendance, setViewAttendance] = useState(null);
+  const [attendanceForm, setAttendanceForm] = useState({
+    staffId: "",
+    date: new Date().toISOString().split('T')[0],
+    status: "Present",
+    checkInTime: "",
+    checkOutTime: "",
+    leaveType: "",
+    leaveReason: "",
+    notes: ""
+  });
 
   const sidebarItems = [
     { name: "Dashboard", href: "/admin/dashboard", icon: BarChart3 },
@@ -71,7 +87,10 @@ function UserManagement() {
     if (status === "loading") return;
     
     fetchUsers();
-  }, [session, status, router]);
+    if (activeTab === "attendance") {
+      fetchAttendance();
+    }
+  }, [session, status, router, activeTab, selectedDate]);
 
 //users from api
   const fetchUsers = async () => {
@@ -212,6 +231,40 @@ function UserManagement() {
     }
   };
 
+  const handleExportUsers = async () => {
+    try {
+      const response = await fetch("/api/admin/export-users", {
+        method: "GET"
+      });
+
+      if (response.ok) {
+        // Get the PDF blob
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        
+        // Create download link
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `user-management-${new Date().toISOString().split('T')[0]}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        
+        // Clean up
+        window.URL.revokeObjectURL(url);
+        document.body.removeChild(a);
+        
+        // Show professional success message
+        showProfessionalMessage("success", "Export Successful", "User management report has been downloaded successfully. The PDF file contains comprehensive user details, statistics, and professional formatting.");
+      } else {
+        const errorData = await response.json();
+        showProfessionalMessage("error", "Export Failed", `Failed to export user data: ${errorData.error || 'Unknown error'}`);
+      }
+    } catch (error) {
+      console.error("Error exporting user data:", error);
+      showProfessionalMessage("error", "Export Error", `An error occurred while exporting user data: ${error.message}`);
+    }
+  };
+
   const showProfessionalMessage = (type, title, message) => {
     // Create professional modal
     const modal = document.createElement('div');
@@ -243,6 +296,110 @@ function UserManagement() {
           modal.remove();
         }
       }, 5000);
+    }
+  };
+
+  // Attendance functions
+  const fetchAttendance = async () => {
+    try {
+      setAttendanceLoading(true);
+      const response = await fetch(`/api/admin/attendance?date=${selectedDate}`);
+      if (response.ok) {
+        const data = await response.json();
+        setAttendance(data.attendance || []);
+      }
+    } catch (error) {
+      console.error("Error fetching attendance:", error);
+    } finally {
+      setAttendanceLoading(false);
+    }
+  };
+
+  const resetAttendanceForm = () => {
+    const currentSriLankanTime = getCurrentSriLankanTime();
+    setAttendanceForm({
+      staffId: "",
+      date: new Date().toISOString().split('T')[0],
+      status: "Present",
+      checkInTime: toFormDateTimeString(currentSriLankanTime),
+      checkOutTime: toFormDateTimeString(currentSriLankanTime),
+      leaveType: "",
+      leaveReason: "",
+      notes: ""
+    });
+  };
+
+  const handleAddAttendance = async (e) => {
+    e.preventDefault();
+    try {
+      const response = await fetch("/api/admin/attendance", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(attendanceForm)
+      });
+
+      if (response.ok) {
+        setShowAttendanceModal(false);
+        resetAttendanceForm();
+        fetchAttendance();
+      }
+    } catch (error) {
+      console.error("Error adding attendance:", error);
+    }
+  };
+
+  const handleEditAttendance = async (e) => {
+    e.preventDefault();
+    try {
+      const response = await fetch("/api/admin/attendance", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          attendanceId: editAttendance._id,
+          ...attendanceForm
+        })
+      });
+
+      if (response.ok) {
+        setEditAttendance(null);
+        fetchAttendance();
+      }
+    } catch (error) {
+      console.error("Error updating attendance:", error);
+    }
+  };
+
+  const handleDeleteAttendance = async (attendanceId) => {
+    if (!confirm("Are you sure you want to delete this attendance record?")) return;
+    
+    try {
+      const response = await fetch(`/api/admin/attendance?id=${attendanceId}`, {
+        method: "DELETE"
+      });
+
+      if (response.ok) {
+        fetchAttendance();
+      }
+    } catch (error) {
+      console.error("Error deleting attendance:", error);
+    }
+  };
+
+  const getAttendanceStatusIcon = (status) => {
+    switch (status) {
+      case "Present": return <CheckCircle className="h-4 w-4 text-green-600" />;
+      case "Absent": return <XCircle className="h-4 w-4 text-red-600" />;
+      case "Leave": return <AlertCircle className="h-4 w-4 text-yellow-600" />;
+      default: return <Clock className="h-4 w-4 text-gray-600" />;
+    }
+  };
+
+  const getAttendanceStatusColor = (status) => {
+    switch (status) {
+      case "Present": return "bg-green-100 text-green-800";
+      case "Absent": return "bg-red-100 text-red-800";
+      case "Leave": return "bg-yellow-100 text-yellow-800";
+      default: return "bg-gray-100 text-gray-800";
     }
   };
 
@@ -539,6 +696,7 @@ function UserManagement() {
                 {[
                   { id: "users", label: "Users", icon: Users, count: users.filter(u => u.role === "user").length },
                   { id: "staff", label: "Staff", icon: UserCheck, count: users.filter(u => u.role === "admin" || u.role === "superAdmin").length },
+                  { id: "attendance", label: "Attendance", icon: Clock, count: attendance.length },
                   { id: "logged", label: "Active", icon: UserX, count: users.filter(u => u.lastLogin && new Date(u.lastLogin) > new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)).length }
                 ].map((tab) => {
                   const Icon = tab.icon;
@@ -622,6 +780,24 @@ function UserManagement() {
             </div>
           </div>
 
+          {/* Responsive Action Buttons - Users Tab */}
+          {activeTab === "users" && (
+            <div className="bg-white border-b border-gray-200">
+              <div className="px-3 sm:px-4 md:px-6 py-3 sm:py-4">
+                <div className="flex flex-col sm:flex-row gap-2.5 sm:gap-3 md:gap-4">
+                  <button
+                    onClick={handleExportUsers}
+                    className="group bg-gradient-to-r from-emerald-600 to-emerald-700 text-white px-4 sm:px-6 py-3 sm:py-4 rounded-xl sm:rounded-2xl hover:shadow-lg transition-all duration-300 font-['Roboto'] flex items-center justify-center space-x-2 sm:space-x-3 admin-button text-sm sm:text-base font-semibold shadow-md hover:transform hover:scale-[1.02] touch-manipulation min-h-[48px] sm:min-h-[56px] flex-1"
+                  >
+                    <Users className="h-4 w-4 sm:h-5 sm:w-5 flex-shrink-0 transition-transform duration-300 group-hover:scale-110" />
+                    <span>Export PDF</span>
+                    <div className="hidden sm:block w-1.5 h-1.5 sm:w-2 sm:h-2 bg-white/30 rounded-full animate-pulse"></div>
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
               {/*add staff*/}
           {/* Responsive Action Buttons - Staff Tab Only */}
           {activeTab === "staff" && (
@@ -645,6 +821,57 @@ function UserManagement() {
                     <span>Export PDF</span>
                     <div className="hidden sm:block w-1.5 h-1.5 sm:w-2 sm:h-2 bg-white/30 rounded-full animate-pulse"></div>
                   </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Responsive Action Buttons - Attendance Tab Only */}
+          {activeTab === "attendance" && (
+            <div className="bg-white border-b border-gray-200">
+              <div className="px-3 sm:px-4 md:px-6 py-3 sm:py-4">
+                <div className="flex flex-col lg:flex-row gap-4">
+                  {/* Date Filter */}
+                  <div className="flex items-center space-x-2">
+                    <label className="text-sm font-medium text-[#666666] whitespace-nowrap">Date:</label>
+                    <input
+                      type="date"
+                      value={selectedDate}
+                      onChange={(e) => setSelectedDate(e.target.value)}
+                      className="px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#6D9886] text-sm"
+                    />
+                  </div>
+
+                  {/* Action Buttons */}
+                  <div className="flex flex-col sm:flex-row gap-2 sm:gap-4 ml-auto">
+                    <button
+                      onClick={() => {
+                        resetAttendanceForm();
+                        setShowAttendanceModal(true);
+                      }}
+                      className="group bg-gradient-to-r from-[#6D9886] to-[#5a8070] text-white px-4 sm:px-6 py-3 sm:py-4 rounded-xl sm:rounded-2xl hover:shadow-lg transition-all duration-300 font-['Roboto'] flex items-center justify-center space-x-2 sm:space-x-3 admin-button text-sm sm:text-base font-semibold shadow-md hover:transform hover:scale-[1.02] touch-manipulation min-h-[48px] sm:min-h-[56px]"
+                    >
+                      <Plus className="h-4 w-4 sm:h-5 sm:w-5 flex-shrink-0 transition-transform duration-300 group-hover:scale-110" />
+                      <span>Add Attendance</span>
+                    </button>
+                    
+                    <div className="flex space-x-2">
+                      <button
+                        onClick={() => window.open(`/api/admin/attendance/export?date=${selectedDate}&format=pdf`, '_blank')}
+                        className="group bg-gradient-to-r from-red-600 to-red-700 text-white px-4 sm:px-6 py-3 sm:py-4 rounded-xl sm:rounded-2xl hover:shadow-lg transition-all duration-300 font-['Roboto'] flex items-center justify-center space-x-2 sm:space-x-3 admin-button text-sm sm:text-base font-semibold shadow-md hover:transform hover:scale-[1.02] touch-manipulation min-h-[48px] sm:min-h-[56px]"
+                      >
+                        <Download className="h-4 w-4 sm:h-5 sm:w-5 flex-shrink-0 transition-transform duration-300 group-hover:scale-110" />
+                        <span>PDF</span>
+                      </button>
+                      <button
+                        onClick={() => window.open(`/api/admin/attendance/export?date=${selectedDate}&format=excel`, '_blank')}
+                        className="group bg-gradient-to-r from-green-600 to-green-700 text-white px-4 sm:px-6 py-3 sm:py-4 rounded-xl sm:rounded-2xl hover:shadow-lg transition-all duration-300 font-['Roboto'] flex items-center justify-center space-x-2 sm:space-x-3 admin-button text-sm sm:text-base font-semibold shadow-md hover:transform hover:scale-[1.02] touch-manipulation min-h-[48px] sm:min-h-[56px]"
+                      >
+                        <Download className="h-4 w-4 sm:h-5 sm:w-5 flex-shrink-0 transition-transform duration-300 group-hover:scale-110" />
+                        <span>Excel</span>
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -708,9 +935,116 @@ function UserManagement() {
           )}
           
 
+          {/* Attendance Tab Content */}
+          {activeTab === "attendance" && (
+            <div className="p-3 sm:p-4 md:p-6">
+              {attendanceLoading ? (
+                <div className="flex items-center justify-center py-12">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#6D9886]"></div>
+                </div>
+              ) : attendance.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-12">
+                  <Clock className="h-16 w-16 text-gray-400 mb-4" />
+                  <h3 className="text-lg font-medium text-gray-900 mb-2">No attendance records found</h3>
+                  <p className="text-gray-500 text-center mb-4">
+                    No attendance records for {new Date(selectedDate).toLocaleDateString()}.
+                  </p>
+                  <button
+                    onClick={() => setShowAttendanceModal(true)}
+                    className="bg-[#6D9886] text-white px-4 py-2 rounded-lg hover:bg-[#5a8070] transition-all font-medium"
+                  >
+                    Add First Record
+                  </button>
+                </div>
+              ) : (
+                <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+                  <div className="overflow-x-auto">
+                    <table className="w-full">
+                      <thead className="bg-gray-50">
+                        <tr>
+                          <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Staff Member</th>
+                          <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                          <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Check In</th>
+                          <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Check Out</th>
+                          <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Notes</th>
+                          <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody className="bg-white divide-y divide-gray-200">
+                        {attendance.map((record) => (
+                          <tr key={record._id} className="hover:bg-gray-50">
+                            <td className="px-4 py-4 whitespace-nowrap">
+                              <div>
+                                <div className="text-sm font-medium text-gray-900">{record.staffName}</div>
+                                <div className="text-sm text-gray-500">{record.staffEmail}</div>
+                              </div>
+                            </td>
+                            <td className="px-4 py-4 whitespace-nowrap">
+                              <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getAttendanceStatusColor(record.status)}`}>
+                                {getAttendanceStatusIcon(record.status)}
+                                <span className="ml-1">{record.status}</span>
+                              </span>
+                            </td>
+                            <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-900">
+                              {formatSriLankanTime(record.checkInTime)}
+                            </td>
+                            <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-900">
+                              {formatSriLankanTime(record.checkOutTime)}
+                            </td>
+                            <td className="px-4 py-4 text-sm text-gray-900 max-w-xs truncate">
+                              {record.notes || '-'}
+                            </td>
+                            <td className="px-4 py-4 whitespace-nowrap text-sm font-medium">
+                              <div className="flex space-x-2">
+                                <button
+                                  onClick={() => setViewAttendance(record)}
+                                  className="text-green-600 hover:text-green-900"
+                                  title="View Details"
+                                >
+                                  <Eye className="h-4 w-4" />
+                                </button>
+                                <button
+                                  onClick={() => {
+                                    setEditAttendance(record);
+                                    setAttendanceForm({
+                                      staffId: record.staffId._id || record.staffId,
+                                      date: new Date(record.date).toISOString().split('T')[0],
+                                      status: record.status,
+                                      checkInTime: record.checkInTime ? toFormDateTimeString(record.checkInTime) : "",
+                                      checkOutTime: record.checkOutTime ? toFormDateTimeString(record.checkOutTime) : "",
+                                      leaveType: record.leaveType || "",
+                                      leaveReason: record.leaveReason || "",
+                                      notes: record.notes || ""
+                                    });
+                                  }}
+                                  className="text-blue-600 hover:text-blue-900"
+                                  title="Edit"
+                                >
+                                  <Edit className="h-4 w-4" />
+                                </button>
+                                <button
+                                  onClick={() => handleDeleteAttendance(record._id)}
+                                  className="text-red-600 hover:text-red-900"
+                                  title="Delete"
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
           {/* user */}
           {/* Mobile-First Users Display */}
-          <div className={`${selectedUsers.length > 0 ? 'pb-32 lg:pb-6' : 'pb-6'}`}>
+          {activeTab !== "attendance" && (
+            <div className={`${selectedUsers.length > 0 ? 'pb-32 lg:pb-6' : 'pb-6'}`}>
             {/* Desktop Table */}
             <div className="hidden lg:block bg-white rounded-2xl shadow-sm overflow-hidden">
               <table className="w-full">
@@ -838,14 +1172,14 @@ function UserManagement() {
                         <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                           <div className="flex items-center space-x-2">
                             {/* View button - admins can view all staff members including super admins */}
-                            {(user.role === "admin" || user.role === "superAdmin") && (
+                            {(user.role === "admin" || user.role === "superAdmin" || user.role === "user") && (
                               <button
                                 onClick={() => handleViewClick(user)}
                                 className="p-2 text-green-600 hover:text-green-900 hover:bg-green-50 rounded-lg transition-all flex-shrink-0"
                                 title="View details"
                               >
                                 <svg className="h-4 w-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 616 0z" />
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 6 1 6 0z" />
                                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                                 </svg>
                               </button>
@@ -978,14 +1312,14 @@ function UserManagement() {
                             {/* Quick Actions */}
                             {activeTab !== "logged" && (
                               <div className="flex items-center space-x-1 sm:space-x-2 ml-2">
-                                {(user.role === "admin" || user.role === "superAdmin") && (
+                                {(user.role === "admin" || user.role === "superAdmin" || user.role === "user") && (
                                   <button
                                     onClick={() => handleViewClick(user)}
                                     className="p-1.5 sm:p-2 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg sm:rounded-xl transition-all mobile-action-button group/btn flex-shrink-0"
                                     title="View details"
                                   >
                                     <svg className="h-4 w-4 sm:h-5 sm:w-5 transition-transform duration-300 group-hover/btn:scale-110" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 616 0z" />
+                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 6 1 6 0z" />
                                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                                     </svg>
                                   </button>
@@ -1051,6 +1385,7 @@ function UserManagement() {
               </div>
             )}
           </div>
+          )}
         </main>
       </div>
 
@@ -1300,7 +1635,9 @@ function UserManagement() {
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
           <div className="bg-white rounded-xl p-5 sm:p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl modal-content mobile-modal">
             <div className="flex items-center justify-between mb-6">
-              <h3 className="text-xl sm:text-2xl font-semibold text-[#1C1C1C] font-['Poppins']">Staff Details</h3>
+              <h3 className="text-xl sm:text-2xl font-semibold text-[#1C1C1C] font-['Poppins']">
+                {viewUser.role === "user" ? "User Details" : "Staff Details"}
+              </h3>
               <button
                 onClick={handleViewClose}
                 className="text-[#666666] hover:text-[#1C1C1C] p-2 rounded-lg hover:bg-gray-100 transition-all touch-manipulation"
@@ -1310,141 +1647,528 @@ function UserManagement() {
             </div>
 
             <div className="space-y-6">
-              {/* Profile Header */}
-              <div className="flex items-center space-x-4 p-4 bg-gray-50 rounded-lg">
-                <div className="h-16 w-16 rounded-full bg-[#6D9886] flex items-center justify-center">
-                  <span className="text-white font-bold text-xl">
-                    {viewUser.name?.charAt(0)?.toUpperCase() || viewUser.email?.charAt(0)?.toUpperCase()}
-                  </span>
-                </div>
-                <div>
-                  <h4 className="text-lg font-semibold text-[#1C1C1C] font-['Poppins']">
-                    {viewUser.name || "N/A"}
-                  </h4>
-                  <p className="text-[#666666] font-['Roboto']">{viewUser.email}</p>
-                  <div className="flex items-center space-x-2 mt-1">
-                    <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getRoleColor(viewUser.role)}`}>
-                      {viewUser.role || "user"}
-                    </span>
-                    <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getStatusColor(viewUser.status)}`}>
-                      {viewUser.status || "Active"}
-                    </span>
+              {viewUser.role === "user" ? (
+                // Different view for regular users
+                <>
+                  {/* User Header */}
+                  <div className="flex flex-col items-center text-center p-4 bg-gray-50 rounded-lg space-y-4">
+                    <div className="h-20 w-20 rounded-full bg-[#6D9886] flex items-center justify-center">
+                      <span className="text-white font-bold text-2xl">
+                        {viewUser.name?.charAt(0)?.toUpperCase() || viewUser.email?.charAt(0)?.toUpperCase()}
+                      </span>
+                    </div>
+                    <div>
+                      <h4 className="text-xl font-semibold text-[#1C1C1C] font-['Poppins']">
+                        {viewUser.name || "N/A"}
+                      </h4>
+                      <p className="text-[#666666] font-['Roboto']">{viewUser.email}</p>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <span className={`inline-flex px-3 py-1 text-sm font-semibold rounded-full ${getRoleColor(viewUser.role)}`}>
+                        {viewUser.role || "user"}
+                      </span>
+                      <span className={`inline-flex px-3 py-1 text-sm font-semibold rounded-full ${getStatusColor(viewUser.status)}`}>
+                        {viewUser.status || "Active"}
+                      </span>
+                    </div>
                   </div>
-                </div>
-              </div>
 
-              {/* Staff Information */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {/* Personal Information */}
-                <div className="space-y-4">
-                  <h5 className="text-lg font-semibold text-[#1C1C1C] font-['Poppins'] border-b border-gray-200 pb-2">
-                    Personal Information
-                  </h5>
-                  
-                  <div className="space-y-3">
-                    <div>
-                      <label className="block text-sm font-medium text-[#666666] font-['Roboto']">Full Name</label>
-                      <p className="text-[#1C1C1C] font-['Roboto']">{viewUser.name || "N/A"}</p>
+                  {/* User Information List */}
+                  <div className="space-y-4">
+                    <h5 className="text-lg font-semibold text-[#1C1C1C] font-['Poppins']">User Information</h5>
+                    <ul className="space-y-3">
+                      <li className="flex items-center space-x-3 text-[#1C1C1C] font-['Roboto']">
+                        <Mail className="h-5 w-5 text-[#6D9886] flex-shrink-0" />
+                        <span>Email: {viewUser.email || "N/A"}</span>
+                      </li>
+                      {viewUser.phone && (
+                        <li className="flex items-center space-x-3 text-[#1C1C1C] font-['Roboto']">
+                          <Phone className="h-5 w-5 text-[#6D9886] flex-shrink-0" />
+                          <span>Phone: {viewUser.phone}</span>
+                        </li>
+                      )}
+                      <li className="flex items-center space-x-3 text-[#1C1C1C] font-['Roboto']">
+                        <UserCheck className="h-5 w-5 text-[#6D9886] flex-shrink-0" />
+                        <span>Status: {viewUser.status || "N/A"}</span>
+                      </li>
+                      <li className="flex items-center space-x-3 text-[#1C1C1C] font-['Roboto']">
+                        <Calendar className="h-5 w-5 text-[#6D9886] flex-shrink-0" />
+                        <span>
+                          Last Login:{" "}
+                          {viewUser.lastLogin 
+                            ? new Date(viewUser.lastLogin).toLocaleString('en-US', {
+                                year: 'numeric',
+                                month: 'long',
+                                day: 'numeric',
+                                hour: '2-digit',
+                                minute: '2-digit',
+                                hour12: true
+                              })
+                            : "Never"
+                          }
+                        </span>
+                      </li>
+                      <li className="flex items-center space-x-3 text-[#1C1C1C] font-['Roboto']">
+                        <Calendar className="h-5 w-5 text-[#6D9886] flex-shrink-0" />
+                        <span>
+                          Joined On:{" "}
+                          {viewUser.createdAt 
+                            ? new Date(viewUser.createdAt).toLocaleDateString('en-US', {
+                                year: 'numeric',
+                                month: 'long',
+                                day: 'numeric'
+                              })
+                            : "N/A"
+                          }
+                        </span>
+                      </li>
+                    </ul>
+                  </div>
+
+                  {/* Action Buttons - No Edit for Users */}
+                  <div className="flex justify-center pt-6 border-t border-gray-200 mt-6">
+                    <button
+                      onClick={handleViewClose}
+                      className="px-6 py-3 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-all font-['Roboto'] font-medium text-base touch-manipulation min-h-[48px]"
+                    >
+                      Close
+                    </button>
+                  </div>
+                </>
+              ) : (
+                // Original staff view
+                <>
+                  {/* Profile Header */}
+                  <div className="flex items-center space-x-4 p-4 bg-gray-50 rounded-lg">
+                    <div className="h-16 w-16 rounded-full bg-[#6D9886] flex items-center justify-center">
+                      <span className="text-white font-bold text-xl">
+                        {viewUser.name?.charAt(0)?.toUpperCase() || viewUser.email?.charAt(0)?.toUpperCase()}
+                      </span>
                     </div>
-                    
                     <div>
-                      <label className="block text-sm font-medium text-[#666666] font-['Roboto']">Email Address</label>
-                      <p className="text-[#1C1C1C] font-['Roboto']">{viewUser.email || "N/A"}</p>
-                    </div>
-                    
-                    {viewUser.phone && (
-                      <div>
-                        <label className="block text-sm font-medium text-[#666666] font-['Roboto']">Phone Number</label>
-                        <p className="text-[#1C1C1C] font-['Roboto']">{viewUser.phone}</p>
+                      <h4 className="text-lg font-semibold text-[#1C1C1C] font-['Poppins']">
+                        {viewUser.name || "N/A"}
+                      </h4>
+                      <p className="text-[#666666] font-['Roboto']">{viewUser.email}</p>
+                      <div className="flex items-center space-x-2 mt-1">
+                        <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getRoleColor(viewUser.role)}`}>
+                          {viewUser.role || "user"}
+                        </span>
+                        <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getStatusColor(viewUser.status)}`}>
+                          {viewUser.status || "Active"}
+                        </span>
                       </div>
-                    )}
+                    </div>
                   </div>
+
+                  {/* Staff Information */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    {/* Personal Information */}
+                    <div className="space-y-4">
+                      <h5 className="text-lg font-semibold text-[#1C1C1C] font-['Poppins'] border-b border-gray-200 pb-2">
+                        Personal Information
+                      </h5>
+                      
+                      <div className="space-y-3">
+                        <div>
+                          <label className="block text-sm font-medium text-[#666666] font-['Roboto']">Full Name</label>
+                          <p className="text-[#1C1C1C] font-['Roboto']">{viewUser.name || "N/A"}</p>
+                        </div>
+                        
+                        <div>
+                          <label className="block text-sm font-medium text-[#666666] font-['Roboto']">Email Address</label>
+                          <p className="text-[#1C1C1C] font-['Roboto']">{viewUser.email || "N/A"}</p>
+                        </div>
+                        
+                        {viewUser.phone && (
+                          <div>
+                            <label className="block text-sm font-medium text-[#666666] font-['Roboto']">Phone Number</label>
+                            <p className="text-[#1C1C1C] font-['Roboto']">{viewUser.phone}</p>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Professional Information */}
+                    <div className="space-y-4">
+                      <h5 className="text-lg font-semibold text-[#1C1C1C] font-['Poppins'] border-b border-gray-200 pb-2">
+                        Professional Information
+                      </h5>
+                      
+                      <div className="space-y-3">
+                        <div>
+                          <label className="block text-sm font-medium text-[#666666] font-['Roboto']">Acess Level</label>
+                          <p className="text-[#1C1C1C] font-['Roboto'] capitalize">{viewUser.role || "N/A"}</p>
+                        </div>
+                        
+                        <div>
+                          <label className="block text-sm font-medium text-[#666666] font-['Roboto']">Status</label>
+                          <p className="text-[#1C1C1C] font-['Roboto']">{viewUser.status || "N/A"}</p>
+                        </div>
+                        
+                        <div>
+                          <label className="block text-sm font-medium text-[#666666] font-['Roboto']">Role</label>
+                          <p className="text-[#1C1C1C] font-['Roboto']">{viewUser.department || "N/A"}</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Activity Information */}
+                  <div className="space-y-4">
+                    <h5 className="text-lg font-semibold text-[#1C1C1C] font-['Poppins'] border-b border-gray-200 pb-2">
+                      Activity Information
+                    </h5>
+                    
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-[#666666] font-['Roboto']">Last Login</label>
+                        <p className="text-[#1C1C1C] font-['Roboto']">
+                          {viewUser.lastLogin 
+                            ? new Date(viewUser.lastLogin).toLocaleString('en-US', {
+                                year: 'numeric',
+                                month: 'long',
+                                day: 'numeric',
+                                hour: '2-digit',
+                                minute: '2-digit',
+                                hour12: true
+                              })
+                            : "Never"
+                          }
+                        </p>
+                      </div>
+                      
+                      <div>
+                        <label className="block text-sm font-medium text-[#666666] font-['Roboto']">Account Created</label>
+                        <p className="text-[#1C1C1C] font-['Roboto']">
+                          {viewUser.createdAt 
+                            ? new Date(viewUser.createdAt).toLocaleDateString('en-US', {
+                                year: 'numeric',
+                                month: 'long',
+                                day: 'numeric'
+                              })
+                            : "N/A"
+                          }
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Action Buttons */}
+                  <div className="flex flex-col sm:flex-row gap-3 pt-6 border-t border-gray-200 mt-6">
+                    <button
+                      onClick={() => {
+                        handleViewClose();
+                        handleEditClick(viewUser);
+                      }}
+                      className="flex items-center justify-center space-x-2 px-4 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-all font-['Roboto'] font-medium text-base touch-manipulation min-h-[48px] flex-1 sm:flex-none"
+                    >
+                      <Edit className="h-5 w-5" />
+                      <span>Edit Staff</span>
+                    </button>
+                    
+                    <button
+                      onClick={handleViewClose}
+                      className="flex items-center justify-center space-x-2 px-4 py-3 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-all font-['Roboto'] font-medium text-base touch-manipulation min-h-[48px] flex-1 sm:flex-none"
+                    >
+                      <X className="h-5 w-5" />
+                      <span>Close</span>
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Attendance Modal */}
+      {(showAttendanceModal || editAttendance) && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-xl p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between mb-6">
+              <h3 className="text-xl font-semibold text-[#1C1C1C] font-['Poppins']">
+                {editAttendance ? 'Edit Attendance Record' : 'Add Attendance Record'}
+              </h3>
+              <button
+                onClick={() => {
+                  setShowAttendanceModal(false);
+                  setEditAttendance(null);
+                  resetAttendanceForm();
+                }}
+                className="text-[#666666] hover:text-[#1C1C1C] p-2 rounded-lg hover:bg-gray-100 transition-all"
+              >
+                <X className="h-6 w-6" />
+              </button>
+            </div>
+
+            <form onSubmit={editAttendance ? handleEditAttendance : handleAddAttendance} className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-[#1C1C1C] mb-2 font-['Roboto']">Staff Member *</label>
+                  <select
+                    value={attendanceForm.staffId}
+                    onChange={(e) => setAttendanceForm({ ...attendanceForm, staffId: e.target.value })}
+                    required
+                    className="w-full px-4 py-3 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto'] text-base"
+                  >
+                    <option value="">Select Staff Member</option>
+                    {users.filter(user => user.role === "admin" || user.role === "superAdmin").map(member => (
+                      <option key={member._id} value={member._id}>
+                        {member.name} ({member.email})
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
-                {/* Professional Information */}
-                <div className="space-y-4">
-                  <h5 className="text-lg font-semibold text-[#1C1C1C] font-['Poppins'] border-b border-gray-200 pb-2">
-                    Professional Information
-                  </h5>
-                  
-                  <div className="space-y-3">
-                    <div>
-                      <label className="block text-sm font-medium text-[#666666] font-['Roboto']">Acess Level</label>
-                      <p className="text-[#1C1C1C] font-['Roboto'] capitalize">{viewUser.role || "N/A"}</p>
-                    </div>
-                    
-                    <div>
-                      <label className="block text-sm font-medium text-[#666666] font-['Roboto']">Status</label>
-                      <p className="text-[#1C1C1C] font-['Roboto']">{viewUser.status || "N/A"}</p>
-                    </div>
-                    
-                    <div>
-                      <label className="block text-sm font-medium text-[#666666] font-['Roboto']">Role</label>
-                      <p className="text-[#1C1C1C] font-['Roboto']">{viewUser.department || "N/A"}</p>
-                    </div>
-                  </div>
+                <div>
+                  <label className="block text-sm font-medium text-[#1C1C1C] mb-2 font-['Roboto']">Date *</label>
+                  <input
+                    type="date"
+                    value={attendanceForm.date}
+                    onChange={(e) => setAttendanceForm({ ...attendanceForm, date: e.target.value })}
+                    required
+                    className="w-full px-4 py-3 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto'] text-base"
+                  />
                 </div>
               </div>
 
-              {/* Activity Information */}
-              <div className="space-y-4">
-                <h5 className="text-lg font-semibold text-[#1C1C1C] font-['Poppins'] border-b border-gray-200 pb-2">
-                  Activity Information
-                </h5>
-                
+              <div>
+                <label className="block text-sm font-medium text-[#1C1C1C] mb-2 font-['Roboto']">Status *</label>
+                <select
+                  value={attendanceForm.status}
+                  onChange={(e) => setAttendanceForm({ ...attendanceForm, status: e.target.value })}
+                  required
+                  className="w-full px-4 py-3 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto'] text-base"
+                >
+                  <option value="Present">Present</option>
+                  <option value="Absent">Absent</option>
+                  <option value="Leave">Leave</option>
+                </select>
+              </div>
+
+              {attendanceForm.status === "Present" && (
+                <div className="space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium text-[#1C1C1C] mb-2 font-['Roboto']">Check In Time</label>
+                      <input
+                        type="datetime-local"
+                        value={attendanceForm.checkInTime ? toFormDateTimeString(attendanceForm.checkInTime) : ''}
+                        onChange={(e) => setAttendanceForm({ ...attendanceForm, checkInTime: e.target.value })}
+                        className="w-full px-4 py-3 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto'] text-base"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-[#1C1C1C] mb-2 font-['Roboto']">Check Out Time</label>
+                      <input
+                        type="datetime-local"
+                        value={attendanceForm.checkOutTime ? toFormDateTimeString(attendanceForm.checkOutTime) : ''}
+                        onChange={(e) => setAttendanceForm({ ...attendanceForm, checkOutTime: e.target.value })}
+                        className="w-full px-4 py-3 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto'] text-base"
+                      />
+                    </div>
+                  </div>
+                  
+                </div>
+              )}
+
+              {attendanceForm.status === "Leave" && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-[#666666] font-['Roboto']">Last Login</label>
-                    <p className="text-[#1C1C1C] font-['Roboto']">
-                      {viewUser.lastLogin 
-                        ? new Date(viewUser.lastLogin).toLocaleString('en-US', {
-                            year: 'numeric',
-                            month: 'long',
-                            day: 'numeric',
-                            hour: '2-digit',
-                            minute: '2-digit',
-                            hour12: true
-                          })
-                        : "Never"
-                      }
-                    </p>
+                    <label className="block text-sm font-medium text-[#1C1C1C] mb-2 font-['Roboto']">Leave Type</label>
+                    <select
+                      value={attendanceForm.leaveType}
+                      onChange={(e) => setAttendanceForm({ ...attendanceForm, leaveType: e.target.value })}
+                      className="w-full px-4 py-3 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto'] text-base"
+                    >
+                      <option value="">Select Leave Type</option>
+                      <option value="Sick Leave">Sick Leave</option>
+                      <option value="Personal Leave">Personal Leave</option>
+                      <option value="Vacation">Vacation</option>
+                      <option value="Emergency">Emergency</option>
+                      <option value="Other">Other</option>
+                    </select>
                   </div>
-                  
+
                   <div>
-                    <label className="block text-sm font-medium text-[#666666] font-['Roboto']">Account Created</label>
-                    <p className="text-[#1C1C1C] font-['Roboto']">
-                      {viewUser.createdAt 
-                        ? new Date(viewUser.createdAt).toLocaleDateString('en-US', {
-                            year: 'numeric',
-                            month: 'long',
-                            day: 'numeric'
-                          })
-                        : "N/A"
-                      }
-                    </p>
+                    <label className="block text-sm font-medium text-[#1C1C1C] mb-2 font-['Roboto']">Leave Reason</label>
+                    <input
+                      type="text"
+                      value={attendanceForm.leaveReason}
+                      onChange={(e) => setAttendanceForm({ ...attendanceForm, leaveReason: e.target.value })}
+                      placeholder="Enter leave reason"
+                      className="w-full px-4 py-3 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto'] text-base"
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <label className="block text-sm font-medium text-[#1C1C1C] mb-2 font-['Roboto']">Notes</label>
+                <textarea
+                  value={attendanceForm.notes}
+                  onChange={(e) => setAttendanceForm({ ...attendanceForm, notes: e.target.value })}
+                  rows={3}
+                  placeholder="Enter any additional notes"
+                  className="w-full px-4 py-3 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto'] text-base"
+                />
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-3 pt-6">
+                <button
+                  type="submit"
+                  className="flex-1 bg-[#6D9886] text-white py-3 rounded-lg hover:bg-[#5a8070] transition-all font-['Roboto'] font-medium text-base touch-manipulation min-h-[48px]"
+                >
+                  {editAttendance ? 'Update Record' : 'Add Record'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowAttendanceModal(false);
+                    setEditAttendance(null);
+                    resetAttendanceForm();
+                  }}
+                  className="flex-1 bg-gray-300 text-[#1C1C1C] py-3 rounded-lg hover:bg-gray-400 transition-all font-['Roboto'] font-medium text-base touch-manipulation min-h-[48px]"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* View Attendance Details Modal */}
+      {viewAttendance && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+            <div className="p-6">
+              <div className="flex items-center justify-between mb-6">
+                <h3 className="text-2xl font-bold text-[#1C1C1C] font-['Poppins']">
+                  Attendance Details
+                </h3>
+                <button
+                  onClick={() => setViewAttendance(null)}
+                  className="text-[#666666] hover:text-[#1C1C1C] p-2 rounded-lg hover:bg-gray-100 transition-all"
+                >
+                  <X className="h-6 w-6" />
+                </button>
+              </div>
+
+              <div className="space-y-6">
+                {/* Staff Information */}
+                <div className="bg-gray-50 rounded-lg p-4">
+                  <h4 className="text-lg font-semibold text-[#1C1C1C] mb-3 font-['Roboto']">Staff Information</h4>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium text-[#666666] mb-1">Staff Name</label>
+                      <p className="text-[#1C1C1C] font-medium">{viewAttendance.staffName}</p>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-[#666666] mb-1">Email</label>
+                      <p className="text-[#1C1C1C]">{viewAttendance.staffEmail}</p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Attendance Information */}
+                <div className="bg-gray-50 rounded-lg p-4">
+                  <h4 className="text-lg font-semibold text-[#1C1C1C] mb-3 font-['Roboto']">Attendance Information</h4>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium text-[#666666] mb-1">Date</label>
+                      <p className="text-[#1C1C1C] font-medium">
+                        {new Date(viewAttendance.date).toLocaleDateString('en-US', {
+                          weekday: 'long',
+                          year: 'numeric',
+                          month: 'long',
+                          day: 'numeric'
+                        })}
+                      </p>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-[#666666] mb-1">Status</label>
+                      <span className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium ${getAttendanceStatusColor(viewAttendance.status)}`}>
+                        {getAttendanceStatusIcon(viewAttendance.status)}
+                        <span className="ml-2">{viewAttendance.status}</span>
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Time Information */}
+                {viewAttendance.status === "Present" && (
+                  <div className="bg-gray-50 rounded-lg p-4">
+                    <h4 className="text-lg font-semibold text-[#1C1C1C] mb-3 font-['Roboto']">Time Information</h4>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-[#666666] mb-1">Check In Time</label>
+                        <p className="text-[#1C1C1C] font-medium">
+                          {formatSriLankanTime(viewAttendance.checkInTime) || 'Not recorded'}
+                        </p>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-[#666666] mb-1">Check Out Time</label>
+                        <p className="text-[#1C1C1C] font-medium">
+                          {formatSriLankanTime(viewAttendance.checkOutTime) || 'Not recorded'}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Leave Information */}
+                {viewAttendance.status === "Leave" && (
+                  <div className="bg-gray-50 rounded-lg p-4">
+                    <h4 className="text-lg font-semibold text-[#1C1C1C] mb-3 font-['Roboto']">Leave Information</h4>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-[#666666] mb-1">Leave Type</label>
+                        <p className="text-[#1C1C1C] font-medium">{viewAttendance.leaveType || 'Not specified'}</p>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-[#666666] mb-1">Leave Reason</label>
+                        <p className="text-[#1C1C1C]">{viewAttendance.leaveReason || 'Not provided'}</p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Additional Information */}
+                <div className="bg-gray-50 rounded-lg p-4">
+                  <h4 className="text-lg font-semibold text-[#1C1C1C] mb-3 font-['Roboto']">Additional Information</h4>
+                  <div className="space-y-4">
+                    <div>
+                      <label className="block text-sm font-medium text-[#666666] mb-1">Notes</label>
+                      <p className="text-[#1C1C1C] bg-white p-3 rounded-lg border">
+                        {viewAttendance.notes || 'No notes provided'}
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-[#666666] mb-1">Recorded By</label>
+                        <p className="text-[#1C1C1C]">{viewAttendance.markedByName || 'System'}</p>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-[#666666] mb-1">Created On</label>
+                        <p className="text-[#1C1C1C]">
+                          {new Date(viewAttendance.createdAt).toLocaleString()}
+                        </p>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
 
-              {/* Action Buttons */}
-              <div className="flex flex-col sm:flex-row gap-3 pt-6 border-t border-gray-200 mt-6">
+              {/* Close Button */}
+              <div className="mt-8 flex justify-end">
                 <button
-                  onClick={() => {
-                    handleViewClose();
-                    handleEditClick(viewUser);
-                  }}
-                  className="flex items-center justify-center space-x-2 px-4 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-all font-['Roboto'] font-medium text-base touch-manipulation min-h-[48px] flex-1 sm:flex-none"
+                  onClick={() => setViewAttendance(null)}
+                  className="px-6 py-3 bg-[#6D9886] text-white rounded-lg hover:bg-[#5a8070] transition-all font-['Roboto'] font-medium text-base"
                 >
-                  <Edit className="h-5 w-5" />
-                  <span>Edit Staff</span>
-                </button>
-                
-                <button
-                  onClick={handleViewClose}
-                  className="flex items-center justify-center space-x-2 px-4 py-3 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-all font-['Roboto'] font-medium text-base touch-manipulation min-h-[48px] flex-1 sm:flex-none"
-                >
-                  <X className="h-5 w-5" />
-                  <span>Close</span>
+                  Close
                 </button>
               </div>
             </div>

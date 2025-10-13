@@ -30,6 +30,7 @@ export const authOptions = {
             throw new Error("No user found with this email");
           }
 
+
           const isValid = await bcrypt.compare(credentials.password, user.password);
           if (!isValid) {
             throw new Error("Invalid password");
@@ -52,6 +53,7 @@ export const authOptions = {
     }),
   ],
   callbacks: {
+
     async jwt({ token, user, trigger, session }) {
       console.log("JWT Callback:", {
         hasUser: !!user,
@@ -138,6 +140,18 @@ export const authOptions = {
           email: session.user.email,
           id: session.user.id
         });
+        // Also update lastLogin on session refresh
+        if (token.id) {
+          try {
+            const { db } = await connectToDatabase();
+            await db.collection("users").updateOne(
+              { _id: new ObjectId(token.id) },
+              { $set: { lastLogin: new Date() } }
+            );
+          } catch (error) {
+            console.error("Error updating lastLogin on session refresh:", error);
+          }
+        }
       } else {
         console.warn("Session callback called without token!");
       }
