@@ -73,6 +73,7 @@ function DonationsManagementContent() {
   const [banReason, setBanReason] = useState('')
   const [selectedDonations, setSelectedDonations] = useState([])
   const [showBulkActions, setShowBulkActions] = useState(false)
+  const [showChartsView, setShowChartsView] = useState(true)
   const { data: session } = useSession()
 
   // Fetch donations from API
@@ -540,6 +541,42 @@ function DonationsManagementContent() {
     ))
   )
 
+  // Calculate statistics for charts
+  const stats = {
+    total: donations.length,
+    pending: donations.filter(d => d.status === 'pending').length,
+    accepted: donations.filter(d => d.status === 'accepted').length,
+    rejected: donations.filter(d => d.status === 'rejected').length,
+    cash: donations.filter(d => d.category === 'cash').length,
+    nonCash: donations.filter(d => d.category === 'non-cash').length,
+    totalCashAmount: donations
+      .filter(d => d.category === 'cash' && d.status === 'accepted')
+      .reduce((sum, d) => sum + (d.amount || 0), 0),
+    monthlyDonations: getMonthlyStats(donations),
+  }
+
+  function getMonthlyStats(donations) {
+    const monthlyData = {}
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+    
+    donations.forEach(donation => {
+      const date = new Date(donation.submittedAt)
+      const monthKey = `${months[date.getMonth()]} ${date.getFullYear()}`
+      if (!monthlyData[monthKey]) {
+        monthlyData[monthKey] = { count: 0, amount: 0 }
+      }
+      monthlyData[monthKey].count++
+      if (donation.category === 'cash' && donation.status === 'accepted') {
+        monthlyData[monthKey].amount += donation.amount || 0
+      }
+    })
+    
+    return Object.entries(monthlyData).slice(-6).map(([month, data]) => ({
+      month,
+      ...data
+    }))
+  }
+
   const sidebarItems = [
     { name: "Dashboard", href: "/admin/dashboard", icon: BarChart3 },
     { name: "Pet Management", href: "/admin/pets", icon: Heart },
@@ -732,6 +769,13 @@ function DonationsManagementContent() {
                       </>
                     )}
                   </button>
+                  <button 
+                    onClick={() => setShowChartsView(!showChartsView)}
+                    className="flex items-center justify-center space-x-2 px-3 sm:px-4 md:px-6 py-3 sm:py-3.5 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-lg sm:rounded-xl hover:from-blue-700 hover:to-blue-800 transition-all duration-200 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 text-sm sm:text-base font-medium touch-manipulation min-h-[44px] flex-1 xs:flex-none"
+                  >
+                    <BarChart3 className="h-4 w-4 sm:h-5 sm:w-5 flex-shrink-0" />
+                    <span className="font-['Roboto'] whitespace-nowrap">{showChartsView ? 'Hide' : 'Show'} Charts</span>
+                  </button>
                 </div>
               </div>
             </div>
@@ -811,49 +855,204 @@ function DonationsManagementContent() {
             </div>
           </div>
 
-          {/* Responsive Bulk Actions Bar - Mobile Safe Area */}
-          {selectedDonations.length > 0 && (
-            <div className="fixed bottom-0 left-0 right-0 bg-white border-t-2 border-red-200 shadow-2xl z-40 safe-area-bottom lg:relative lg:bottom-auto lg:left-auto lg:right-auto lg:border-t-0 lg:shadow-lg lg:rounded-2xl lg:mb-6">
-              <div className="px-3 sm:px-4 md:px-6 py-3 sm:py-4 md:py-4 lg:p-6">
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                  {/* Selection Info - Fully Responsive */}
-                  <div className="flex items-center space-x-2 sm:space-x-3 md:space-x-4">
-                    <div className="flex items-center justify-center w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-r from-red-500 to-red-600 rounded-xl sm:rounded-2xl shadow-lg flex-shrink-0">
-                      <span className="text-white font-bold text-base sm:text-lg">
-                        {selectedDonations.length}
-                      </span>
+          {/* Charts and Analytics Section */}
+          {showChartsView && donations.length > 0 && (
+            <div className="mb-6 space-y-4 sm:space-y-6">
+              {/* Charts Grid */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+                
+                {/* Donation Status Pie Chart */}
+                <div className="bg-white rounded-xl sm:rounded-2xl shadow-lg p-4 sm:p-6 border border-gray-100">
+                  <h3 className="text-base sm:text-lg font-bold text-gray-900 mb-4 sm:mb-6 font-['Poppins'] flex items-center">
+                    <Activity className="h-5 w-5 mr-2 text-[#6D9886]" />
+                    Donation Status Distribution
+                  </h3>
+                  <div className="flex flex-col sm:flex-row items-center justify-center gap-6 sm:gap-8">
+                    {/* Donut Chart */}
+                    <div className="relative w-40 h-40 sm:w-48 sm:h-48">
+                      <svg className="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
+                        {/* Background circle */}
+                        <circle cx="50" cy="50" r="40" fill="none" stroke="#f3f4f6" strokeWidth="20" />
+                        
+                        {/* Accepted (Green) */}
+                        {stats.accepted > 0 && (
+                          <circle
+                            cx="50"
+                            cy="50"
+                            r="40"
+                            fill="none"
+                            stroke="#10b981"
+                            strokeWidth="20"
+                            strokeDasharray={`${(stats.accepted / stats.total) * 251.2} 251.2`}
+                            strokeDashoffset="0"
+                          />
+                        )}
+                        
+                        {/* Pending (Yellow) */}
+                        {stats.pending > 0 && (
+                          <circle
+                            cx="50"
+                            cy="50"
+                            r="40"
+                            fill="none"
+                            stroke="#eab308"
+                            strokeWidth="20"
+                            strokeDasharray={`${(stats.pending / stats.total) * 251.2} 251.2`}
+                            strokeDashoffset={`-${(stats.accepted / stats.total) * 251.2}`}
+                          />
+                        )}
+                        
+                        {/* Rejected (Red) */}
+                        {stats.rejected > 0 && (
+                          <circle
+                            cx="50"
+                            cy="50"
+                            r="40"
+                            fill="none"
+                            stroke="#ef4444"
+                            strokeWidth="20"
+                            strokeDasharray={`${(stats.rejected / stats.total) * 251.2} 251.2`}
+                            strokeDashoffset={`-${((stats.accepted + stats.pending) / stats.total) * 251.2}`}
+                          />
+                        )}
+                      </svg>
+                      
+                      {/* Center text */}
+                      <div className="absolute inset-0 flex flex-col items-center justify-center">
+                        <span className="text-2xl sm:text-3xl font-bold text-gray-900 font-['Poppins']">{stats.total}</span>
+                        <span className="text-xs sm:text-sm text-gray-600 font-['Roboto']">Total</span>
+                      </div>
                     </div>
-                    <div className="min-w-0 flex-1">
-                      <h3 className="text-sm sm:text-base md:text-lg font-semibold text-gray-900 font-['Poppins'] truncate">
-                        {selectedDonations.length} donation{selectedDonations.length !== 1 ? 's' : ''} selected
-                      </h3>
-                      <p className="text-xs sm:text-sm text-gray-600 font-['Roboto'] hidden md:block truncate">
-                        Choose an action for selected items
-                      </p>
+                    
+                    {/* Legend */}
+                    <div className="space-y-3">
+                      <div className="flex items-center space-x-3">
+                        <div className="w-4 h-4 bg-green-500 rounded"></div>
+                        <div>
+                          <p className="text-sm font-medium text-gray-900 font-['Poppins']">Accepted</p>
+                          <p className="text-xs text-gray-600 font-['Roboto']">{stats.accepted} ({stats.total > 0 ? Math.round((stats.accepted / stats.total) * 100) : 0}%)</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center space-x-3">
+                        <div className="w-4 h-4 bg-yellow-500 rounded"></div>
+                        <div>
+                          <p className="text-sm font-medium text-gray-900 font-['Poppins']">Pending</p>
+                          <p className="text-xs text-gray-600 font-['Roboto']">{stats.pending} ({stats.total > 0 ? Math.round((stats.pending / stats.total) * 100) : 0}%)</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center space-x-3">
+                        <div className="w-4 h-4 bg-red-500 rounded"></div>
+                        <div>
+                          <p className="text-sm font-medium text-gray-900 font-['Poppins']">Rejected</p>
+                          <p className="text-xs text-gray-600 font-['Roboto']">{stats.rejected} ({stats.total > 0 ? Math.round((stats.rejected / stats.total) * 100) : 0}%)</p>
+                        </div>
+                      </div>
                     </div>
                   </div>
-                  
-                  {/* Action Buttons - Fully Responsive */}
-                  <div className="flex flex-col xs:flex-row gap-2 sm:gap-2.5 md:gap-3 w-full xs:w-auto">
-                    <button
-                      onClick={handleBulkDelete}
-                      className="group flex items-center justify-center space-x-2 px-3 sm:px-4 md:px-5 py-2.5 sm:py-3 bg-gradient-to-r from-red-600 to-red-700 text-white rounded-lg sm:rounded-xl font-medium hover:shadow-lg transition-all duration-300 hover:transform hover:scale-[1.02] touch-manipulation min-h-[44px] sm:min-h-[48px] flex-1 xs:flex-none text-sm sm:text-base"
-                    >
-                      <Trash2 className="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0 transition-transform duration-300 group-hover:scale-110" />
-                      <span className="font-['Roboto']">Delete Selected</span>
-                    </button>
-                    <button
-                      onClick={() => setSelectedDonations([])}
-                      className="group flex items-center justify-center space-x-2 px-3 sm:px-4 md:px-5 py-2.5 sm:py-3 bg-gradient-to-r from-gray-600 to-gray-700 text-white rounded-lg sm:rounded-xl font-medium hover:shadow-lg transition-all duration-300 hover:transform hover:scale-[1.02] touch-manipulation min-h-[44px] sm:min-h-[48px] flex-1 xs:flex-none text-sm sm:text-base"
-                    >
-                      <X className="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0 transition-transform duration-300 group-hover:scale-110" />
-                      <span className="font-['Roboto']">Clear</span>
-                    </button>
+                </div>
+
+                {/* Cash vs Non-Cash Bar Chart */}
+                <div className="bg-white rounded-xl sm:rounded-2xl shadow-lg p-4 sm:p-6 border border-gray-100">
+                  <h3 className="text-base sm:text-lg font-bold text-gray-900 mb-4 sm:mb-6 font-['Poppins'] flex items-center">
+                    <Gift className="h-5 w-5 mr-2 text-[#6D9886]" />
+                    Donation Type Distribution
+                  </h3>
+                  <div className="space-y-6">
+                    {/* Cash Donations */}
+                    <div>
+                      <div className="flex items-center justify-between mb-2">
+                        <div className="flex items-center space-x-2">
+                          <DollarSign className="h-4 w-4 text-green-600" />
+                          <span className="text-sm font-medium text-gray-900 font-['Poppins']">Cash Donations</span>
+                        </div>
+                        <span className="text-sm font-bold text-green-600 font-['Poppins']">{stats.cash}</span>
+                      </div>
+                      <div className="w-full bg-gray-200 rounded-full h-4">
+                        <div
+                          className="bg-gradient-to-r from-green-500 to-green-600 h-4 rounded-full transition-all duration-500"
+                          style={{ width: `${stats.total > 0 ? (stats.cash / stats.total) * 100 : 0}%` }}
+                        ></div>
+                      </div>
+                      <p className="text-xs text-gray-600 mt-1 font-['Roboto']">
+                        {stats.total > 0 ? Math.round((stats.cash / stats.total) * 100) : 0}% of total donations
+                      </p>
+                    </div>
+                    
+                    {/* Non-Cash Donations */}
+                    <div>
+                      <div className="flex items-center justify-between mb-2">
+                        <div className="flex items-center space-x-2">
+                          <Gift className="h-4 w-4 text-blue-600" />
+                          <span className="text-sm font-medium text-gray-900 font-['Poppins']">Non-Cash Donations</span>
+                        </div>
+                        <span className="text-sm font-bold text-blue-600 font-['Poppins']">{stats.nonCash}</span>
+                      </div>
+                      <div className="w-full bg-gray-200 rounded-full h-4">
+                        <div
+                          className="bg-gradient-to-r from-blue-500 to-blue-600 h-4 rounded-full transition-all duration-500"
+                          style={{ width: `${stats.total > 0 ? (stats.nonCash / stats.total) * 100 : 0}%` }}
+                        ></div>
+                      </div>
+                      <p className="text-xs text-gray-600 mt-1 font-['Roboto']">
+                        {stats.total > 0 ? Math.round((stats.nonCash / stats.total) * 100) : 0}% of total donations
+                      </p>
+                    </div>
+
+                    {/* Total Cash Amount */}
+                    <div className="pt-4 border-t border-gray-200">
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm text-gray-600 font-['Roboto']">Total Cash Collected:</span>
+                        <span className="text-lg font-bold text-green-600 font-['Poppins']">LKR {stats.totalCashAmount.toLocaleString()}</span>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
+
+              {/* Monthly Trend Chart */}
+              {stats.monthlyDonations.length > 0 && (
+                <div className="bg-white rounded-xl sm:rounded-2xl shadow-lg p-4 sm:p-6 border border-gray-100">
+                  <h3 className="text-base sm:text-lg font-bold text-gray-900 mb-4 sm:mb-6 font-['Poppins'] flex items-center">
+                    <Calendar className="h-5 w-5 mr-2 text-[#6D9886]" />
+                    Monthly Donation Trends (Last 6 Months)
+                  </h3>
+                  <div className="space-y-4">
+                    {stats.monthlyDonations.map((monthData, index) => {
+                      const maxCount = Math.max(...stats.monthlyDonations.map(m => m.count), 1)
+                      const maxAmount = Math.max(...stats.monthlyDonations.map(m => m.amount), 1)
+                      return (
+                        <div key={index} className="space-y-2">
+                          <div className="flex items-center justify-between">
+                            <span className="text-sm font-medium text-gray-700 font-['Poppins'] w-24">{monthData.month}</span>
+                            <div className="flex-1 mx-4">
+                              <div className="w-full bg-gray-200 rounded-full h-8 overflow-hidden">
+                                <div className="h-full flex">
+                                  <div
+                                    className="bg-gradient-to-r from-[#6D9886] to-[#5a8070] flex items-center justify-end pr-2 transition-all duration-500"
+                                    style={{ width: `${(monthData.count / maxCount) * 100}%` }}
+                                  >
+                                    <span className="text-xs font-bold text-white">{monthData.count}</span>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                            <span className="text-xs font-bold text-green-600 font-['Poppins'] w-32 text-right">
+                              LKR {monthData.amount.toLocaleString()}
+                            </span>
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                  <div className="mt-4 pt-4 border-t border-gray-200 flex items-center justify-between text-xs text-gray-600">
+                    <span className="font-['Roboto']">📊 Count of donations per month</span>
+                    <span className="font-['Roboto']">💰 Total cash amount (accepted)</span>
+                  </div>
+                </div>
+              )}
             </div>
           )}
+
 
           {/* Responsive Donations Table */}
           <div className="bg-white rounded-xl sm:rounded-2xl shadow-lg overflow-hidden">
@@ -890,22 +1089,6 @@ function DonationsManagementContent() {
                           <div className="flex items-start justify-between mb-4">
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center space-x-2 mb-2">
-                                {/* Checkbox for mobile selection */}
-                                <label className="relative inline-flex items-center cursor-pointer">
-                                  <input
-                                    type="checkbox"
-                                    checked={selectedDonations.includes(donation._id)}
-                                    onChange={() => handleSelectDonation(donation._id)}
-                                    className="sr-only peer"
-                                  />
-                                  <div className="relative w-5 h-5 bg-white border-2 border-gray-300 rounded-md peer-checked:bg-[#6D9886] peer-checked:border-[#6D9886] peer-focus:ring-2 peer-focus:ring-[#6D9886] peer-focus:ring-opacity-20 transition-all duration-200">
-                                    {selectedDonations.includes(donation._id) && (
-                                      <svg className="absolute inset-0 w-full h-full text-white" fill="currentColor" viewBox="0 0 20 20">
-                                        <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                                      </svg>
-                                    )}
-                                  </div>
-                                </label>
                                 <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-br from-[#6D9886] to-[#5a8070] rounded-full flex items-center justify-center">
                                   <span className="text-white font-bold text-sm sm:text-base">
                                     {donation.firstName.charAt(0)}{donation.lastName.charAt(0)}
@@ -979,36 +1162,38 @@ function DonationsManagementContent() {
                           </div>
 
                           {/* Responsive Action Buttons */}
-                          <div className="flex items-center justify-between pt-3 sm:pt-4 border-t border-gray-100">
-                            <div className="flex items-center space-x-1.5 sm:space-x-2">
+                          <div className="pt-3 sm:pt-4 border-t border-gray-100">
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center space-x-1.5 sm:space-x-2">
+                                <button 
+                                  onClick={() => {
+                                    setSelectedDonation(donation)
+                                    setShowDetailsModal(true)
+                                  }}
+                                  className="flex items-center space-x-1 px-2.5 sm:px-3 py-2 sm:py-2.5 text-[#6D9886] hover:bg-[#6D9886] hover:bg-opacity-10 rounded-lg sm:rounded-xl transition-all duration-200 touch-manipulation min-h-[40px]"
+                                >
+                                  <Eye className="h-4 w-4 sm:h-4 sm:w-4 flex-shrink-0" />
+                                  <span className="text-xs sm:text-sm font-medium">View</span>
+                                </button>
+                                <button 
+                                  onClick={() => {
+                                    setSelectedDonation(donation)
+                                    setShowUpdateModal(true)
+                                  }}
+                                  className="flex items-center space-x-1 px-2.5 sm:px-3 py-2 sm:py-2.5 text-blue-600 hover:bg-blue-50 rounded-lg sm:rounded-xl transition-all duration-200 touch-manipulation min-h-[40px]"
+                                >
+                                  <Edit className="h-4 w-4 sm:h-4 sm:w-4 flex-shrink-0" />
+                                  <span className="text-xs sm:text-sm font-medium">Edit</span>
+                                </button>
+                              </div>
                               <button 
-                                onClick={() => {
-                                  setSelectedDonation(donation)
-                                  setShowDetailsModal(true)
-                                }}
-                                className="flex items-center space-x-1 px-2.5 sm:px-3 py-2 sm:py-2.5 text-[#6D9886] hover:bg-[#6D9886] hover:bg-opacity-10 rounded-lg sm:rounded-xl transition-all duration-200 touch-manipulation min-h-[40px]"
+                                onClick={() => deleteDonation(donation._id)}
+                                className="flex items-center space-x-1 px-2.5 sm:px-3 py-2 sm:py-2.5 text-red-600 hover:bg-red-50 rounded-lg sm:rounded-xl transition-all duration-200 touch-manipulation min-h-[40px]"
                               >
-                                <Eye className="h-4 w-4 sm:h-4 sm:w-4 flex-shrink-0" />
-                                <span className="text-xs sm:text-sm font-medium">View</span>
-                              </button>
-                              <button 
-                                onClick={() => {
-                                  setSelectedDonation(donation)
-                                  setShowUpdateModal(true)
-                                }}
-                                className="flex items-center space-x-1 px-2.5 sm:px-3 py-2 sm:py-2.5 text-blue-600 hover:bg-blue-50 rounded-lg sm:rounded-xl transition-all duration-200 touch-manipulation min-h-[40px]"
-                              >
-                                <Edit className="h-4 w-4 sm:h-4 sm:w-4 flex-shrink-0" />
-                                <span className="text-xs sm:text-sm font-medium">Edit</span>
+                                <Trash2 className="h-4 w-4 sm:h-4 sm:w-4 flex-shrink-0" />
+                                <span className="text-xs sm:text-sm font-medium">Delete</span>
                               </button>
                             </div>
-                            <button 
-                              onClick={() => deleteDonation(donation._id)}
-                              className="flex items-center space-x-1 px-2.5 sm:px-3 py-2 sm:py-2.5 text-red-600 hover:bg-red-50 rounded-lg sm:rounded-xl transition-all duration-200 touch-manipulation min-h-[40px]"
-                            >
-                              <Trash2 className="h-4 w-4 sm:h-4 sm:w-4 flex-shrink-0" />
-                              <span className="text-xs sm:text-sm font-medium">Delete</span>
-                            </button>
                           </div>
                         </div>
                       ))}
@@ -1017,40 +1202,28 @@ function DonationsManagementContent() {
                 </div>
 
                 {/* Professional Desktop View - Table */}
-                <div className="hidden lg:block overflow-x-auto">
+                <div className="hidden lg:block">
                   <div className="bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden">
-                    <table className="w-full">
+                    <div className="overflow-x-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100">
+                      <table className="w-full table-auto" style={{ minWidth: '1100px' }}>
                       <thead className="bg-gradient-to-r from-gray-50 to-gray-100 border-b border-gray-200">
                         <tr>
-                          <th className="px-6 py-4 text-left">
-                            <button
-                              onClick={handleSelectAll}
-                              className="flex items-center space-x-2 text-xs font-medium text-[#666666] uppercase tracking-wider hover:text-[#6D9886] transition-colors"
-                            >
-                              {selectedDonations.length === filteredDonations.length && filteredDonations.length > 0 ? (
-                                <CheckSquare className="h-4 w-4" />
-                              ) : (
-                                <Square className="h-4 w-4" />
-                              )}
-                              <span>Select</span>
-                            </button>
-                          </th>
-                          <th className="px-6 py-4 text-left text-sm font-bold text-gray-900 font-['Poppins'] uppercase tracking-wider">
+                          <th className="px-4 py-4 text-left text-sm font-bold text-gray-900 font-['Poppins'] uppercase tracking-wider" style={{ width: '20%' }}>
                             Donor Information
                           </th>
-                          <th className="px-6 py-4 text-left text-sm font-bold text-gray-900 font-['Poppins'] uppercase tracking-wider">
-                            Donation Type
+                          <th className="px-4 py-4 text-left text-sm font-bold text-gray-900 font-['Poppins'] uppercase tracking-wider" style={{ width: '12%' }}>
+                            Type
                           </th>
-                          <th className="px-6 py-4 text-left text-sm font-bold text-gray-900 font-['Poppins'] uppercase tracking-wider">
+                          <th className="px-4 py-4 text-left text-sm font-bold text-gray-900 font-['Poppins'] uppercase tracking-wider" style={{ width: '15%' }}>
                             Amount/Items
                           </th>
-                          <th className="px-6 py-4 text-left text-sm font-bold text-gray-900 font-['Poppins'] uppercase tracking-wider">
-                            Submission Date
+                          <th className="px-4 py-4 text-left text-sm font-bold text-gray-900 font-['Poppins'] uppercase tracking-wider" style={{ width: '12%' }}>
+                            Date
                           </th>
-                          <th className="px-6 py-4 text-left text-sm font-bold text-gray-900 font-['Poppins'] uppercase tracking-wider">
+                          <th className="px-4 py-4 text-left text-sm font-bold text-gray-900 font-['Poppins'] uppercase tracking-wider" style={{ width: '10%' }}>
                             Status
                           </th>
-                          <th className="px-6 py-4 text-center text-sm font-bold text-gray-900 font-['Poppins'] uppercase tracking-wider">
+                          <th className="px-4 py-4 text-center text-sm font-bold text-gray-900 font-['Poppins'] uppercase tracking-wider" style={{ width: '150px', minWidth: '150px' }}>
                             Actions
                           </th>
                         </tr>
@@ -1079,39 +1252,20 @@ function DonationsManagementContent() {
                               className="hover:bg-gray-50 transition-all duration-200 animate-fade-in-up group"
                               style={{ animationDelay: `${index * 0.05}s` }}
                             >
-                              <td className="px-6 py-5 whitespace-nowrap">
-                                <div className="flex items-center justify-center">
-                                  <label className="relative inline-flex items-center cursor-pointer">
-                                    <input
-                                      type="checkbox"
-                                      checked={selectedDonations.includes(donation._id)}
-                                      onChange={() => handleSelectDonation(donation._id)}
-                                      className="sr-only peer"
-                                    />
-                                    <div className="relative w-5 h-5 bg-white border-2 border-gray-300 rounded-md peer-checked:bg-[#6D9886] peer-checked:border-[#6D9886] peer-focus:ring-2 peer-focus:ring-[#6D9886] peer-focus:ring-opacity-20 transition-all duration-200">
-                                      {selectedDonations.includes(donation._id) && (
-                                        <svg className="absolute inset-0 w-full h-full text-white" fill="currentColor" viewBox="0 0 20 20">
-                                          <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                                        </svg>
-                                      )}
-                                    </div>
-                                  </label>
-                                </div>
-                              </td>
-                              <td className="px-6 py-5">
+                              <td className="px-4 py-5">
                                 <div className="flex items-center space-x-3">
-                                  <div className="w-10 h-10 bg-gradient-to-br from-[#6D9886] to-[#5a8070] rounded-full flex items-center justify-center">
+                                  <div className="w-10 h-10 bg-gradient-to-br from-[#6D9886] to-[#5a8070] rounded-full flex items-center justify-center flex-shrink-0">
                                     <span className="text-white font-bold text-sm">
                                       {donation.firstName.charAt(0)}{donation.lastName.charAt(0)}
                                     </span>
                                   </div>
                                   <div className="flex-1 min-w-0">
                                     <div className="flex items-center space-x-2">
-                                      <p className="font-semibold text-gray-900 font-['Poppins'] text-sm">
+                                      <p className="font-semibold text-gray-900 font-['Poppins'] text-sm truncate">
                                         {donation.firstName} {donation.lastName}
                                       </p>
                                       {donation.isBanned && (
-                                        <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-800 border border-red-200">
+                                        <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-800 border border-red-200 flex-shrink-0">
                                           <Ban className="h-3 w-3 mr-1" />
                                           Banned
                                         </span>
@@ -1119,14 +1273,14 @@ function DonationsManagementContent() {
                                     </div>
                                     <p className="text-sm text-gray-600 font-['Roboto'] truncate">{donation.email}</p>
                                     {donation.phone && (
-                                      <p className="text-xs text-gray-500 font-['Roboto']">{donation.phone}</p>
+                                      <p className="text-xs text-gray-500 font-['Roboto'] truncate">{donation.phone}</p>
                                     )}
                                   </div>
                                 </div>
                               </td>
-                              <td className="px-6 py-5">
-                                <div className="flex items-center space-x-3">
-                                  <div className={`p-2 rounded-lg ${donation.category === 'cash' ? 'bg-green-100' : 'bg-blue-100'}`}>
+                              <td className="px-4 py-5">
+                                <div className="flex items-center space-x-2">
+                                  <div className={`p-2 rounded-lg flex-shrink-0 ${donation.category === 'cash' ? 'bg-green-100' : 'bg-blue-100'}`}>
                                     {donation.category === 'cash' ? (
                                       <DollarSign className="h-4 w-4 text-green-600" />
                                     ) : (
@@ -1145,37 +1299,37 @@ function DonationsManagementContent() {
                                   </div>
                                 </div>
                               </td>
-                              <td className="px-6 py-5">
+                              <td className="px-4 py-5">
                                 {donation.category === 'cash' ? (
-                                  <div className="flex items-center space-x-2">
+                                  <div>
                                     <span className="font-bold font-['Poppins'] text-green-600 text-sm">
                                       {donation.currency} {donation.amount?.toLocaleString()}
                                     </span>
                                   </div>
                                 ) : (
-                                  <div className="max-w-xs">
-                                    {donation.items && donation.items.slice(0, 2).map((item, idx) => (
+                                  <div>
+                                    {donation.items && donation.items.slice(0, 1).map((item, idx) => (
                                       <p key={idx} className="text-sm text-gray-700 font-['Roboto'] truncate">
                                         • {item.name}
                                       </p>
                                     ))}
-                                    {donation.items && donation.items.length > 2 && (
+                                    {donation.items && donation.items.length > 1 && (
                                       <p className="text-xs text-gray-500 font-['Roboto']">
-                                        +{donation.items.length - 2} more items
+                                        +{donation.items.length - 1} more
                                       </p>
                                     )}
                                   </div>
                                 )}
                               </td>
-                              <td className="px-6 py-5">
+                              <td className="px-4 py-5">
                                 <div className="flex items-center space-x-2">
-                                  <Calendar className="h-4 w-4 text-gray-400" />
+                                  <Calendar className="h-4 w-4 text-gray-400 flex-shrink-0" />
                                   <span className="text-sm text-gray-700 font-['Roboto']">
                                     {new Date(donation.submittedAt).toLocaleDateString()}
                                   </span>
                                 </div>
                               </td>
-                              <td className="px-6 py-5">
+                              <td className="px-4 py-5">
                                 <div className="flex items-center space-x-2">
                                   {getStatusIcon(donation.status)}
                                   <span className={`inline-flex px-3 py-1 rounded-full text-xs font-semibold ${getStatusColor(donation.status)}`}>
@@ -1183,34 +1337,34 @@ function DonationsManagementContent() {
                                   </span>
                                 </div>
                               </td>
-                              <td className="px-6 py-5">
-                                <div className="flex items-center justify-center space-x-2">
+                              <td className="px-4 py-5" style={{ width: '150px', minWidth: '150px' }}>
+                                <div className="flex items-center justify-center gap-2">
                                   <button 
                                     onClick={() => {
                                       setSelectedDonation(donation)
                                       setShowDetailsModal(true)
                                     }}
-                                    className="p-2 text-[#6D9886] hover:bg-[#6D9886] hover:bg-opacity-10 rounded-lg transition-all duration-200 group-hover:scale-105"
+                                    className="p-2 text-[#6D9886] hover:bg-[#6D9886] hover:bg-opacity-10 rounded-lg transition-all duration-200 hover:scale-110"
                                     title="View Details"
                                   >
-                                    <Eye className="h-4 w-4" />
+                                    <Eye className="h-5 w-5" />
                                   </button>
                                   <button 
                                     onClick={() => {
                                       setSelectedDonation(donation)
                                       setShowUpdateModal(true)
                                     }}
-                                    className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-all duration-200 group-hover:scale-105"
+                                    className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-all duration-200 hover:scale-110"
                                     title="Update Status"
                                   >
-                                    <Edit className="h-4 w-4" />
+                                    <Edit className="h-5 w-5" />
                                   </button>
                                   <button 
                                     onClick={() => deleteDonation(donation._id)}
-                                    className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-all duration-200 group-hover:scale-105"
+                                    className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-all duration-200 hover:scale-110"
                                     title="Delete Donation"
                                   >
-                                    <Trash2 className="h-4 w-4" />
+                                    <Trash2 className="h-5 w-5" />
                                   </button>
                                 </div>
                               </td>
@@ -1219,6 +1373,7 @@ function DonationsManagementContent() {
                         )}
                       </tbody>
                     </table>
+                    </div>
                   </div>
                 </div>
               </>

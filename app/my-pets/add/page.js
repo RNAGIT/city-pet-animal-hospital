@@ -3,8 +3,9 @@
 import { useState, useEffect } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, PawPrint, Upload, Plus, X } from 'lucide-react';
+import { ArrowLeft, PawPrint, Upload, Plus, X, AlertCircle } from 'lucide-react';
 import Link from 'next/link';
+import { validatePhone, sanitizePhoneInput } from '@/lib/validation-utils';
 
 export default function AddPetPage() {
   const { data: session, status } = useSession();
@@ -12,6 +13,7 @@ export default function AddPetPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [imagePreview, setImagePreview] = useState(null);
+  const [emergencyPhoneError, setEmergencyPhoneError] = useState('');
 
   // Redirect if not authenticated
   useEffect(() => {
@@ -219,6 +221,14 @@ export default function AddPetPage() {
       // Validate required fields
       if (!petData.petName || !petData.breed || !petData.age) {
         throw new Error('Please fill in all required fields');
+      }
+
+      // Validate emergency contact phone if provided
+      if (petData.emergencyContact.phone) {
+        const phoneValidation = validatePhone(petData.emergencyContact.phone);
+        if (!phoneValidation.isValid) {
+          throw new Error(`Emergency Contact Phone: ${phoneValidation.message}`);
+        }
       }
 
       // Prepare data for submission
@@ -807,10 +817,48 @@ export default function AddPetPage() {
                   type="tel"
                   name="phone"
                   value={petData.emergencyContact.phone}
-                  onChange={handleEmergencyContactChange}
-                  className="w-full px-4 py-2 border-2 border-amber-200 rounded-lg focus:ring-2 focus:ring-amber-400 focus:border-amber-400 bg-white/50 hover:bg-white transition-all"
-                  placeholder="Phone number"
+                  onChange={(e) => {
+                    const sanitized = sanitizePhoneInput(e.target.value);
+                    setPetData(prev => ({
+                      ...prev,
+                      emergencyContact: {
+                        ...prev.emergencyContact,
+                        phone: sanitized
+                      }
+                    }));
+                    if (sanitized) {
+                      const validation = validatePhone(sanitized);
+                      setEmergencyPhoneError(validation.isValid ? '' : validation.message);
+                    } else {
+                      setEmergencyPhoneError('');
+                    }
+                  }}
+                  onBlur={(e) => {
+                    if (e.target.value) {
+                      const validation = validatePhone(e.target.value);
+                      setEmergencyPhoneError(validation.isValid ? '' : validation.message);
+                    }
+                  }}
+                  maxLength={12}
+                  className={`w-full px-4 py-2 border-2 rounded-lg focus:ring-2 bg-white/50 hover:bg-white transition-all ${
+                    emergencyPhoneError ? 'border-red-300 focus:border-red-500 focus:ring-red-400' : 'border-amber-200 focus:ring-amber-400 focus:border-amber-400'
+                  }`}
+                  placeholder="+94771234567 (9 digits after +94)"
                 />
+                {emergencyPhoneError && (
+                  <p className="mt-1 text-xs text-red-600 flex items-center">
+                    <AlertCircle className="h-3 w-3 mr-1" />
+                    {emergencyPhoneError}
+                  </p>
+                )}
+                {!emergencyPhoneError && petData.emergencyContact.phone && petData.emergencyContact.phone.length === 12 && (
+                  <p className="mt-1 text-xs text-green-600">✓ Valid Sri Lankan phone number</p>
+                )}
+                {(!petData.emergencyContact.phone || petData.emergencyContact.phone.length < 12) && !emergencyPhoneError && (
+                  <p className="mt-1 text-xs text-gray-500">
+                    Required format: +94 followed by 9 digits (e.g., +94771234567)
+                  </p>
+                )}
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
