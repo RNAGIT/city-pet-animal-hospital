@@ -37,6 +37,7 @@ import {
   UserX,
   CheckSquare,
   Square,
+  PawPrint,
 } from "lucide-react"
 import jsPDF from "jspdf"
 
@@ -542,6 +543,8 @@ function DonationsManagementContent() {
   const sidebarItems = [
     { name: "Dashboard", href: "/admin/dashboard", icon: BarChart3 },
     { name: "Pet Management", href: "/admin/pets", icon: Heart },
+    { name: "Pet Owner Records", href: "/admin/owner-pets", icon: PawPrint },
+    { name: "Adoption Records", href: "/admin/adoption-records", icon: FileText },
     { name: "Appointments", href: "/admin/appointments", icon: Calendar },
     { name: "Records", href: "/admin/records", icon: Activity },
     { name: "Donations", href: "/admin/donations", icon: DollarSign, active: true },

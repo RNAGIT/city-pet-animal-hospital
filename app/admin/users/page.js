@@ -3,7 +3,7 @@ import { SessionProvider } from "next-auth/react";
 import { useSession, signOut } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
-import { Edit, X, Search, Filter, Trash2, CheckSquare, Square, Users, UserCheck, UserX, Calendar, Mail, Phone, Heart, BarChart3, Settings, Menu, LogOut, DollarSign, Activity, Clock, CheckCircle, XCircle, AlertCircle, Download, Plus, Eye } from "lucide-react";
+import { Edit, X, Search, Filter, Trash2, CheckSquare, Square, Users, UserCheck, UserX, Calendar, Mail, Phone, Heart, BarChart3, Settings, Menu, LogOut, DollarSign, Activity, PawPrint, FileText, Clock, CheckCircle, XCircle, AlertCircle, Download, Plus, Eye } from "lucide-react";
 import { formatSriLankanTime, toFormDateTimeString, fromFormDateTimeString, getCurrentSriLankanTime } from "@/lib/timezone-utils";
 import Link from "next/link";
 import Image from "next/image";
@@ -69,6 +69,8 @@ function UserManagement() {
   const sidebarItems = [
     { name: "Dashboard", href: "/admin/dashboard", icon: BarChart3 },
     { name: "Pet Management", href: "/admin/pets", icon: Heart },
+    { name: "Pet Owner Records", href: "/admin/owner-pets", icon: PawPrint },
+    { name: "Adoption Records", href: "/admin/adoption-records", icon: FileText },
     { name: "Appointments", href: "/admin/appointments", icon: Calendar },
     { name: "Records", href: "/admin/records", icon: Activity },
     { name: "Donations", href: "/admin/donations", icon: DollarSign },

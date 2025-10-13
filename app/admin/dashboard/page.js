@@ -24,6 +24,7 @@ import {
   PieChart,
   Activity,
   FileText,
+  PawPrint,
 } from "lucide-react"
 import Head from "next/head"
 
@@ -112,6 +113,7 @@ function AdminDashboardContent() {
   const sidebarItems = [
     { name: "Dashboard", href: "/admin/dashboard", icon: BarChart3, active: true },
     { name: "Pet Management", href: "/admin/pets", icon: Heart },
+    { name: "Pet Owner Records", href: "/admin/owner-pets", icon: PawPrint },
     { name: "Adoption Records", href: "/admin/adoption-records", icon: FileText },
     { name: "Appointments", href: "/admin/appointments", icon: Calendar },
     { name: "Records", href: "/admin/records", icon: Activity },

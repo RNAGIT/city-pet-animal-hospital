@@ -87,12 +87,13 @@ function LoginPage() {
           router.replace("/admin/dashboard");
         } else {
           console.log("Redirecting regular user to:", redirect);
-          router.replace(redirect !== "/" ? redirect : "/");
+          // Redirect to home with a full page reload to ensure popup appears
+          window.location.href = redirect !== "/" ? redirect : "/";
         }
       };
       
       // Small delay to ensure DOM is ready
-      const redirectTimer = setTimeout(performRedirect, 50);
+      const redirectTimer = setTimeout(performRedirect, 100);
       return () => clearTimeout(redirectTimer);
     }
   }, [status, session, redirect, router]);
