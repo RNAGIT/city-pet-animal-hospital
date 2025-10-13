@@ -31,6 +31,7 @@ import Image from "next/image";
 import AdminProtected from "@/components/AdminProtected";
 import Head from "next/head";
 import "@/styles/admin-responsive.css";
+import { formatSriLankanTime, toFormDateTimeString, fromFormDateTimeString, getCurrentSriLankanTime } from "@/lib/timezone-utils";
 import "@/styles/user-management-responsive.css";
 
 export default function AttendanceManagementPage() {
@@ -159,12 +160,13 @@ function AttendanceManagement() {
   };
 
   const resetAttendanceForm = () => {
+    const currentSriLankanTime = getCurrentSriLankanTime();
     setAttendanceForm({
       staffId: "",
       date: new Date().toISOString().split('T')[0],
       status: "Present",
-      checkInTime: "",
-      checkOutTime: "",
+      checkInTime: toFormDateTimeString(currentSriLankanTime),
+      checkOutTime: toFormDateTimeString(currentSriLankanTime),
       leaveType: "",
       leaveReason: "",
       notes: ""
@@ -601,7 +603,19 @@ function AttendanceManagement() {
               <AttendanceListView 
                 attendance={attendance} 
                 viewMode={viewMode}
-                onEdit={setEditAttendance}
+                onEdit={(record) => {
+                  setEditAttendance(record);
+                  setAttendanceForm({
+                    staffId: record.staffId._id || record.staffId,
+                    date: new Date(record.date).toISOString().split('T')[0],
+                    status: record.status,
+                    checkInTime: record.checkInTime ? toFormDateTimeString(record.checkInTime) : "",
+                    checkOutTime: record.checkOutTime ? toFormDateTimeString(record.checkOutTime) : "",
+                    leaveType: record.leaveType || "",
+                    leaveReason: record.leaveReason || "",
+                    notes: record.notes || ""
+                  });
+                }}
                 onDelete={handleDeleteAttendance}
                 getStatusIcon={getStatusIcon}
                 getStatusColor={getStatusColor}
@@ -704,23 +718,13 @@ function AttendanceManagement() {
                       <div>
                         <label className="block text-sm font-medium text-[#666666] mb-1">Check In Time</label>
                         <p className="text-[#1C1C1C] font-medium">
-                          {viewAttendance.checkInTime ? new Date(viewAttendance.checkInTime).toLocaleString('en-US', {
-                            hour: '2-digit',
-                            minute: '2-digit',
-                            hour12: true,
-                            timeZone: 'UTC'
-                          }) : 'Not recorded'}
+                          {formatSriLankanTime(viewAttendance.checkInTime) || 'Not recorded'}
                         </p>
                       </div>
                       <div>
                         <label className="block text-sm font-medium text-[#666666] mb-1">Check Out Time</label>
                         <p className="text-[#1C1C1C] font-medium">
-                          {viewAttendance.checkOutTime ? new Date(viewAttendance.checkOutTime).toLocaleString('en-US', {
-                            hour: '2-digit',
-                            minute: '2-digit',
-                            hour12: true,
-                            timeZone: 'UTC'
-                          }) : 'Not recorded'}
+                          {formatSriLankanTime(viewAttendance.checkOutTime) || 'Not recorded'}
                         </p>
                       </div>
                     </div>
@@ -1099,20 +1103,10 @@ function AttendanceListView({ attendance, viewMode, onEdit, onDelete, getStatusI
                   </span>
                 </td>
                 <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-900">
-                  {record.checkInTime ? new Date(record.checkInTime).toLocaleTimeString('en-US', {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                    hour12: true,
-                    timeZone: 'UTC'
-                  }) : '-'}
+                  {formatSriLankanTime(record.checkInTime)}
                 </td>
                 <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-900">
-                  {record.checkOutTime ? new Date(record.checkOutTime).toLocaleTimeString('en-US', {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                    hour12: true,
-                    timeZone: 'UTC'
-                  }) : '-'}
+                  {formatSriLankanTime(record.checkOutTime)}
                 </td>
                 <td className="px-4 py-4 whitespace-nowrap text-sm font-medium">
                   <div className="flex space-x-2">
@@ -1224,7 +1218,7 @@ function AttendanceModal({ isOpen, onClose, onSubmit, staff, formData, setFormDa
                   <label className="block text-sm font-medium text-[#1C1C1C] mb-2 font-['Roboto']">Check In Time</label>
                   <input
                     type="datetime-local"
-                    value={formData.checkInTime}
+                    value={formData.checkInTime ? toFormDateTimeString(formData.checkInTime) : ''}
                     onChange={(e) => setFormData({ ...formData, checkInTime: e.target.value })}
                     className="w-full px-4 py-3 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto'] text-base"
                   />
@@ -1234,7 +1228,7 @@ function AttendanceModal({ isOpen, onClose, onSubmit, staff, formData, setFormDa
                   <label className="block text-sm font-medium text-[#1C1C1C] mb-2 font-['Roboto']">Check Out Time</label>
                   <input
                     type="datetime-local"
-                    value={formData.checkOutTime}
+                    value={formData.checkOutTime ? toFormDateTimeString(formData.checkOutTime) : ''}
                     onChange={(e) => setFormData({ ...formData, checkOutTime: e.target.value })}
                     className="w-full px-4 py-3 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto'] text-base"
                   />

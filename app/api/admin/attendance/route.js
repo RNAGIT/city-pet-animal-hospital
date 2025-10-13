@@ -4,6 +4,7 @@ import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { connectToDatabase } from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
 import dbConnection from "@/lib/database-connection";
+import { fromSriLankanTime, toSriLankanTime } from "@/lib/timezone-utils";
 
 export async function GET(request) {
   try {
@@ -152,15 +153,15 @@ export async function POST(request) {
       }, { status: 400 });
     }
 
-    // Create new attendance record with proper timezone handling
+    // Create new attendance record
     const attendanceRecord = new StaffAttendance({
       staffId: staffId,
       staffName: staff.name,
       staffEmail: staff.email,
       date: targetDate,
       status,
-      checkInTime: checkInTime ? new Date(checkInTime + 'Z') : null, // Ensure UTC
-      checkOutTime: checkOutTime ? new Date(checkOutTime + 'Z') : null, // Ensure UTC
+      checkInTime: checkInTime ? new Date(checkInTime + 'Z') : null, // Treat as UTC
+      checkOutTime: checkOutTime ? new Date(checkOutTime + 'Z') : null, // Treat as UTC
       leaveType: status === 'Leave' ? leaveType : null,
       leaveReason: status === 'Leave' ? leaveReason : null,
       notes,
@@ -220,11 +221,11 @@ export async function PUT(request) {
       }, { status: 404 });
     }
 
-    // Update fields with proper timezone handling
+    // Update fields
     const updateFields = {};
     if (status !== undefined) updateFields.status = status;
-    if (checkInTime !== undefined) updateFields.checkInTime = checkInTime ? new Date(checkInTime + 'Z') : null; // Ensure UTC
-    if (checkOutTime !== undefined) updateFields.checkOutTime = checkOutTime ? new Date(checkOutTime + 'Z') : null; // Ensure UTC
+    if (checkInTime !== undefined) updateFields.checkInTime = checkInTime ? new Date(checkInTime + 'Z') : null; // Treat as UTC
+    if (checkOutTime !== undefined) updateFields.checkOutTime = checkOutTime ? new Date(checkOutTime + 'Z') : null; // Treat as UTC
     if (leaveType !== undefined) updateFields.leaveType = status === 'Leave' ? leaveType : null;
     if (leaveReason !== undefined) updateFields.leaveReason = status === 'Leave' ? leaveReason : null;
     if (notes !== undefined) updateFields.notes = notes;

@@ -4,6 +4,7 @@ import { useSession, signOut } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import { Edit, X, Search, Filter, Trash2, CheckSquare, Square, Users, UserCheck, UserX, Calendar, Mail, Phone, Heart, BarChart3, Settings, Menu, LogOut, DollarSign, Activity, Clock, CheckCircle, XCircle, AlertCircle, Download, Plus, Eye } from "lucide-react";
+import { formatSriLankanTime, toFormDateTimeString, fromFormDateTimeString, getCurrentSriLankanTime } from "@/lib/timezone-utils";
 import Link from "next/link";
 import Image from "next/image";
 import AdminProtected from "@/components/AdminProtected";
@@ -313,12 +314,13 @@ function UserManagement() {
   };
 
   const resetAttendanceForm = () => {
+    const currentSriLankanTime = getCurrentSriLankanTime();
     setAttendanceForm({
       staffId: "",
       date: new Date().toISOString().split('T')[0],
       status: "Present",
-      checkInTime: "",
-      checkOutTime: "",
+      checkInTime: toFormDateTimeString(currentSriLankanTime),
+      checkOutTime: toFormDateTimeString(currentSriLankanTime),
       leaveType: "",
       leaveReason: "",
       notes: ""
@@ -982,10 +984,10 @@ function UserManagement() {
                               </span>
                             </td>
                             <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-900">
-                              {record.checkInTime ? new Date(record.checkInTime).toLocaleTimeString() : '-'}
+                              {formatSriLankanTime(record.checkInTime)}
                             </td>
                             <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-900">
-                              {record.checkOutTime ? new Date(record.checkOutTime).toLocaleTimeString() : '-'}
+                              {formatSriLankanTime(record.checkOutTime)}
                             </td>
                             <td className="px-4 py-4 text-sm text-gray-900 max-w-xs truncate">
                               {record.notes || '-'}
@@ -1006,8 +1008,8 @@ function UserManagement() {
                                       staffId: record.staffId._id || record.staffId,
                                       date: new Date(record.date).toISOString().split('T')[0],
                                       status: record.status,
-                                      checkInTime: record.checkInTime ? new Date(record.checkInTime).toISOString().slice(0, 16) : "",
-                                      checkOutTime: record.checkOutTime ? new Date(record.checkOutTime).toISOString().slice(0, 16) : "",
+                                      checkInTime: record.checkInTime ? toFormDateTimeString(record.checkInTime) : "",
+                                      checkOutTime: record.checkOutTime ? toFormDateTimeString(record.checkOutTime) : "",
                                       leaveType: record.leaveType || "",
                                       leaveReason: record.leaveReason || "",
                                       notes: record.notes || ""
@@ -1950,7 +1952,7 @@ function UserManagement() {
                       <label className="block text-sm font-medium text-[#1C1C1C] mb-2 font-['Roboto']">Check In Time</label>
                       <input
                         type="datetime-local"
-                        value={attendanceForm.checkInTime}
+                        value={attendanceForm.checkInTime ? toFormDateTimeString(attendanceForm.checkInTime) : ''}
                         onChange={(e) => setAttendanceForm({ ...attendanceForm, checkInTime: e.target.value })}
                         className="w-full px-4 py-3 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto'] text-base"
                       />
@@ -1960,7 +1962,7 @@ function UserManagement() {
                       <label className="block text-sm font-medium text-[#1C1C1C] mb-2 font-['Roboto']">Check Out Time</label>
                       <input
                         type="datetime-local"
-                        value={attendanceForm.checkOutTime}
+                        value={attendanceForm.checkOutTime ? toFormDateTimeString(attendanceForm.checkOutTime) : ''}
                         onChange={(e) => setAttendanceForm({ ...attendanceForm, checkOutTime: e.target.value })}
                         className="w-full px-4 py-3 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto'] text-base"
                       />
@@ -2102,13 +2104,13 @@ function UserManagement() {
                       <div>
                         <label className="block text-sm font-medium text-[#666666] mb-1">Check In Time</label>
                         <p className="text-[#1C1C1C] font-medium">
-                          {viewAttendance.checkInTime ? new Date(viewAttendance.checkInTime).toLocaleString() : 'Not recorded'}
+                          {formatSriLankanTime(viewAttendance.checkInTime) || 'Not recorded'}
                         </p>
                       </div>
                       <div>
                         <label className="block text-sm font-medium text-[#666666] mb-1">Check Out Time</label>
                         <p className="text-[#1C1C1C] font-medium">
-                          {viewAttendance.checkOutTime ? new Date(viewAttendance.checkOutTime).toLocaleString() : 'Not recorded'}
+                          {formatSriLankanTime(viewAttendance.checkOutTime) || 'Not recorded'}
                         </p>
                       </div>
                     </div>

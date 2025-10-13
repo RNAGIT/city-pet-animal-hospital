@@ -7,6 +7,7 @@ import { ObjectId } from "mongodb";
 import connectToMongoose from "@/lib/mongoose";
 import { jsPDF } from "jspdf";
 import * as XLSX from 'xlsx';
+import { formatSriLankanTime } from "@/lib/timezone-utils";
 
 export async function GET(request) {
   try {
@@ -170,8 +171,8 @@ async function generatePDFReport(attendance, staff, year, month) {
       new Date(record.date).toLocaleDateString(),
       record.staffName,
       record.status,
-      record.checkInTime ? new Date(record.checkInTime).toLocaleTimeString() : '-',
-      record.checkOutTime ? new Date(record.checkOutTime).toLocaleTimeString() : '-',
+      formatSriLankanTime(record.checkInTime),
+      formatSriLankanTime(record.checkOutTime),
       '-',
       record.notes || '-'
     ];
@@ -250,8 +251,8 @@ async function generateExcelReport(attendance, staff, year, month) {
       record.staffName,
       record.staffEmail,
       record.status,
-      record.checkInTime ? new Date(record.checkInTime).toLocaleString() : '',
-      record.checkOutTime ? new Date(record.checkOutTime).toLocaleString() : '',
+      formatSriLankanTime(record.checkInTime),
+      formatSriLankanTime(record.checkOutTime),
       record.leaveType || '',
       record.leaveReason || '',
       record.notes || '',
