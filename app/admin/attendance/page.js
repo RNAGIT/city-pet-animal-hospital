@@ -67,6 +67,8 @@ function AttendanceManagement() {
   const [viewMode, setViewMode] = useState("daily"); // daily, monthly, summary
   const [showDataSync, setShowDataSync] = useState(false);
   const [syncStatus, setSyncStatus] = useState(null);
+  const [dataIssues, setDataIssues] = useState(null);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
 
   const sidebarItems = [
     { name: "Dashboard", href: "/admin/dashboard", icon: BarChart3 },
@@ -237,6 +239,24 @@ function AttendanceManagement() {
       }
     } catch (error) {
       console.error("Error checking data status:", error);
+    }
+  };
+
+  const analyzeDataIssues = async () => {
+    setIsAnalyzing(true);
+    try {
+      const response = await fetch('/api/admin/fix-data-sync', {
+        method: 'POST'
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setDataIssues(data);
+        setSyncStatus(data.summary);
+      }
+    } catch (error) {
+      console.error("Error analyzing data issues:", error);
+    } finally {
+      setIsAnalyzing(false);
     }
   };
 
@@ -684,13 +704,23 @@ function AttendanceManagement() {
                       <div>
                         <label className="block text-sm font-medium text-[#666666] mb-1">Check In Time</label>
                         <p className="text-[#1C1C1C] font-medium">
-                          {viewAttendance.checkInTime ? new Date(viewAttendance.checkInTime).toLocaleString() : 'Not recorded'}
+                          {viewAttendance.checkInTime ? new Date(viewAttendance.checkInTime).toLocaleString('en-US', {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                            hour12: true,
+                            timeZone: 'UTC'
+                          }) : 'Not recorded'}
                         </p>
                       </div>
                       <div>
                         <label className="block text-sm font-medium text-[#666666] mb-1">Check Out Time</label>
                         <p className="text-[#1C1C1C] font-medium">
-                          {viewAttendance.checkOutTime ? new Date(viewAttendance.checkOutTime).toLocaleString() : 'Not recorded'}
+                          {viewAttendance.checkOutTime ? new Date(viewAttendance.checkOutTime).toLocaleString('en-US', {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                            hour12: true,
+                            timeZone: 'UTC'
+                          }) : 'Not recorded'}
                         </p>
                       </div>
                     </div>
@@ -791,12 +821,19 @@ function AttendanceManagement() {
                       </div>
                     </div>
                   ) : (
-                    <div className="text-center py-4">
+                    <div className="text-center py-4 space-y-2">
                       <button
                         onClick={checkDataStatus}
-                        className="px-4 py-2 bg-[#6D9886] text-white rounded-lg hover:bg-[#5a8070] transition-all"
+                        className="px-4 py-2 bg-[#6D9886] text-white rounded-lg hover:bg-[#5a8070] transition-all mr-2"
                       >
                         Check Status
+                      </button>
+                      <button
+                        onClick={analyzeDataIssues}
+                        disabled={isAnalyzing}
+                        className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-all disabled:opacity-50"
+                      >
+                        {isAnalyzing ? 'Analyzing...' : 'Analyze Issues'}
                       </button>
                     </div>
                   )}
@@ -823,6 +860,65 @@ function AttendanceManagement() {
                     </div>
                   </div>
                 </div>
+
+                {/* Data Issues */}
+                {dataIssues?.issues && dataIssues.issues.length > 0 && (
+                  <div className="bg-red-50 rounded-lg p-4">
+                    <h4 className="text-lg font-semibold text-red-800 mb-3 font-['Roboto']">Data Issues Found</h4>
+                    <div className="space-y-3">
+                      {dataIssues.issues.map((issue, index) => (
+                        <div key={index} className="bg-white p-3 rounded border border-red-200">
+                          <div className="flex items-center justify-between mb-2">
+                            <span className="font-medium text-red-800 capitalize">
+                              {issue.type.replace('_', ' ')}
+                            </span>
+                            <span className="text-sm text-red-600 bg-red-100 px-2 py-1 rounded">
+                              {issue.count} records
+                            </span>
+                          </div>
+                          {issue.records && issue.records.length > 0 && (
+                            <div className="text-sm text-gray-600">
+                              <strong>Examples:</strong>
+                              <ul className="list-disc list-inside mt-1">
+                                {issue.records.slice(0, 3).map((record, idx) => (
+                                  <li key={idx}>
+                                    {record.staffName} - {new Date(record.date).toLocaleDateString()}
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Database Info */}
+                {dataIssues?.databaseInfo && (
+                  <div className="bg-gray-50 rounded-lg p-4">
+                    <h4 className="text-lg font-semibold text-[#1C1C1C] mb-3 font-['Roboto']">Database Information</h4>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                      <div>
+                        <span className="font-medium">Database:</span> {dataIssues.databaseInfo.databaseName}
+                      </div>
+                      <div>
+                        <span className="font-medium">Host:</span> {dataIssues.databaseInfo.host}
+                      </div>
+                      <div>
+                        <span className="font-medium">Port:</span> {dataIssues.databaseInfo.port}
+                      </div>
+                      <div>
+                        <span className="font-medium">Status:</span> 
+                        <span className={`ml-1 px-2 py-1 rounded text-xs ${
+                          dataIssues.databaseInfo.readyState === 1 ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                        }`}>
+                          {dataIssues.databaseInfo.readyState === 1 ? 'Connected' : 'Disconnected'}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                )}
 
                 {/* Recent Records */}
                 {syncStatus?.recentRecords && syncStatus.recentRecords.length > 0 && (
@@ -1003,10 +1099,20 @@ function AttendanceListView({ attendance, viewMode, onEdit, onDelete, getStatusI
                   </span>
                 </td>
                 <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-900">
-                  {record.checkInTime ? new Date(record.checkInTime).toLocaleTimeString() : '-'}
+                  {record.checkInTime ? new Date(record.checkInTime).toLocaleTimeString('en-US', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    hour12: true,
+                    timeZone: 'UTC'
+                  }) : '-'}
                 </td>
                 <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-900">
-                  {record.checkOutTime ? new Date(record.checkOutTime).toLocaleTimeString() : '-'}
+                  {record.checkOutTime ? new Date(record.checkOutTime).toLocaleTimeString('en-US', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    hour12: true,
+                    timeZone: 'UTC'
+                  }) : '-'}
                 </td>
                 <td className="px-4 py-4 whitespace-nowrap text-sm font-medium">
                   <div className="flex space-x-2">
