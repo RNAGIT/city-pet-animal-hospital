@@ -2,12 +2,13 @@
 import { SessionProvider } from "next-auth/react";
 import { useSession, signOut } from "next-auth/react";
 import Link from "next/link";
-import { Heart, User, LogOut, Menu, X, PawPrint } from "lucide-react";
+import { Heart, User, LogOut, Menu, X, PawPrint, Plus } from "lucide-react";
 import { useState, useEffect } from "react";
 import { usePathname } from "next/navigation";
 import "../styles/globals.css";
 import "../styles/ai-matching.css";
 import { Poppins, Roboto } from "next/font/google";
+import AddPetPromptModal from "@/components/AddPetPromptModal";
 
 const poppins = Poppins({
   subsets: ["latin"],
@@ -61,10 +62,15 @@ export default function RootLayout({ children }) {
   );
 }
 function AppContent({ children }) {
+  const { data: session, status } = useSession();
+
   return (
     <>
       <ConditionalNavBar />
       <main>{children}</main>
+      {status === 'authenticated' && session && (
+        <AddPetPromptModal session={session} />
+      )}
     </>
   );
 }
@@ -109,6 +115,8 @@ function NavBar() {
   }, [session, update]);
 
   const handleSignOut = () => {
+    // Clear the pet prompt flag so it shows again on next login
+    sessionStorage.removeItem('petPromptDismissed');
     signOut({ callbackUrl: "/" });
   };
 
@@ -190,6 +198,20 @@ function NavBar() {
             <PawPrint className="h-4 w-4" />
             <span>Street Pets</span>
           </Link>
+          {status === "authenticated" && (
+            <Link 
+              href="/my-pets" 
+              className={`flex items-center space-x-1 transition-colors ${
+                isActive("/my-pets") 
+                  ? "text-[#6D9886] font-medium border-b-2 border-[#6D9886] pb-1" 
+                  : "text-[#333333] hover:text-[#6D9886]"
+              }`}
+              title="My Pets"
+            >
+              <PawPrint className="h-4 w-4" />
+              <span>My Pets</span>
+            </Link>
+          )}
           <Link
             href="/donate"
             className={`px-4 py-2 rounded-lg transition-colors ${
@@ -208,6 +230,14 @@ function NavBar() {
             <div className="h-6 w-6 bg-gray-200 rounded animate-pulse"></div>
           ) : status === "authenticated" ? (
             <>
+              <Link 
+                href="/my-pets/add" 
+                className="flex items-center space-x-1 text-[#333333] hover:text-[#6D9886] transition-colors"
+                title="Add Own Pet"
+              >
+                <Plus className="h-5 w-5" />
+                <span className="text-sm font-medium">Add Pet</span>
+              </Link>
               <Link href="/profile" className="flex items-center text-[#333333] hover:text-[#6D9886] transition-colors">
                 <User className="h-6 w-6" />
               </Link>
@@ -331,6 +361,32 @@ function NavBar() {
             >
               Donate
             </Link>
+            
+            {/* My Pets Section - Mobile (for authenticated users) */}
+            {status === "authenticated" && (
+              <div className="border-t border-gray-200 pt-2 mt-2">
+                <Link
+                  href="/my-pets/add"
+                  className="flex items-center py-2 text-[#333333] hover:text-[#6D9886] transition-colors"
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  <Plus className="h-5 w-5 mr-2" />
+                  Add Pet
+                </Link>
+                <Link
+                  href="/my-pets"
+                  className={`flex items-center py-2 transition-colors ${
+                    isActive("/my-pets")
+                      ? "text-[#6D9886] font-medium" 
+                      : "text-[#333333] hover:text-[#6D9886]"
+                  }`}
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  <PawPrint className="h-5 w-5 mr-2" />
+                  My Pets
+                </Link>
+              </div>
+            )}
             
             {/* Mobile Auth Section */}
             <div className="border-t border-gray-200 pt-2 mt-2">
