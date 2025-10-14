@@ -8,6 +8,7 @@ import {
   Dog, MapPin, Phone, Mail, Upload, AlertCircle, ArrowLeft, Save,
   Home, ChevronRight, User, Activity, Info, X
 } from "lucide-react";
+import { validateEmail, validatePhone, sanitizePhoneInput } from '@/lib/validation-utils';
 
 export default function AddStreetDogPage() {
   return (
@@ -24,6 +25,8 @@ function AddStreetDogContent() {
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [showErrorModal, setShowErrorModal] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [phoneError, setPhoneError] = useState('');
+  const [emailError, setEmailError] = useState('');
   const [formData, setFormData] = useState({
     petName: '',
     petType: 'Dog',
@@ -103,6 +106,24 @@ function AddStreetDogContent() {
       setErrorMessage('Contact phone number is required for potential adopters to reach you');
       setShowErrorModal(true);
       return;
+    }
+
+    // Validate phone number
+    const phoneValidation = validatePhone(formData.contactPhone);
+    if (!phoneValidation.isValid) {
+      setErrorMessage(phoneValidation.message);
+      setShowErrorModal(true);
+      return;
+    }
+
+    // Validate email if provided
+    if (formData.contactEmail) {
+      const emailValidation = validateEmail(formData.contactEmail);
+      if (!emailValidation.isValid) {
+        setErrorMessage(emailValidation.message);
+        setShowErrorModal(true);
+        return;
+      }
     }
 
     if (images.length < 2) {
@@ -488,11 +509,43 @@ function AddStreetDogContent() {
                   type="tel"
                   name="contactPhone"
                   value={formData.contactPhone}
-                  onChange={handleChange}
+                  onChange={(e) => {
+                    const sanitized = sanitizePhoneInput(e.target.value);
+                    setFormData(prev => ({ ...prev, contactPhone: sanitized }));
+                    if (sanitized) {
+                      const validation = validatePhone(sanitized);
+                      setPhoneError(validation.isValid ? '' : validation.message);
+                    } else {
+                      setPhoneError('');
+                    }
+                  }}
+                  onBlur={(e) => {
+                    if (e.target.value) {
+                      const validation = validatePhone(e.target.value);
+                      setPhoneError(validation.isValid ? '' : validation.message);
+                    }
+                  }}
                   required
-                  className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:outline-none focus:border-[#6D9886] text-sm sm:text-base touch-manipulation"
-                  placeholder="e.g., 077-1234567"
+                  maxLength={12}
+                  className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none text-sm sm:text-base touch-manipulation ${
+                    phoneError ? 'border-red-300 focus:border-red-500' : 'border-gray-200 focus:border-[#6D9886]'
+                  }`}
+                  placeholder="+94771234567 (9 digits after +94)"
                 />
+                {phoneError && (
+                  <p className="mt-1 text-xs text-red-600 flex items-center">
+                    <AlertCircle className="h-3 w-3 mr-1" />
+                    {phoneError}
+                  </p>
+                )}
+                {!phoneError && formData.contactPhone && formData.contactPhone.length === 12 && (
+                  <p className="mt-1 text-xs text-green-600">✓ Valid Sri Lankan phone number</p>
+                )}
+                {(!formData.contactPhone || formData.contactPhone.length < 12) && !phoneError && (
+                  <p className="mt-1 text-xs text-gray-500">
+                    Required format: +94 followed by 9 digits (e.g., +94771234567)
+                  </p>
+                )}
               </div>
 
               <div className="sm:col-span-2">
@@ -503,10 +556,35 @@ function AddStreetDogContent() {
                   type="email"
                   name="contactEmail"
                   value={formData.contactEmail}
-                  onChange={handleChange}
+                  onChange={(e) => {
+                    handleChange(e);
+                    if (e.target.value) {
+                      const validation = validateEmail(e.target.value);
+                      setEmailError(validation.isValid ? '' : validation.message);
+                    } else {
+                      setEmailError('');
+                    }
+                  }}
+                  onBlur={(e) => {
+                    if (e.target.value) {
+                      const validation = validateEmail(e.target.value);
+                      setEmailError(validation.isValid ? '' : validation.message);
+                    }
+                  }}
                   placeholder={session?.user?.email || 'your.email@example.com'}
-                  className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:outline-none focus:border-[#6D9886] text-sm sm:text-base touch-manipulation"
+                  className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none text-sm sm:text-base touch-manipulation ${
+                    emailError ? 'border-red-300 focus:border-red-500' : 'border-gray-200 focus:border-[#6D9886]'
+                  }`}
                 />
+                {emailError && (
+                  <p className="mt-1 text-xs text-red-600 flex items-center">
+                    <AlertCircle className="h-3 w-3 mr-1" />
+                    {emailError}
+                  </p>
+                )}
+                {!emailError && formData.contactEmail && (
+                  <p className="mt-1 text-xs text-green-600">✓ Valid email format</p>
+                )}
               </div>
             </div>
           </div>

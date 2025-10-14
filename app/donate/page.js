@@ -5,11 +5,12 @@ import { useRouter } from "next/navigation";
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Heart, DollarSign, CreditCard, Gift, Users, Star, ChevronRight, Loader2, PawPrint, Coins, HandHeart, Cat, Dog, Bird, Fish, BarChart3, Calendar, Activity, Settings } from "lucide-react";
+import { Heart, DollarSign, CreditCard, Gift, Users, Star, ChevronRight, Loader2, PawPrint, Coins, HandHeart, Cat, Dog, Bird, Fish, BarChart3, Calendar, Activity, Settings, AlertCircle } from "lucide-react";
 
 import Head from "next/head";
 
 import jsPDF from "jspdf";
+import { validateEmail, validatePhone, sanitizePhoneInput } from '@/lib/validation-utils';
 
 export default function DonatePage() {
   return (
@@ -53,6 +54,8 @@ function DonatePageContent() {
   const [loading, setLoading] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [userBanStatus, setUserBanStatus] = useState(null);
+  const [emailError, setEmailError] = useState('');
+  const [phoneError, setPhoneError] = useState('');
 
   
   const heroImages = [
@@ -596,6 +599,22 @@ function DonatePageContent() {
     if (userBanStatus === 'Banned') {
       setError('You are banned from making donations. Please contact support if you believe this is an error.');
       return;
+    }
+
+    // Validate email
+    const emailValidation = validateEmail(email);
+    if (!emailValidation.isValid) {
+      setError(emailValidation.message);
+      return;
+    }
+
+    // Validate phone if provided
+    if (phone) {
+      const phoneValidation = validatePhone(phone);
+      if (!phoneValidation.isValid) {
+        setError(`Phone: ${phoneValidation.message}`);
+        return;
+      }
     }
 
     setIsProcessing(true);
@@ -1201,9 +1220,34 @@ function DonatePageContent() {
                     type="email"
                     required
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-[#E5E5E5] rounded-lg sm:rounded-xl focus:outline-none focus:border-[#6D9886] focus:ring-2 focus:ring-[#6D9886] focus:ring-opacity-20 transition-all font-['Roboto'] text-sm sm:text-base"
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      if (e.target.value) {
+                        const validation = validateEmail(e.target.value);
+                        setEmailError(validation.isValid ? '' : validation.message);
+                      } else {
+                        setEmailError('');
+                      }
+                    }}
+                    onBlur={(e) => {
+                      if (e.target.value) {
+                        const validation = validateEmail(e.target.value);
+                        setEmailError(validation.isValid ? '' : validation.message);
+                      }
+                    }}
+                    className={`w-full px-3 sm:px-4 py-2 sm:py-3 border rounded-lg sm:rounded-xl focus:outline-none focus:ring-2 transition-all font-['Roboto'] text-sm sm:text-base ${
+                      emailError ? 'border-red-300 focus:border-red-500 focus:ring-red-400' : 'border-[#E5E5E5] focus:border-[#6D9886] focus:ring-[#6D9886] focus:ring-opacity-20'
+                    }`}
                   />
+                  {emailError && (
+                    <p className="mt-1 text-xs text-red-600 flex items-center">
+                      <AlertCircle className="h-3 w-3 mr-1" />
+                      {emailError}
+                    </p>
+                  )}
+                  {!emailError && email && (
+                    <p className="mt-1 text-xs text-green-600">✓ Valid email format</p>
+                  )}
                 </div>
 
                 {/* Payment Method */}
@@ -1452,9 +1496,34 @@ function DonatePageContent() {
                     type="email"
                     required
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-[#E5E5E5] rounded-lg sm:rounded-xl focus:outline-none focus:border-[#6D9886] focus:ring-2 focus:ring-[#6D9886] focus:ring-opacity-20 transition-all font-['Roboto'] text-sm sm:text-base"
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      if (e.target.value) {
+                        const validation = validateEmail(e.target.value);
+                        setEmailError(validation.isValid ? '' : validation.message);
+                      } else {
+                        setEmailError('');
+                      }
+                    }}
+                    onBlur={(e) => {
+                      if (e.target.value) {
+                        const validation = validateEmail(e.target.value);
+                        setEmailError(validation.isValid ? '' : validation.message);
+                      }
+                    }}
+                    className={`w-full px-3 sm:px-4 py-2 sm:py-3 border rounded-lg sm:rounded-xl focus:outline-none focus:ring-2 transition-all font-['Roboto'] text-sm sm:text-base ${
+                      emailError ? 'border-red-300 focus:border-red-500 focus:ring-red-400' : 'border-[#E5E5E5] focus:border-[#6D9886] focus:ring-[#6D9886] focus:ring-opacity-20'
+                    }`}
                   />
+                  {emailError && (
+                    <p className="mt-1 text-xs text-red-600 flex items-center">
+                      <AlertCircle className="h-3 w-3 mr-1" />
+                      {emailError}
+                    </p>
+                  )}
+                  {!emailError && email && (
+                    <p className="mt-1 text-xs text-green-600">✓ Valid email format</p>
+                  )}
                 </div>
 
                 <div>
@@ -1464,11 +1533,43 @@ function DonatePageContent() {
                   <input
                     type="tel"
                     required
-                    placeholder="+94 XX XXX XXXX"
+                    placeholder="+94771234567 (9 digits after +94)"
                     value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-[#E5E5E5] rounded-lg sm:rounded-xl focus:outline-none focus:border-[#6D9886] focus:ring-2 focus:ring-[#6D9886] focus:ring-opacity-20 transition-all font-['Roboto'] text-sm sm:text-base"
+                    onChange={(e) => {
+                      const sanitized = sanitizePhoneInput(e.target.value);
+                      setPhone(sanitized);
+                      if (sanitized) {
+                        const validation = validatePhone(sanitized);
+                        setPhoneError(validation.isValid ? '' : validation.message);
+                      } else {
+                        setPhoneError('');
+                      }
+                    }}
+                    onBlur={(e) => {
+                      if (e.target.value) {
+                        const validation = validatePhone(e.target.value);
+                        setPhoneError(validation.isValid ? '' : validation.message);
+                      }
+                    }}
+                    maxLength={12}
+                    className={`w-full px-3 sm:px-4 py-2 sm:py-3 border rounded-lg sm:rounded-xl focus:outline-none focus:ring-2 transition-all font-['Roboto'] text-sm sm:text-base ${
+                      phoneError ? 'border-red-300 focus:border-red-500 focus:ring-red-400' : 'border-[#E5E5E5] focus:border-[#6D9886] focus:ring-[#6D9886] focus:ring-opacity-20'
+                    }`}
                   />
+                  {phoneError && (
+                    <p className="mt-1 text-xs text-red-600 flex items-center">
+                      <AlertCircle className="h-3 w-3 mr-1" />
+                      {phoneError}
+                    </p>
+                  )}
+                  {!phoneError && phone && phone.length === 12 && (
+                    <p className="mt-1 text-xs text-green-600">✓ Valid Sri Lankan phone number</p>
+                  )}
+                  {(!phone || phone.length < 12) && !phoneError && (
+                    <p className="mt-1 text-xs text-gray-500">
+                      Required format: +94 followed by 9 digits (e.g., +94771234567)
+                    </p>
+                  )}
                 </div>
 
                 {/* Delivery/Pickup Information */}
