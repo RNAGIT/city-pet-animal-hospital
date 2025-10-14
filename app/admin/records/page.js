@@ -48,6 +48,8 @@ function RecordsManagementContent() {
   const [activeTab, setActiveTab] = useState("medical")
   const [searchTerm, setSearchTerm] = useState("")
   const [dateFilter, setDateFilter] = useState("all")
+  const [statusFilter, setStatusFilter] = useState("all")
+  const [typeFilter, setTypeFilter] = useState("all")
   const [adoptionApplications, setAdoptionApplications] = useState([])
   const [medicalRecords, setMedicalRecords] = useState([])
   const [medicalHistory, setMedicalHistory] = useState([])
@@ -70,6 +72,15 @@ function RecordsManagementContent() {
     medicalInfo: ''
   })
   const { data: session } = useSession()
+
+  // Reset filters when switching tabs
+  const handleTabChange = (tabId) => {
+    setActiveTab(tabId)
+    setSearchTerm("")
+    setDateFilter("all")
+    setStatusFilter("all")
+    setTypeFilter("all")
+  }
 
   // Load adoption applications from API
   const loadAdoptionApplications = async () => {
@@ -398,6 +409,65 @@ function RecordsManagementContent() {
     (app.pet && app.pet[0]?.name.toLowerCase().includes(searchTerm.toLowerCase()))
   )
 
+  // Filter medical records by search term, date, status, and type
+  const getFilteredMedicalRecords = () => {
+    let filtered = medicalRecords
+
+    // Apply search filter
+    if (searchTerm) {
+      filtered = filtered.filter(record => 
+        record.petName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        record.type?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        record.breed?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        record.vaccinations?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        record.medicalConditions?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        record.medications?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        record.veterinarian?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        record.medicalInfo?.toLowerCase().includes(searchTerm.toLowerCase())
+      )
+    }
+
+    // Apply status filter
+    if (statusFilter !== 'all') {
+      filtered = filtered.filter(record => record.status === statusFilter)
+    }
+
+    // Apply type filter
+    if (typeFilter !== 'all') {
+      filtered = filtered.filter(record => record.type?.toLowerCase() === typeFilter.toLowerCase())
+    }
+
+    // Apply date filter
+    if (dateFilter !== 'all') {
+      const now = new Date()
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+      
+      filtered = filtered.filter(record => {
+        const recordDate = new Date(record.updatedAt || record.createdAt)
+        
+        switch (dateFilter) {
+          case 'today':
+            return recordDate >= today
+          case 'week':
+            const weekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000)
+            return recordDate >= weekAgo
+          case 'month':
+            const monthAgo = new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000)
+            return recordDate >= monthAgo
+          case 'year':
+            const yearAgo = new Date(today.getTime() - 365 * 24 * 60 * 60 * 1000)
+            return recordDate >= yearAgo
+          default:
+            return true
+        }
+      })
+    }
+
+    return filtered
+  }
+
+  const filteredMedicalRecords = getFilteredMedicalRecords()
+
   const getStatusColor = (status) => {
     switch (status) {
       case "Completed":
@@ -569,7 +639,7 @@ function RecordsManagementContent() {
                   return (
                     <button
                       key={tab.id}
-                      onClick={() => setActiveTab(tab.id)}
+                      onClick={() => handleTabChange(tab.id)}
                       className={`flex items-center space-x-2 py-3 sm:py-4 border-b-2 font-semibold transition-colors whitespace-nowrap ${
                         activeTab === tab.id
                           ? "border-[#6D9886] text-[#6D9886]"
@@ -583,6 +653,44 @@ function RecordsManagementContent() {
                 })}
               </nav>
             </div>
+
+            {/* Statistics Summary for Medical Records */}
+            {activeTab === "medical" && (
+              <div className="p-3 sm:p-4 lg:p-6 border-b border-[#E5E5E5]">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+                  <div className="text-center">
+                    <div className="text-lg sm:text-xl lg:text-2xl font-bold text-[#6D9886] font-['Poppins']">
+                      {medicalRecords.length}
+                    </div>
+                    <div className="text-xs sm:text-sm text-[#666666] font-['Roboto']">Total Records</div>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-lg sm:text-xl lg:text-2xl font-bold text-green-600 font-['Poppins']">
+                      {medicalRecords.filter(record => record.status === 'available').length}
+                    </div>
+                    <div className="text-xs sm:text-sm text-[#666666] font-['Roboto']">Available</div>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-lg sm:text-xl lg:text-2xl font-bold text-purple-600 font-['Poppins']">
+                      {medicalRecords.filter(record => record.status === 'adopted').length}
+                    </div>
+                    <div className="text-xs sm:text-sm text-[#666666] font-['Roboto']">Adopted</div>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-lg sm:text-xl lg:text-2xl font-bold text-blue-600 font-['Poppins']">
+                      {medicalRecords.filter(record => record.type === 'dog').length}
+                    </div>
+                    <div className="text-xs sm:text-sm text-[#666666] font-['Roboto']">Dogs</div>
+                  </div>
+                  <div className="text-center col-span-2 sm:col-span-1">
+                    <div className="text-lg sm:text-xl lg:text-2xl font-bold text-orange-600 font-['Poppins']">
+                      {medicalRecords.filter(record => record.type === 'cat').length}
+                    </div>
+                    <div className="text-xs sm:text-sm text-[#666666] font-['Roboto']">Cats</div>
+                  </div>
+                </div>
+              </div>
+            )}
 
             {/* Statistics Summary for Adoption Records */}
             {activeTab === "adoption" && (
@@ -650,13 +758,62 @@ function RecordsManagementContent() {
                     <option value="month">This Month</option>
                     <option value="year">This Year</option>
                   </select>
-                  <button className="flex items-center justify-center space-x-2 px-3 sm:px-4 py-2 sm:py-3 border border-[#E5E5E5] rounded-lg hover:bg-[#F6F6F6] transition-colors text-sm sm:text-base">
+                  
+                  {/* Medical Records specific filters */}
+                  {activeTab === "medical" && (
+                    <>
+                      <select
+                        value={statusFilter}
+                        onChange={(e) => setStatusFilter(e.target.value)}
+                        className="px-3 sm:px-4 py-2 sm:py-3 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto'] text-sm sm:text-base"
+                      >
+                        <option value="all">All Status</option>
+                        <option value="available">Available</option>
+                        <option value="adopted">Adopted</option>
+                        <option value="pending">Pending</option>
+                        <option value="inactive">Inactive</option>
+                      </select>
+                      
+                      <select
+                        value={typeFilter}
+                        onChange={(e) => setTypeFilter(e.target.value)}
+                        className="px-3 sm:px-4 py-2 sm:py-3 border border-[#E5E5E5] rounded-lg focus:outline-none focus:border-[#6D9886] font-['Roboto'] text-sm sm:text-base"
+                      >
+                        <option value="all">All Types</option>
+                        <option value="dog">Dog</option>
+                        <option value="cat">Cat</option>
+                        <option value="bird">Bird</option>
+                        <option value="rabbit">Rabbit</option>
+                        <option value="other">Other</option>
+                      </select>
+                    </>
+                  )}
+                  
+                  <button 
+                    onClick={() => {
+                      setSearchTerm("")
+                      setDateFilter("all")
+                      setStatusFilter("all")
+                      setTypeFilter("all")
+                    }}
+                    className="flex items-center justify-center space-x-2 px-3 sm:px-4 py-2 sm:py-3 border border-[#E5E5E5] rounded-lg hover:bg-[#F6F6F6] transition-colors text-sm sm:text-base"
+                  >
                     <Filter className="h-4 w-4" />
-                    <span className="font-['Roboto']">More Filters</span>
+                    <span className="font-['Roboto']">Clear Filters</span>
                   </button>
                 </div>
               </div>
             </div>
+          </div>
+
+          {/* Results Counter */}
+          <div className="mb-4 px-1">
+            <p className="text-sm text-[#666666] font-['Roboto']">
+              {activeTab === "medical" 
+                ? `Showing ${filteredMedicalRecords.length} of ${medicalRecords.length} medical records`
+                : `Showing ${filteredAdoptionApplications.length} of ${adoptionApplications.length} adoption applications`
+              }
+            </p>
           </div>
 
           {/* Records Table */}
@@ -725,7 +882,7 @@ function RecordsManagementContent() {
                           </div>
                         </td>
                       </tr>
-                    ) : (activeTab === "medical" && medicalRecords.length === 0) ? (
+                    ) : (activeTab === "medical" && filteredMedicalRecords.length === 0) ? (
                       <tr>
                         <td colSpan="6" className="px-4 lg:px-6 py-8 lg:py-12 text-center">
                           <div className="flex flex-col items-center space-y-4">
@@ -751,7 +908,9 @@ function RecordsManagementContent() {
                       </tr>
                     ) : (activeTab === "adoption" 
                       ? (searchTerm ? filteredAdoptionApplications : adoptionApplications)
-                      : getCurrentRecords()
+                      : activeTab === "medical" 
+                        ? filteredMedicalRecords
+                        : getCurrentRecords()
                     ).map((record, index) => (
                     <tr
                       key={record.id || record._id}
@@ -927,7 +1086,7 @@ function RecordsManagementContent() {
                     </p>
                   </div>
                 </div>
-              ) : (activeTab === "medical" && medicalRecords.length === 0) ? (
+              ) : (activeTab === "medical" && filteredMedicalRecords.length === 0) ? (
                 <div className="p-6 text-center">
                   <div className="flex flex-col items-center space-y-4">
                     <Activity className="h-12 w-12 text-[#E5E5E5]" />
@@ -951,7 +1110,9 @@ function RecordsManagementContent() {
                 <div className="p-3 space-y-3">
                   {(activeTab === "adoption" 
                     ? (searchTerm ? filteredAdoptionApplications : adoptionApplications)
-                    : getCurrentRecords()
+                    : activeTab === "medical" 
+                      ? filteredMedicalRecords
+                      : getCurrentRecords()
                   ).map((record, index) => (
                     <div key={record.id || record._id} className="bg-white border border-[#E5E5E5] rounded-xl p-4 space-y-3 shadow-sm">
                       {activeTab === "medical" && (
