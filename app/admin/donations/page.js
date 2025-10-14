@@ -40,6 +40,7 @@ import {
   PawPrint,
 } from "lucide-react"
 import jsPDF from "jspdf"
+import { generateDonationsReportWithCharts, calculateDonationStatistics } from "@/lib/donation-pdf-utils"
 
 export default function DonationsManagement() {
   return (
@@ -375,157 +376,48 @@ function DonationsManagementContent() {
   const exportDonationsToPDF = async () => {
     setExporting(true)
     try {
-      const doc = new jsPDF()
-      const pageWidth = doc.internal.pageSize.getWidth()
-      const margin = 14
-      let y = 20
-
-      // Header
-      doc.setFillColor(109, 152, 134) // #6D9886
-      doc.rect(0, 0, pageWidth, 40, 'F')
-      doc.setTextColor(255, 255, 255)
-      doc.setFont('helvetica', 'bold')
-      doc.setFontSize(20)
-      doc.text('City Pet Animal Hospital', margin, 15)
-      doc.setFont('helvetica', 'normal')
-      doc.setFontSize(14)
-      doc.text('Donations Report', margin, 28)
-
-      // Summary Statistics
-      y = 50
-      doc.setTextColor(28, 28, 28)
-      doc.setFont('helvetica', 'bold')
-      doc.setFontSize(16)
-      doc.text('Summary Statistics', margin, y)
-      y += 15
-
-      const totalDonations = donations.length
-      const pendingCount = donations.filter(d => d.status === 'pending').length
-      const acceptedCount = donations.filter(d => d.status === 'accepted').length
-      const rejectedCount = donations.filter(d => d.status === 'rejected').length
-      const totalCashAmount = donations
-        .filter(d => d.category === 'cash' && d.status === 'accepted')
-        .reduce((sum, d) => sum + (d.amount || 0), 0)
-
-      doc.setFont('helvetica', 'normal')
-      doc.setFontSize(12)
-      doc.text(`Total Donations: ${totalDonations}`, margin, y)
-      y += 8
-      doc.text(`Pending: ${pendingCount}`, margin, y)
-      y += 8
-      doc.text(`Accepted: ${acceptedCount}`, margin, y)
-      y += 8
-      doc.text(`Rejected: ${rejectedCount}`, margin, y)
-      y += 8
-      doc.text(`Total Cash Amount (Accepted): LKR ${totalCashAmount.toLocaleString()}`, margin, y)
-      y += 20
-
-      // Donations Table Header
-      doc.setFont('helvetica', 'bold')
-      doc.setFontSize(14)
-      doc.text('Donation Details', margin, y)
-      y += 15
-
-      // Table headers
-      const headers = ['Donor', 'Type', 'Amount/Items', 'Date', 'Status']
-      const colWidths = [45, 20, 35, 28, 22]
-      let x = margin
-
-      doc.setFont('helvetica', 'bold')
-      doc.setFontSize(10)
-      headers.forEach((header, index) => {
-        doc.text(header, x, y)
-        x += colWidths[index]
-      })
-      y += 8
-
-      // Draw header line
-      doc.setDrawColor(200, 200, 200)
-      doc.line(margin, y, pageWidth - margin, y)
-      y += 5
-
-      // Donations data
-      doc.setFont('helvetica', 'normal')
-      doc.setFontSize(9)
-
-      donations.forEach((donation, index) => {
-        // Check if we need a new page
-        if (y > 250) {
-          doc.addPage()
-          y = 20
-        }
-
-        x = margin
-        const donorName = `${donation.firstName} ${donation.lastName}`
-        const donorEmail = donation.email
-        const isBanned = donation.isBanned || false
-        const type = donation.category === 'cash' ? 'Cash' : 'Non-Cash'
-        const amountItems = donation.category === 'cash' 
-          ? `LKR ${donation.amount?.toLocaleString() || 'N/A'}`
-          : `${donation.items?.length || 0} items`
-        const date = new Date(donation.submittedAt).toLocaleDateString()
-        const status = donation.status.charAt(0).toUpperCase() + donation.status.slice(1)
-
-        // Donor name and email
-        doc.setFont('helvetica', 'normal')
-        doc.setFontSize(9)
-        doc.text(donorName, x, y)
-        doc.setFontSize(8)
-        doc.text(donorEmail, x, y + 4)
-        
-        // Add "BANNED" badge if donor is banned
-        if (isBanned) {
-          doc.setFillColor(220, 38, 38) // Red background
-          doc.roundedRect(x, y + 6, 18, 5, 1, 1, 'F')
-          doc.setTextColor(255, 255, 255) // White text
-          doc.setFont('helvetica', 'bold')
-          doc.setFontSize(7)
-          doc.text('BANNED', x + 1, y + 9.5)
-          doc.setTextColor(28, 28, 28) // Reset to black
-        }
-        
-        doc.setFont('helvetica', 'normal')
-        doc.setFontSize(9)
-        x += colWidths[0]
-
-        // Type
-        doc.text(type, x, y)
-        x += colWidths[1]
-
-        // Amount/Items
-        doc.text(amountItems, x, y)
-        x += colWidths[2]
-
-        // Date
-        doc.text(date, x, y)
-        x += colWidths[3]
-
-        // Status
-        doc.text(status, x, y)
-
-        y += 14
-
-        // Add separator line every 5 rows
-        if ((index + 1) % 5 === 0) {
-          doc.setDrawColor(240, 240, 240)
-          doc.line(margin, y, pageWidth - margin, y)
-          y += 3
-        }
-      })
-
-      // Footer
-      const footerY = doc.internal.pageSize.getHeight() - 20
-      doc.setTextColor(150, 150, 150)
-      doc.setFont('helvetica', 'normal')
-      doc.setFontSize(10)
-      doc.text(`Generated on: ${new Date().toLocaleString()}`, margin, footerY)
-      doc.text(`Generated by: ${session?.user?.name || 'Admin'}`, margin, footerY + 5)
-
-      // Save the PDF
-      doc.save(`donations-report-${new Date().toISOString().split('T')[0]}.pdf`)
+      // Calculate statistics including monthly trends
+      const calculatedStats = calculateDonationStatistics(donations)
+      
+      // Generate PDF with all charts
+      const success = await generateDonationsReportWithCharts(
+        donations, 
+        calculatedStats, 
+        session?.user?.name || 'Admin'
+      )
+      
+      if (success) {
+        // Show success message
+        const successDiv = document.createElement('div')
+        successDiv.className = 'fixed top-4 right-4 z-50 bg-green-600 text-white px-6 py-4 rounded-lg shadow-lg flex items-center space-x-3 animate-slide-in-right'
+        successDiv.innerHTML = `
+          <div class="flex items-center space-x-2">
+            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+              <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+            </svg>
+            <span class="font-medium">PDF exported successfully with all charts!</span>
+          </div>
+        `
+        document.body.appendChild(successDiv)
+        setTimeout(() => successDiv.remove(), 4000)
+      }
     } catch (error) {
       console.error('Export error:', error)
-      setError('Failed to export donations report')
+      setError('Failed to export donations report. Please try again.')
+      
+      // Show error message
+      const errorDiv = document.createElement('div')
+      errorDiv.className = 'fixed top-4 right-4 z-50 bg-red-600 text-white px-6 py-4 rounded-lg shadow-lg flex items-center space-x-3 animate-slide-in-right'
+      errorDiv.innerHTML = `
+        <div class="flex items-center space-x-2">
+          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"></path>
+          </svg>
+          <span class="font-medium">Failed to export PDF. Please try again.</span>
+        </div>
+      `
+      document.body.appendChild(errorDiv)
+      setTimeout(() => errorDiv.remove(), 4000)
     } finally {
       setExporting(false)
     }
@@ -765,7 +657,8 @@ function DonationsManagementContent() {
                     ) : (
                       <>
                         <Download className="h-4 w-4 sm:h-5 sm:w-5 flex-shrink-0" />
-                        <span className="font-['Roboto'] whitespace-nowrap">Export PDF</span>
+                        <span className="font-['Roboto'] whitespace-nowrap hidden sm:inline">Export PDF with Charts</span>
+                        <span className="font-['Roboto'] whitespace-nowrap inline sm:hidden">Export PDF</span>
                       </>
                     )}
                   </button>
