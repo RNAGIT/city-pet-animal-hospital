@@ -1,16 +1,16 @@
 "use client"
-import { SessionProvider } from "next-auth/react";
-import { useSession } from "next-auth/react";
-import { useRouter } from "next/navigation";
-import { useState, useRef, useEffect } from "react";
-import Link from "next/link";
-import Image from "next/image";
-import { Heart, DollarSign, CreditCard, Gift, Users, Star, ChevronRight, Loader2, PawPrint, Coins, HandHeart, Cat, Dog, Bird, Fish, BarChart3, Calendar, Activity, Settings, AlertCircle } from "lucide-react";
+import { SessionProvider } from "next-auth/react";//to provide the session to the child components
+import { useSession } from "next-auth/react";//to authenticate the user
+import { useRouter } from "next/navigation";//to navigate to the different pages
+import { useState, useRef, useEffect } from "react";//to manage the state of the component
+import Link from "next/link";//to link to the different pages
+import Image from "next/image";//to display the image
+import { Heart, DollarSign, CreditCard, Gift, Users, Star, ChevronRight, Loader2, PawPrint, Coins, HandHeart, Cat, Dog, Bird, Fish, BarChart3, Calendar, Activity, Settings, AlertCircle } from "lucide-react";//to display the icons
 
-import Head from "next/head";
+import Head from "next/head";//to display the title and the description of the page
 
-import jsPDF from "jspdf";
-import { validateEmail, validatePhone, sanitizePhoneInput } from '@/lib/validation-utils';
+import jsPDF from "jspdf";//to generate the pdf
+import { validateEmail, validatePhone, sanitizePhoneInput } from '@/lib/validation-utils';//to validate the email and the phone number
 
 export default function DonatePage() {
   return (
@@ -70,6 +70,8 @@ function DonatePageContent() {
 
   const effectiveAmount = customAmount ? parseFloat(customAmount) : (donationAmount || 0);
 
+
+  // receipt function
   const handleAddReceipt = () => {
     // If showing confirmation, clear it and start fresh
     if (showConfirmation) {
@@ -103,6 +105,8 @@ function DonatePageContent() {
     e.target.value = "";
   };
 
+
+  //fetch user donation status function
   const fetchUserDonationStatus = async () => {
     if (status !== "authenticated" || loadingStatus) return; // Prevent duplicate calls
     
@@ -126,6 +130,7 @@ function DonatePageContent() {
     }
   };
 
+  //fetch top donators function
   const fetchTopDonators = async () => {
     if (topDonators.length > 0) return; // Prevent duplicate calls if already loaded
     
@@ -143,7 +148,7 @@ function DonatePageContent() {
 
   // Removed fetchDonations function - not needed for regular users
 
-
+//fetch user ban status function
   const fetchUserBanStatus = async () => {
     if (status !== "authenticated") return;
     
@@ -334,7 +339,7 @@ function DonatePageContent() {
 
     return () => clearInterval(interval);
   }, []);
-
+//download receipt function
   const downloadPDF = async () => {
     if (!donationResult || !submittedDonationData) {
       console.error('Cannot generate PDF: Missing donation result or submitted data');
@@ -586,7 +591,7 @@ function DonatePageContent() {
       alert('Error generating PDF. Please try again.');
     }
   };
-
+//handle donation function
   const handleDonation = async (e) => {
     e.preventDefault();
     
@@ -706,7 +711,7 @@ function DonatePageContent() {
     }
   }
 
-  // Filter donations based on search term
+  //to filter donations based on search term
   const filteredDonations = donations.filter(donation =>
     (donation.firstName && donation.firstName.toLowerCase().includes(searchTerm.toLowerCase())) ||
     (donation.lastName && donation.lastName.toLowerCase().includes(searchTerm.toLowerCase())) ||

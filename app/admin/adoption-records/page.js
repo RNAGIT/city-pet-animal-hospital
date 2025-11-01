@@ -714,7 +714,7 @@ function AdoptionRecordsPage() {
                       <label className="text-sm font-semibold text-[#1C1C1C] font-['Poppins']">Why Adopt This Pet:</label>
                       <p className="font-['Roboto']">{selectedApplication.whyAdopt}</p>
                     </div>
-                  </div>
+                  </div> 
                 </div>
               </div>
 
@@ -767,4 +767,5 @@ function AdoptionRecordsPage() {
       </div>
     </div>
   )
+  
 }
